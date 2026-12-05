@@ -1,20 +1,23 @@
-import { Suspense } from 'react';
-import { RouteSpinner } from '@/components/RouteSpinner.tsx';
-import { pageMetadata } from '@/lib/seo.ts';
+import { publicPageMetadata } from '@/lib/seo.ts';
+import { AUTH_REDIRECT_ERRORS, safeNextPath } from '@/lib/validation/auth.ts';
 import { LoginPage } from '@/views/LoginPage.tsx';
 
-export const metadata = pageMetadata({
-  title: 'Sign In — FolioQR',
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const single = (value: string | string[] | undefined) => (typeof value === 'string' ? value : null);
+
+export const metadata = publicPageMetadata({
+  title: 'Sign In',
   description:
-    'Sign in to manage your dynamic QR codes, update HTTPS destinations without reprinting, and export print-ready cards.',
-  canonicalPath: '/login',
-  index: true,
+    'Sign in to FolioQR to manage your dynamic QR codes, change where they point without reprinting, track scans, and export print-ready review cards.',
+  path: '/login',
 });
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: SearchParams }) {
+  const { next, error } = await searchParams;
   return (
-    <Suspense fallback={<RouteSpinner />}>
-      <LoginPage />
-    </Suspense>
+    <LoginPage
+      nextPath={safeNextPath(single(next))}
+      initialError={AUTH_REDIRECT_ERRORS[single(error) ?? ''] ?? null}
+    />
   );
 }

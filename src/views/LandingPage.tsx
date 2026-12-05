@@ -313,6 +313,8 @@ export function LandingPage() {
                               src={specimenDataUrl}
                               alt={`Specimen QR encoding /q/${activeSpecimen.sampleCode}`}
                               referrerPolicy="no-referrer"
+                              width={144}
+                              height={144}
                               className="w-36 h-36 block"
                             />
                           ) : (

@@ -15,6 +15,7 @@ import {
   type SocialPlatform,
 } from '../../lib/validation/qr.ts';
 import type { ChangeRequestDto, QrDetailResponse } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 export function CustomerQrDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -241,18 +242,18 @@ export function CustomerQrDetailPage() {
                       >
                         Requested Platform
                       </label>
-                      <select
+                      <Select
                         id="req-platform"
                         value={requestedPlatform}
                         onChange={(e) => setRequestedPlatform(e.target.value as SocialPlatform)}
                         className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
                       >
                         {SOCIAL_PLATFORMS.map((p) => (
-                          <option key={p} value={p} className="bg-[#141418] text-white">
+                          <option key={p} value={p}>
                             {PLATFORM_LABELS[p]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   )}
 

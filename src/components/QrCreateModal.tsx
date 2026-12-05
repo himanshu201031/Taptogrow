@@ -10,6 +10,7 @@ import {
   type SocialPlatform,
 } from '../lib/validation/qr.ts';
 import type { QrCodeDto, UserProfileDto } from '../types/domain.ts';
+import { Select } from './Select.tsx';
 
 export function QrCreateModal(props: {
   open: boolean;
@@ -121,18 +122,18 @@ export function QrCreateModal(props: {
               <label htmlFor="qr-platform" className="block text-xs font-medium text-white/75 mb-1.5">
                 Social Platform
               </label>
-              <select
+              <Select
                 id="qr-platform"
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               >
                 {SOCIAL_PLATFORMS.map((p) => (
-                  <option key={p} value={p} className="bg-[#141418] text-white">
+                  <option key={p} value={p}>
                     {PLATFORM_LABELS[p]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -171,21 +172,21 @@ export function QrCreateModal(props: {
               <label htmlFor="qr-owner" className="block text-xs font-medium text-white/75 mb-1.5">
                 Assign to Customer Account (optional)
               </label>
-              <select
+              <Select
                 id="qr-owner"
                 value={ownerUid}
                 onChange={(e) => setOwnerUid(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               >
-                <option value="" className="bg-[#141418] text-white">
+                <option value="">
                   Unassigned Inventory (Claim via Activation Code)
                 </option>
                 {users.map((u) => (
-                  <option key={u.uid} value={u.uid} className="bg-[#141418] text-white">
+                  <option key={u.uid} value={u.uid}>
                     {u.displayName ? `${u.displayName} (${u.email})` : u.email}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { RouteGuard } from '@/components/auth/RouteGuard.tsx';
-import { pageMetadata } from '@/lib/seo.ts';
+import { privatePageMetadata } from '@/lib/seo.ts';
 
-export const metadata = pageMetadata({
-  title: 'Admin Console — FolioQR',
+export const metadata = privatePageMetadata({
+  title: { default: 'Admin Console', template: '%s — Admin | FolioQR' },
   description: 'FolioQR administrative operations, batch fulfillment, and audit logs.',
 });
 

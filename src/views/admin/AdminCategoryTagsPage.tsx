@@ -6,6 +6,7 @@ import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { TAG_SENTIMENTS, type TagSentiment } from '../../lib/validation/qr.ts';
 import type { CategoryCatalogDto } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 export function AdminCategoryTagsPage() {
   const [categories, setCategories] = useState<CategoryCatalogDto[]>([]);
@@ -169,17 +170,17 @@ export function AdminCategoryTagsPage() {
                       </div>
                       <div className="sm:col-span-3">
                         <label className="block text-xs font-medium text-white/75 mb-1">Sentiment</label>
-                        <select
+                        <Select
                           value={newTagSentiment}
                           onChange={(e) => setNewTagSentiment(e.target.value as TagSentiment)}
                           className="w-full px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                         >
                           {TAG_SENTIMENTS.map((s) => (
-                            <option key={s} value={s} className="bg-[#141418] text-white">
+                            <option key={s} value={s}>
                               {s}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                       <div className="sm:col-span-12">
                         <button

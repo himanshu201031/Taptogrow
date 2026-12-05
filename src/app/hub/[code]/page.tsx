@@ -1,10 +1,15 @@
-import { pageMetadata } from '@/lib/seo.ts';
+import type { Metadata } from 'next';
+import { privatePageMetadata } from '@/lib/seo.ts';
 import { SmartHubPage } from '@/views/SmartHubPage.tsx';
 
-export const metadata = pageMetadata({
-  title: 'Business Smart Hub — FolioQR',
-  description: 'Verified dynamic QR business smart hub and link directory.',
-});
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params;
+  return privatePageMetadata({
+    title: 'Business Smart Hub',
+    description: 'Verified dynamic QR business smart hub and link directory.',
+    path: `/hub/${encodeURIComponent(code)}`,
+  });
+}
 
 export default function Page() {
   return <SmartHubPage />;

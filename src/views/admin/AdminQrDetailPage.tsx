@@ -16,6 +16,7 @@ import {
   type SocialPlatform,
 } from '../../lib/validation/qr.ts';
 import type { QrDetailResponse, UserProfileDto } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 export function AdminQrDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -315,18 +316,18 @@ export function AdminQrDetailPage() {
                     >
                       Platform
                     </label>
-                    <select
+                    <Select
                       id="admin-platform"
                       value={platform}
                       onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
                       className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                     >
                       {SOCIAL_PLATFORMS.map((p) => (
-                        <option key={p} value={p} className="bg-[#141418] text-white">
+                        <option key={p} value={p}>
                           {PLATFORM_LABELS[p]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
 
@@ -416,19 +417,19 @@ export function AdminQrDetailPage() {
               <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
                 <h2 className="text-sm font-semibold text-white">Customer Assignment</h2>
                 <form onSubmit={handleAssignOwner} className="mt-3 space-y-3">
-                  <select
+                  <Select
                     value={ownerUid}
                     onChange={(e) => setOwnerUid(e.target.value)}
                     aria-label="Assign customer owner"
                     className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                   >
-                    <option value="" className="bg-[#141418] text-white">Unassigned Inventory</option>
+                    <option value="">Unassigned Inventory</option>
                     {users.map((u) => (
-                      <option key={u.uid} value={u.uid} className="bg-[#141418] text-white">
+                      <option key={u.uid} value={u.uid}>
                         {u.displayName ? `${u.displayName} (${u.email})` : u.email}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <button
                     type="submit"
                     disabled={savingOwner}

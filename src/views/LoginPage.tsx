@@ -3,19 +3,18 @@
 import { Eye, EyeOff, Loader2, Mail, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { AuthLayout } from '../components/auth/AuthLayout.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import type { LiveShowcaseState } from '../lib/oglet/engine.ts';
-import { AUTH_REDIRECT_ERRORS, isAdminPath, safeNextPath } from '../lib/validation/auth.ts';
+import { isAdminPath } from '../lib/validation/auth.ts';
 
 function isValidEmailFormat(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 }
 
-export function LoginPage() {
+export function LoginPage({ nextPath, initialError }: { nextPath: string | null; initialError: string | null }) {
   const { profile, loading, signInWithGoogle, signInWithEmail } = useAuth();
-  const searchParams = useSearchParams();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -28,11 +27,8 @@ export function LoginPage() {
   const [signingIn, setSigningIn] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [authDone, setAuthDone] = useState(false);
-  const [error, setError] = useState<string | null>(
-    () => AUTH_REDIRECT_ERRORS[searchParams.get('error') ?? ''] ?? null
-  );
+  const [error, setError] = useState<string | null>(initialError);
 
-  const nextPath = safeNextPath(searchParams.get('next'));
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
 
   useEffect(() => {

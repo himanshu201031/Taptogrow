@@ -34,6 +34,7 @@ import type {
   QrCodeDto,
   UserProfileDto,
 } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 interface AdminBusinessItem extends BusinessDto {
   links: BusinessLinkDto[];
@@ -360,17 +361,17 @@ export function AdminBusinessesPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-white/75 mb-1">Category</label>
-                      <select
+                      <Select
                         value={categorySlug}
                         onChange={(e) => setCategorySlug(e.target.value as BusinessCategorySlug)}
                         className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                       >
                         {BUSINESS_CATEGORIES.map((c) => (
-                          <option key={c} value={c} className="bg-[#141418] text-white">
+                          <option key={c} value={c}>
                             {BUSINESS_CATEGORY_LABELS[c]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
@@ -386,18 +387,18 @@ export function AdminBusinessesPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-white/75 mb-1">Owner Account</label>
-                      <select
+                      <Select
                         value={ownerUid}
                         onChange={(e) => setOwnerUid(e.target.value)}
                         className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                       >
-                        <option value="" className="bg-[#141418] text-white">Default Admin</option>
+                        <option value="">Default Admin</option>
                         {users.map((u) => (
-                          <option key={u.uid} value={u.uid} className="bg-[#141418] text-white">
+                          <option key={u.uid} value={u.uid}>
                             {u.displayName ? `${u.displayName} (${u.email})` : u.email}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-white/75 mb-1">Monthly AI Quota</label>
@@ -507,7 +508,7 @@ export function AdminBusinessesPage() {
                           className="p-3.5 rounded-2xl bg-[#141418] border border-white/[0.12] space-y-2"
                         >
                           <div className="flex flex-wrap items-center gap-2">
-                            <select
+                            <Select
                               value={link.linkType}
                               onChange={(e) => {
                                 const t = e.target.value as HubLinkType;
@@ -520,11 +521,11 @@ export function AdminBusinessesPage() {
                               className="px-2.5 py-1.5 text-xs bg-[#0D0D10] border border-white/[0.14] rounded-xl text-white"
                             >
                               {HUB_LINK_TYPES.map((t) => (
-                                <option key={t} value={t} className="bg-[#0D0D10] text-white">
+                                <option key={t} value={t}>
                                   {HUB_LINK_LABELS[t]}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
 
                             <input
                               type="text"
@@ -619,18 +620,18 @@ export function AdminBusinessesPage() {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                      <select
+                      <Select
                         value={qrToLinkId}
                         onChange={(e) => setQrToLinkId(Number(e.target.value) || '')}
                         className="flex-1 min-w-[220px] px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                       >
-                        <option value="" className="bg-[#141418] text-white">Select an active QR code to bind…</option>
+                        <option value="">Select an active QR code to bind…</option>
                         {allQrs.map((q) => (
-                          <option key={q.id} value={q.id} className="bg-[#141418] text-white">
+                          <option key={q.id} value={q.id}>
                             {q.publicCode} ({q.status}) {q.businessName ? `· ${q.businessName}` : ''}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <button
                         type="button"
                         disabled={!qrToLinkId || linkingQr}

@@ -298,3 +298,21 @@
 }
 
 
+
+/* ---------- Select dropdown ---------- */
+.folio-select-pop {
+  animation: folio-select-in 120ms ease-out;
+}
+
+@keyframes folio-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-select-pop {
+    animation: none;
+  }
+}

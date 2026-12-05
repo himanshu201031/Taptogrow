@@ -217,7 +217,7 @@ export function WorkspaceShell(props: {
             {action && <div className="shrink-0">{action}</div>}
           </header>
 
-          <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">{children}</main>
+          <main className="flex-1 p-4 sm:p-8 w-full">{children}</main>
         </div>
       </div>
     </LazyMotion>

@@ -24,6 +24,7 @@ import {
 } from '../lib/validation/qr.ts';
 import type { QrCodeDto } from '../types/domain.ts';
 import { SmartHubPage } from './SmartHubPage.tsx';
+import { Select } from '../components/Select.tsx';
 
 interface PublicLookupResponse {
   found: boolean;
@@ -344,18 +345,18 @@ export function PublicResolverPage() {
               <label htmlFor="act-platform" className="block text-xs font-medium text-white/75 mb-1.5">
                 Social Platform
               </label>
-              <select
+              <Select
                 id="act-platform"
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
                 className="w-full px-3 py-2.5 text-sm border border-white/[0.16] rounded-xl bg-[#141418] text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               >
                 {SOCIAL_PLATFORMS.map((p) => (
-                  <option key={p} value={p} className="bg-[#141418] text-white">
+                  <option key={p} value={p}>
                     {PLATFORM_LABELS[p]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -385,18 +386,18 @@ export function PublicResolverPage() {
                   <label htmlFor="act-biz-cat" className="block text-xs font-medium text-white/75 mb-1.5">
                     Business Category
                   </label>
-                  <select
+                  <Select
                     id="act-biz-cat"
                     value={businessCategory}
                     onChange={(e) => setBusinessCategory(e.target.value as BusinessCategorySlug)}
                     className="w-full px-3 py-2.5 text-sm border border-white/[0.16] rounded-xl bg-[#141418] text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                   >
                     {BUSINESS_CATEGORIES.map((c) => (
-                      <option key={c} value={c} className="bg-[#141418] text-white">
+                      <option key={c} value={c}>
                         {BUSINESS_CATEGORY_LABELS[c]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label htmlFor="act-branch" className="block text-xs font-medium text-white/75 mb-1.5">
@@ -439,7 +440,7 @@ export function PublicResolverPage() {
                     className="p-3 rounded-2xl bg-[#141418] border border-white/[0.12] space-y-2"
                   >
                     <div className="flex items-center gap-2">
-                      <select
+                      <Select
                         value={link.linkType}
                         onChange={(e) => {
                           const nextType = e.target.value as HubLinkType;
@@ -454,11 +455,11 @@ export function PublicResolverPage() {
                         className="px-2.5 py-2 text-xs bg-[#0D0D10] border border-white/[0.14] rounded-xl text-white"
                       >
                         {HUB_LINK_TYPES.map((t) => (
-                          <option key={t} value={t} className="bg-[#0D0D10] text-white">
+                          <option key={t} value={t}>
                             {HUB_LINK_LABELS[t]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <input
                         type="text"
                         value={link.label}

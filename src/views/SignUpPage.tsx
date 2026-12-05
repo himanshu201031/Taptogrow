@@ -3,19 +3,18 @@
 import { Check, Eye, EyeOff, Loader2, ShieldCheck, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { AuthLayout } from '../components/auth/AuthLayout.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import type { LiveShowcaseState } from '../lib/oglet/engine.ts';
-import { PASSWORD_MIN_LENGTH, safeNextPath } from '../lib/validation/auth.ts';
+import { PASSWORD_MIN_LENGTH } from '../lib/validation/auth.ts';
 
 function isValidEmailFormat(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 }
 
-export function SignUpPage() {
+export function SignUpPage({ nextPath }: { nextPath: string | null }) {
   const { profile, loading, signInWithGoogle, signUpWithEmail } = useAuth();
-  const searchParams = useSearchParams();
   const router = useRouter();
 
   const [name, setName] = useState('');
@@ -31,7 +30,6 @@ export function SignUpPage() {
   const [authDone, setAuthDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const nextPath = safeNextPath(searchParams.get('next'));
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
 
   useEffect(() => {

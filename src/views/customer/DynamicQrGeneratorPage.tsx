@@ -37,6 +37,7 @@ import {
   type SocialPlatform,
 } from '../../lib/validation/qr.ts';
 import type { QrBatchDto, QrCodeDto, QrTemplateDto } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 interface GeneratedBatchItem {
   qrCode: QrCodeDto;
@@ -340,18 +341,18 @@ export function DynamicQrGeneratorPage() {
               <label htmlFor="gen-cat" className="block text-xs font-medium text-white/75 mb-1.5">
                 QR Category
               </label>
-              <select
+              <Select
                 id="gen-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as QrCategory)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               >
                 {QR_CATEGORIES.map((c) => (
-                  <option key={c} value={c} className="bg-[#141418] text-white">
+                  <option key={c} value={c}>
                     {CATEGORY_LABELS[c]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="md:col-span-3">
@@ -393,18 +394,18 @@ export function DynamicQrGeneratorPage() {
                 <label htmlFor="gen-plat" className="block text-xs font-medium text-white/75 mb-1.5">
                   Platform
                 </label>
-                <select
+                <Select
                   id="gen-plat"
                   value={platform}
                   onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
                   className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
                 >
                   {SOCIAL_PLATFORMS.map((p) => (
-                    <option key={p} value={p} className="bg-[#141418] text-white">
+                    <option key={p} value={p}>
                       {PLATFORM_LABELS[p]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : (
               <div className="md:col-span-2">
@@ -442,7 +443,7 @@ export function DynamicQrGeneratorPage() {
               <label htmlFor="gen-tpl" className="block text-xs font-medium text-white/75 mb-1.5">
                 Print Template Placement
               </label>
-              <select
+              <Select
                 id="gen-tpl"
                 disabled={loadingTemplates}
                 value={selectedTemplateId ?? ''}
@@ -450,11 +451,11 @@ export function DynamicQrGeneratorPage() {
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               >
                 {templates.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-[#141418] text-white">
+                  <option key={t.id} value={t.id}>
                     {t.name} ({t.widthMm}×{t.heightMm}mm)
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className={category === 'social_media' ? 'md:col-span-4' : 'md:col-span-6'}>

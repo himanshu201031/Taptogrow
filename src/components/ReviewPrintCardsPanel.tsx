@@ -46,6 +46,7 @@ import {
   saveQrPlacementPreference,
   type QrPlacement,
 } from './PrintCardTemplate.tsx';
+import { Select } from './Select.tsx';
 
 type PrintChoice = 'both' | ReviewCardVariant;
 type StudioTab = 'copy' | 'colors' | 'qrs' | 'images' | 'stickers';
@@ -686,18 +687,18 @@ export function ReviewPrintCardsPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             {batchItems && batchItems.length > 1 && onSelectQrCode && (
-              <select
+              <Select
                 value={qrCode.id}
                 onChange={(e) => onSelectQrCode(Number(e.target.value))}
                 aria-label="Select generated QR code for print cards"
                 className="px-3 py-1.5 text-xs font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white"
               >
                 {batchItems.map((item, idx) => (
-                  <option key={item.id} value={item.id} className="bg-[#141418] text-white">
+                  <option key={item.id} value={item.id}>
                     #{idx + 1} · {item.publicCode}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
 
             <button
@@ -842,7 +843,7 @@ export function ReviewPrintCardsPanel({
                     >
                       Card Font Family
                     </label>
-                    <select
+                    <Select
                       id="card-font-select"
                       value={customization.fontFamily}
                       onChange={(e) =>
@@ -854,11 +855,11 @@ export function ReviewPrintCardsPanel({
                       className="w-full px-2.5 py-1.5 text-xs bg-[#0D0D10] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                     >
                       {CARD_FONT_OPTIONS.map((f) => (
-                        <option key={f.key} value={f.key} className="bg-[#0D0D10] text-white">
+                        <option key={f.key} value={f.key}>
                           {f.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
@@ -985,18 +986,18 @@ export function ReviewPrintCardsPanel({
                     >
                       Font
                     </label>
-                    <select
+                    <Select
                       id="add-text-font"
                       value={newTextFont}
                       onChange={(e) => setNewTextFont(e.target.value as CardFontKey)}
                       className="px-2.5 py-1.5 text-xs bg-[#0D0D10] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                     >
                       {CARD_FONT_OPTIONS.map((f) => (
-                        <option key={f.key} value={f.key} className="bg-[#0D0D10] text-white">
+                        <option key={f.key} value={f.key}>
                           {f.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="w-28">
@@ -1469,7 +1470,7 @@ export function ReviewPrintCardsPanel({
                         }
                         className="px-2.5 py-1 text-xs bg-[#0D0D10] border border-white/[0.16] rounded-lg text-white"
                       />
-                      <select
+                      <Select
                         value={selectedElement.fontFamily}
                         onChange={(e) =>
                           setElements((prev) =>
@@ -1483,11 +1484,11 @@ export function ReviewPrintCardsPanel({
                         className="px-2.5 py-1 text-xs bg-[#0D0D10] border border-white/[0.16] rounded-lg text-white"
                       >
                         {CARD_FONT_OPTIONS.map((f) => (
-                          <option key={f.key} value={f.key} className="bg-[#0D0D10] text-white">
+                          <option key={f.key} value={f.key}>
                             {f.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <label className="inline-flex items-center gap-1.5 text-xs text-white/70">
                         <span className="tabular-nums">{selectedElement.fontSize}px</span>
                         <input

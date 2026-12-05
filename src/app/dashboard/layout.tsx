@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { RouteGuard } from '@/components/auth/RouteGuard.tsx';
-import { pageMetadata } from '@/lib/seo.ts';
+import { privatePageMetadata } from '@/lib/seo.ts';
 
-export const metadata = pageMetadata({
-  title: 'Dashboard — FolioQR',
+export const metadata = privatePageMetadata({
+  title: 'Dashboard',
   description: 'Manage dynamic QR codes, print templates, and scan performance.',
 });
 

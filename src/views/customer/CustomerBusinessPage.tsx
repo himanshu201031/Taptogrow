@@ -39,6 +39,7 @@ import type {
   CategoryCatalogDto,
   QrCodeDto,
 } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 interface BusinessProfileResponse {
   business: BusinessDto | null;
@@ -298,18 +299,18 @@ export function CustomerBusinessPage() {
                     <label htmlFor="biz-cat" className="block text-xs font-medium text-white/75 mb-1.5">
                       Verified Category
                     </label>
-                    <select
+                    <Select
                       id="biz-cat"
                       value={categorySlug}
                       onChange={(e) => setCategorySlug(e.target.value as BusinessCategorySlug)}
                       className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                     >
                       {BUSINESS_CATEGORIES.map((slug) => (
-                        <option key={slug} value={slug} className="bg-[#141418] text-white">
+                        <option key={slug} value={slug}>
                           {BUSINESS_CATEGORY_LABELS[slug]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
@@ -377,18 +378,18 @@ export function CustomerBusinessPage() {
                   <label htmlFor="biz-theme" className="block text-xs font-medium text-white/75 mb-1.5">
                     Smart Hub Theme Preset
                   </label>
-                  <select
+                  <Select
                     id="biz-theme"
                     value={themePreset}
                     onChange={(e) => setThemePreset(e.target.value as SmartHubThemePreset)}
                     className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                   >
                     {SMART_HUB_THEME_PRESETS.map((p) => (
-                      <option key={p} value={p} className="bg-[#141418] text-white">
+                      <option key={p} value={p}>
                         {SMART_HUB_THEME_LABELS[p]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -600,18 +601,18 @@ export function CustomerBusinessPage() {
                   <label htmlFor="cr-qr" className="block text-xs font-medium text-white/75 mb-1">
                     QR Code
                   </label>
-                  <select
+                  <Select
                     id="cr-qr"
                     value={reqQrId}
                     onChange={(e) => setReqQrId(Number(e.target.value))}
                     className="w-full px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                   >
                     {data?.qrCodes.map((qr) => (
-                      <option key={qr.id} value={qr.id} className="bg-[#141418] text-white">
+                      <option key={qr.id} value={qr.id}>
                         {qr.publicCode} {qr.businessName ? `(${qr.businessName})` : ''}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label htmlFor="cr-url" className="block text-xs font-medium text-white/75 mb-1">

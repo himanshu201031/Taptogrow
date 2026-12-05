@@ -54,6 +54,7 @@ import type {
   PublicSmartHubDto,
   QrCodeDto,
 } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 interface AdminBusinessDetailResponse {
   business: BusinessDto;
@@ -681,7 +682,7 @@ export function AdminBusinessLinksPage() {
                       <label className="block text-xs font-medium text-white/75 mb-1">
                         Business Category
                       </label>
-                      <select
+                      <Select
                         value={categorySlug}
                         onChange={(e) => {
                           setCategorySlug(e.target.value as BusinessCategorySlug);
@@ -690,11 +691,11 @@ export function AdminBusinessLinksPage() {
                         className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                       >
                         {BUSINESS_CATEGORIES.map((c) => (
-                          <option key={c} value={c} className="bg-[#141418] text-white">
+                          <option key={c} value={c}>
                             {BUSINESS_CATEGORY_LABELS[c]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
@@ -789,7 +790,7 @@ export function AdminBusinessLinksPage() {
                       <label className="block text-xs font-medium text-white/75 mb-1">
                         Public Landing Theme Preset
                       </label>
-                      <select
+                      <Select
                         value={themePreset}
                         onChange={(e) => {
                           setThemePreset(e.target.value as SmartHubThemePreset);
@@ -798,11 +799,11 @@ export function AdminBusinessLinksPage() {
                         className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                       >
                         {SMART_HUB_THEME_PRESETS.map((preset) => (
-                          <option key={preset} value={preset} className="bg-[#141418] text-white">
+                          <option key={preset} value={preset}>
                             {SMART_HUB_THEME_LABELS[preset]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-white/75 mb-1">
@@ -926,7 +927,7 @@ export function AdminBusinessLinksPage() {
                         <label className="block text-xs font-medium text-white/75 mb-1">
                           Link Type
                         </label>
-                        <select
+                        <Select
                           value={newType}
                           onChange={(e) => {
                             const nextType = e.target.value as HubLinkType;
@@ -938,11 +939,11 @@ export function AdminBusinessLinksPage() {
                           className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                         >
                           {HUB_LINK_TYPES.map((t) => (
-                            <option key={t} value={t} className="bg-[#141418] text-white">
+                            <option key={t} value={t}>
                               {HUB_LINK_LABELS[t]}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div>
@@ -1067,17 +1068,17 @@ export function AdminBusinessLinksPage() {
                             {isEditing ? (
                               <div className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                  <select
+                                  <Select
                                     value={editType}
                                     onChange={(e) => setEditType(e.target.value as HubLinkType)}
                                     className="px-3 py-2 text-xs bg-[#0D0D10] border border-white/[0.16] rounded-xl text-white"
                                   >
                                     {HUB_LINK_TYPES.map((t) => (
-                                      <option key={t} value={t} className="bg-[#0D0D10] text-white">
+                                      <option key={t} value={t}>
                                         {HUB_LINK_LABELS[t]}
                                       </option>
                                     ))}
-                                  </select>
+                                  </Select>
                                   <input
                                     type="text"
                                     maxLength={60}
@@ -1253,20 +1254,20 @@ export function AdminBusinessLinksPage() {
                   <label className="block text-xs font-medium text-white/75">
                     Or Assign an Existing QR Code
                   </label>
-                  <select
+                  <Select
                     value={selectedExistingQrId}
                     onChange={(e) => setSelectedExistingQrId(Number(e.target.value) || '')}
                     className="w-full px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                   >
-                    <option value="" className="bg-[#141418] text-white">
+                    <option value="">
                       Select an existing QR code…
                     </option>
                     {unassignedQrs.map((q) => (
-                      <option key={q.id} value={q.id} className="bg-[#141418] text-white">
+                      <option key={q.id} value={q.id}>
                         {q.publicCode} ({q.status}) {q.businessName ? `· ${q.businessName}` : ''}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <button
                     type="button"
                     disabled={!selectedExistingQrId || attachingQr}

@@ -13,6 +13,7 @@ import {
   type SocialPlatform,
 } from '../../lib/validation/qr.ts';
 import type { QrBatchDto, QrCodeDto, QrTemplateDto, UserProfileDto } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 interface BatchCreateResponse {
   batch: QrBatchDto;
@@ -206,7 +207,7 @@ export function AdminBatchesPage() {
               <label htmlFor="batch-cat" className="block text-xs font-medium text-white/75 mb-1.5">
                 Category
               </label>
-              <select
+              <Select
                 id="batch-cat"
                 value={category}
                 onChange={(e) => {
@@ -216,11 +217,11 @@ export function AdminBatchesPage() {
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
               >
                 {QR_CATEGORIES.map((c) => (
-                  <option key={c} value={c} className="bg-[#141418] text-white">
+                  <option key={c} value={c}>
                     {CATEGORY_LABELS[c]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
@@ -244,18 +245,18 @@ export function AdminBatchesPage() {
                 <label htmlFor="batch-plat" className="block text-xs font-medium text-white/75 mb-1.5">
                   Default Social Platform
                 </label>
-                <select
+                <Select
                   id="batch-plat"
                   value={platform}
                   onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
                   className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                 >
                   {SOCIAL_PLATFORMS.map((p) => (
-                    <option key={p} value={p} className="bg-[#141418] text-white">
+                    <option key={p} value={p}>
                       {PLATFORM_LABELS[p]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             )}
 
@@ -263,19 +264,19 @@ export function AdminBatchesPage() {
               <label htmlFor="batch-tpl" className="block text-xs font-medium text-white/75 mb-1.5">
                 Print Template
               </label>
-              <select
+              <Select
                 id="batch-tpl"
                 value={templateId}
                 onChange={(e) => setTemplateId(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
               >
-                <option value="" className="bg-[#141418] text-white">Default Compatible Template</option>
+                <option value="">Default Compatible Template</option>
                 {compatibleTemplates.map((t) => (
-                  <option key={t.id} value={String(t.id)} className="bg-[#141418] text-white">
+                  <option key={t.id} value={String(t.id)}>
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
@@ -296,19 +297,19 @@ export function AdminBatchesPage() {
               <label htmlFor="batch-owner" className="block text-xs font-medium text-white/75 mb-1.5">
                 Assign to Customer (optional)
               </label>
-              <select
+              <Select
                 id="batch-owner"
                 value={ownerUid}
                 onChange={(e) => setOwnerUid(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
               >
-                <option value="" className="bg-[#141418] text-white">Unassigned Inventory</option>
+                <option value="">Unassigned Inventory</option>
                 {users.map((u) => (
-                  <option key={u.uid} value={u.uid} className="bg-[#141418] text-white">
+                  <option key={u.uid} value={u.uid}>
                     {u.email}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="md:col-span-3 flex justify-end pt-2">

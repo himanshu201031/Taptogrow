@@ -13,6 +13,7 @@ import {
   type ReviewLanguage,
 } from '../../lib/validation/qr.ts';
 import type { OutboxEventDto, PromptTemplateDto, ReviewGenerationJobDto } from '../../types/domain.ts';
+import { Select } from '../../components/Select.tsx';
 
 interface AiOpsResponse {
   counts: {
@@ -315,17 +316,17 @@ export function AdminAiOpsPage() {
                   </div>
                   <div>
                     <label className="block text-white/70 mb-1">Language</label>
-                    <select
+                    <Select
                       value={testLanguage}
                       onChange={(e) => setTestLanguage(e.target.value as ReviewLanguage)}
                       className="w-full px-3 py-2 bg-[#141418] border border-white/[0.14] rounded-xl text-white"
                     >
                       {REVIEW_LANGUAGES.map((l) => (
-                        <option key={l} value={l} className="bg-[#141418] text-white">
+                        <option key={l} value={l}>
                           {REVIEW_LANGUAGE_LABELS[l]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
                 <div>

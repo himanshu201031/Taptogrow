@@ -16,6 +16,7 @@ import {
   type CardTextElement,
   type PrintCardTheme,
 } from '../lib/reviewPrintCards.ts';
+import { Select } from './Select.tsx';
 
 export interface QrCardDetails {
   id?: number;
@@ -1205,7 +1206,7 @@ export function PrintCardTemplate({
 
                   <label className="block">
                     <span className="block text-[10px] text-white/55 mb-0.5">Font Family</span>
-                    <select
+                    <Select
                       value={selectedTextEl.fontFamily}
                       onChange={(e) =>
                         updateTextElement(selectedTextEl.id, {
@@ -1215,11 +1216,11 @@ export function PrintCardTemplate({
                       className="w-full px-2.5 py-1.5 text-xs border border-white/[0.16] rounded-lg bg-[#141418] text-white focus:outline-none focus:border-[#68EF3F]"
                     >
                       {CARD_FONT_OPTIONS.map((f) => (
-                        <option key={f.key} value={f.key} className="bg-[#141418] text-white">
+                        <option key={f.key} value={f.key}>
                           {f.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
 
                   <div className="flex items-end gap-2">
