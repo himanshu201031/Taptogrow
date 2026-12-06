@@ -226,10 +226,10 @@ export async function ensureSeedTemplates(): Promise<void> {
     return;
   }
   try {
-    for (const tpl of DEFAULT_TEMPLATES) {
-      await db
-        .insert(qrTemplates)
-        .values({
+    await db
+      .insert(qrTemplates)
+      .values(
+        DEFAULT_TEMPLATES.map((tpl) => ({
           slug: tpl.slug,
           name: tpl.name,
           description: tpl.description,
@@ -246,9 +246,9 @@ export async function ensureSeedTemplates(): Promise<void> {
           isPublished: tpl.isPublished,
           hasBleedMarks: tpl.hasBleedMarks,
           version: 1,
-        })
-        .onConflictDoNothing({ target: qrTemplates.slug });
-    }
+        }))
+      )
+      .onConflictDoNothing({ target: qrTemplates.slug });
     seededOnce = true;
   } catch (error) {
     console.error('Failed to seed default templates:', error);

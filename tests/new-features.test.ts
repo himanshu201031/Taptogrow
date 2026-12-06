@@ -405,7 +405,7 @@ describe('Change requests, scan analytics, and printable insert sheet PDF', () =
   });
 
   it('clamps PrintCardTemplate QR placement strictly within card bounds and builds gradient-free stickers', () => {
-    for (const theme of ['white', 'black'] as const) {
+    for (const theme of ['white', 'black', 'hub'] as const) {
       const bounds = getCardSpecByTheme(theme).cardBounds;
       const topLeftClamped = clampQrPlacement({ x: -100, y: -50, size: 200 }, theme);
       expect(topLeftClamped.x).toBe(bounds.x);

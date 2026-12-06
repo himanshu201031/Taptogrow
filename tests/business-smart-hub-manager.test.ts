@@ -70,6 +70,24 @@ vi.mock('../src/server/auth.ts', async () => {
   );
 });
 
+const provisionedLogins: Array<{ kind: string; value: string; password: string }> = [];
+
+vi.mock('../src/server/services/users.ts', async () => {
+  const actual = await vi.importActual<typeof import('../src/server/services/users.ts')>(
+    '../src/server/services/users.ts'
+  );
+  return {
+    ...actual,
+    provisionCustomerLogin: async (_admin: any, input: any) => {
+      provisionedLogins.push({ ...input.identifier, password: input.password });
+      return {
+        profile: { uid: `owner-${input.identifier.value}`, email: input.identifier.value },
+        created: input.identifier.value !== 'existing@shop.com',
+      };
+    },
+  };
+});
+
 vi.mock('../src/server/services/qr-codes.ts', async () => {
   const actual = await vi.importActual<typeof import('../src/server/services/qr-codes.ts')>(
     '../src/server/services/qr-codes.ts'
@@ -656,5 +674,43 @@ describe('Dynamic QR Business Smart Hub Link Manager & Public Resolution', () =>
     expect(revokedRes.status).toBe(410);
     const revokedBody = await revokedRes.json();
     expect(revokedBody.business).toBeNull();
+  });
+
+  it('creates or resets the owner login while saving a business, for admins only', async () => {
+    const save = (token: string, body: unknown, path = '/api/admin/businesses', method = 'POST') =>
+      fetch(`${baseUrl}${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+    const base = { name: 'Lakeside Dhaba', categorySlug: 'restaurant' };
+    provisionedLogins.length = 0;
+
+    const byPhone = await save('admin-token', { ...base, ownerLogin: { identifier: '+91 98765 43210', password: 'welcome-1234' } });
+    expect(byPhone.status).toBe(201);
+    const created = await byPhone.json();
+    expect(created.ownerLogin).toEqual({ login: '9876543210', created: true });
+    expect(created.business.ownerUid).toBe('owner-9876543210');
+    expect(provisionedLogins).toEqual([{ kind: 'phone', value: '9876543210', password: 'welcome-1234' }]);
+
+    const reset = await save(
+      'admin-token',
+      { ownerLogin: { identifier: 'Existing@Shop.com', password: 'new-pass-5678' } },
+      `/api/admin/businesses/${created.business.id}`,
+      'PATCH'
+    );
+    expect(reset.status).toBe(200);
+    const resetBody = await reset.json();
+    expect(resetBody.ownerLogin).toEqual({ login: 'existing@shop.com', created: false });
+    expect(resetBody.business.ownerUid).toBe('owner-existing@shop.com');
+
+    expect((await save('admin-token', { ...base, ownerLogin: { identifier: 'owner', password: 'welcome-1234' } })).status).toBe(400);
+    expect((await save('admin-token', { ...base, ownerLogin: { identifier: 'a@b.co', password: 'short' } })).status).toBe(400);
+    expect((await save('customer-token', { ...base, ownerLogin: { identifier: 'a@b.co', password: 'welcome-1234' } })).status).toBe(403);
+    expect(provisionedLogins).toHaveLength(2);
+
+    const plain = await save('admin-token', base);
+    expect(plain.status).toBe(201);
+    expect((await plain.json()).ownerLogin).toBeNull();
   });
 });

@@ -7,11 +7,7 @@ import { useRouter } from 'next/navigation';
 import { AuthLayout } from '../components/auth/AuthLayout.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import type { LiveShowcaseState } from '../lib/oglet/engine.ts';
-import { isAdminPath } from '../lib/validation/auth.ts';
-
-function isValidEmailFormat(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
-}
+import { isAdminPath, parseLoginIdentifier } from '../lib/validation/auth.ts';
 
 export function LoginPage({ nextPath, initialError }: { nextPath: string | null; initialError: string | null }) {
   const { profile, loading, signInWithGoogle, signInWithEmail } = useAuth();
@@ -42,10 +38,10 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
   }, [loading, profile, router, nextPath]);
 
   const trimmedEmail = email.trim();
-  const emailValid = trimmedEmail.length > 0 && isValidEmailFormat(trimmedEmail);
+  const emailValid = parseLoginIdentifier(trimmedEmail) !== null;
   const emailFormatError =
     emailTouched && trimmedEmail.length > 0 && !emailValid
-      ? 'Enter a valid email address (e.g. name@company.com).'
+      ? 'Enter a valid email address or phone number.'
       : null;
 
   const liveState = useMemo<LiveShowcaseState | null>(() => {
@@ -57,7 +53,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
       passwordLength: password.length,
       focusField,
       emailError: Boolean(emailFormatError),
-      emailErrorText: 'Hmm, that email looks incomplete',
+      emailErrorText: 'Hmm, that login looks incomplete',
       emailValid,
       loading: signingIn || googleLoading,
       done: authDone,
@@ -90,7 +86,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
     setError(null);
 
     if (!emailValid) {
-      setError('Please enter a valid email address before signing in.');
+      setError('Please enter a valid email address or phone number before signing in.');
       return;
     }
     if (!password) {
@@ -151,12 +147,13 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
               htmlFor="signin-email"
               className="block text-xs font-semibold tracking-wide text-white/70 mb-1.5"
             >
-              Email address
+              Email or phone
             </label>
             <input
               id="signin-email"
-              type="email"
-              autoComplete="email"
+              type="text"
+              inputMode="email"
+              autoComplete="username"
               value={email}
               onFocus={() => {
                 setHasInteracted(true);
@@ -172,7 +169,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
                 setDemoForced(false);
                 setEmail(e.target.value);
               }}
-              placeholder="you@company.com"
+              placeholder="you@company.com or 98765 43210"
               className={`w-full h-12 px-4 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border transition-colors focus:outline-none ${
                 emailFormatError
                   ? 'border-[#FF77B4] focus:border-[#FF77B4]'

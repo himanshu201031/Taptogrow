@@ -4,18 +4,54 @@ export const PASSWORD_MIN_LENGTH = 8;
 
 const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email('Please enter a valid email address.'));
 
+const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`)
+  .max(200);
+
 export const signUpSchema = z.object({
   name: z.string().trim().min(1, 'Please enter your name.').max(100),
   email: emailSchema,
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`)
-    .max(200),
+  password: passwordSchema,
 });
 
+export type LoginIdentifier = { kind: 'email' | 'phone'; value: string };
+
+// Accounts sign in with an email address or a phone number. Phone numbers are reduced to bare digits
+// (no spaces, leading zero or +91) so the same number matches however it is typed.
+export function parseLoginIdentifier(raw: string): LoginIdentifier | null {
+  const trimmed = raw.trim();
+  if (trimmed.includes('@')) {
+    const email = emailSchema.safeParse(trimmed);
+    return email.success ? { kind: 'email', value: email.data } : null;
+  }
+  if (/[^0-9+() .-]/.test(trimmed)) return null;
+  let digits = trimmed.replace(/[^0-9]/g, '').replace(/^0+/, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  return digits.length >= 10 && digits.length <= 15 ? { kind: 'phone', value: digits } : null;
+}
+
+const identifierSchema = z
+  .string()
+  .max(254)
+  .transform((raw, ctx) => {
+    const identifier = parseLoginIdentifier(raw);
+    if (!identifier) {
+      ctx.addIssue({ code: 'custom', message: 'Enter a valid email address or phone number.' });
+      return z.NEVER;
+    }
+    return identifier;
+  });
+
 export const loginSchema = z.object({
-  email: emailSchema,
+  identifier: identifierSchema,
   password: z.string().min(1, 'Please enter your password.').max(200),
+});
+
+// Login an admin sets up for a business owner: where they sign in from, and a starting password.
+export const ownerLoginSchema = z.object({
+  identifier: identifierSchema,
+  password: passwordSchema,
 });
 
 export const AUTH_REDIRECT_ERRORS: Record<string, string> = {

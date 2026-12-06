@@ -3,7 +3,7 @@
 import { Activity, CheckCircle2, Loader2, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
-import { apiFetch } from '../../lib/api.ts';
+import { apiFetch, apiFetchStream } from '../../lib/api.ts';
 import {
   BUSINESS_CATEGORIES,
   BUSINESS_CATEGORY_LABELS,
@@ -122,9 +122,10 @@ export function AdminAiOpsPage() {
     setError(null);
     setTestOutput(null);
     try {
-      const res = await apiFetch<{
-        output: { status: string; reviewDraft: string; followUpQuestion: string };
-      }>('/api/admin/prompts/test', {
+      const events = apiFetchStream<
+        | { type: 'partial' | 'done'; output: { status: string; reviewDraft: string; followUpQuestion: string } }
+        | { type: 'error'; error: string }
+      >('/api/admin/prompts/test', {
         method: 'POST',
         body: JSON.stringify({
           categorySlug: selectedCat,
@@ -138,8 +139,13 @@ export function AdminAiOpsPage() {
           systemPromptOverride: systemPromptDraft.trim() || undefined,
         }),
       });
-      setTestOutput(res.output);
+      // The draft is shown as it streams in; the final event replaces it with the validated result.
+      for await (const event of events) {
+        if (event.type === 'error') throw new Error(event.error);
+        setTestOutput(event.output);
+      }
     } catch (err) {
+      setTestOutput(null);
       setError(err instanceof Error ? err.message : 'Prompt test failed.');
     } finally {
       setRunningTest(false);
@@ -342,10 +348,16 @@ export function AdminAiOpsPage() {
                 {testOutput && (
                   <div className="p-4 rounded-2xl bg-[#141418] border border-[#68EF3F]/40 space-y-2">
                     <div className="font-mono text-[11px] text-[#68EF3F]">
-                      status: {testOutput.status}
+                      status: {runningTest ? 'writing…' : testOutput.status}
                     </div>
-                    <p className="text-xs text-white leading-relaxed">
+                    <p className="text-xs text-white leading-relaxed" aria-live="polite">
                       {testOutput.reviewDraft || testOutput.followUpQuestion}
+                      {runningTest && (
+                        <span
+                          aria-hidden="true"
+                          className="ml-0.5 inline-block h-3 w-1.5 translate-y-0.5 animate-pulse bg-[#68EF3F]"
+                        />
+                      )}
                     </p>
                   </div>
                 )}

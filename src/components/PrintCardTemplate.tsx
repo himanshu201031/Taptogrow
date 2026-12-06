@@ -1,6 +1,7 @@
 import { Move, Pencil, Plus, RotateCcw, Trash2, Type, Upload, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PRODUCTION_URL } from '../lib/app-url.ts';
 import { buildStickerDataUri } from '../lib/cardStickers.ts';
 import {
   buildClientPermanentQrUrl,
@@ -158,8 +159,8 @@ export function createTextBoxElement(
   theme: PrintCardTheme,
   overrides: Partial<Omit<CardTextElement, 'type'>> = {}
 ): CardTextElement {
-  const defaultColor = theme === 'black' ? '#FFFFFF' : '#0F172A';
-  const defaultBg = theme === 'black' ? '#27272A' : '#FFFFFF';
+  const defaultColor = theme === 'white' ? '#0F172A' : '#FFFFFF';
+  const defaultBg = theme === 'white' ? '#FFFFFF' : '#27272A';
   const base: CardTextElement = {
     id: overrides.id ?? `txt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     type: 'text',
@@ -181,7 +182,7 @@ function ExtraQrOverlay({ element }: { element: CardExtraQrElement }) {
 
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL(element.url || 'https://folioqr.app', {
+    QRCode.toDataURL(element.url || PRODUCTION_URL, {
       width: 400,
       margin: 1,
       errorCorrectionLevel: 'M',
@@ -628,7 +629,7 @@ export function PrintCardTemplate({
 
   const qrPlateBorderStyle =
     mergedCustom.qrFrameStyle === 'bordered'
-      ? `2px solid ${theme === 'white' ? '#94A3B8' : '#D4AF37'}`
+      ? `2px solid ${theme === 'white' ? '#94A3B8' : theme === 'hub' ? '#68EF3F' : '#D4AF37'}`
       : mergedCustom.qrFrameStyle === 'accent'
         ? `3px solid ${mergedCustom.qrColor || '#0F172A'}`
         : 'none';
@@ -693,15 +694,41 @@ export function PrintCardTemplate({
                 position: 'absolute',
                 left: '6%',
                 right: '6%',
-                top: '4.2%',
-                height: '6.2%',
-                fontFamily: activeFontCss,
-                color: getContrastTextHex(stageBg),
+                top: spec.nameplate ? `${spec.nameplate.topPct * 100}%` : '4.2%',
+                height: spec.nameplate ? `${spec.nameplate.heightPct * 100}%` : '6.2%',
+                fontFamily: spec.nameplate
+                  ? getCardFontCss(spec.nameplate.fontKey)
+                  : activeFontCss,
+                color: spec.nameplate ? spec.nameplate.colorHex : getContrastTextHex(stageBg),
               }}
               className="flex items-center justify-center pointer-events-none"
             >
-              <span className="font-bold text-[3.3cqw] tracking-tight truncate max-w-full">
+              <span
+                style={spec.nameplate ? { fontSize: `${spec.nameplate.fontCqw}cqw` } : undefined}
+                className="font-bold text-[3.3cqw] tracking-tight truncate max-w-full"
+              >
                 {mergedCustom.businessName.trim()}
+              </span>
+            </div>
+          )}
+
+          {/* Hub-style avatar initial over the circle baked into the card artwork */}
+          {spec.avatarRegion && (
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: pct(spec.avatarRegion.x, spec.imageWidthPx),
+                top: pct(spec.avatarRegion.y, spec.imageHeightPx),
+                width: pct(spec.avatarRegion.w, spec.imageWidthPx),
+                height: pct(spec.avatarRegion.h, spec.imageHeightPx),
+                color: spec.avatarTextHex ?? '#0A0A0C',
+                fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+              }}
+              className="flex items-center justify-center pointer-events-none"
+            >
+              <span className="font-extrabold text-[6.4cqw] leading-none select-none">
+                {(mergedCustom.businessName.trim().charAt(0) || '★').toUpperCase()}
               </span>
             </div>
           )}
@@ -1069,7 +1096,9 @@ export function PrintCardTemplate({
                 left: '4%',
                 right: '4%',
                 bottom: '1.8%',
-                color: getContrastTextHex(stageBg) === '#FFFFFF' ? '#CBD5E1' : '#64748B',
+                color:
+                  spec.publicCodeHex ??
+                  (getContrastTextHex(stageBg) === '#FFFFFF' ? '#CBD5E1' : '#64748B'),
               }}
               className="flex items-center justify-between text-[1.9cqw] font-mono tabular-nums pointer-events-none"
             >

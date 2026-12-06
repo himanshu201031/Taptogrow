@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ownerLoginSchema } from './auth.ts';
 
 export const QR_CATEGORIES = ['google_review', 'social_media', 'custom_url'] as const;
 export type QrCategory = (typeof QR_CATEGORIES)[number];
@@ -416,6 +417,32 @@ export const activateQrSchema = z.object({
   hubLinks: z.array(hubLinkInputSchema).max(12).optional(),
 });
 
+// A FolioQR-hosted URL (/u/<slug>): publicly readable, writable only by its authenticated owner.
+export const customUrlSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])?$/, 'Use 3–48 lowercase letters, numbers and single hyphens.');
+
+export const CUSTOM_URL_KINDS = ['redirect', 'page'] as const;
+export type CustomUrlKind = (typeof CUSTOM_URL_KINDS)[number];
+
+export const createCustomUrlSchema = z.object({
+  slug: customUrlSlugSchema,
+  kind: z.enum(CUSTOM_URL_KINDS),
+  targetUrl: z.string().trim().max(2048).optional(),
+  businessId: z.number().int().positive().nullable().optional(),
+});
+
+export const patchCustomUrlSchema = z
+  .object({
+    slug: customUrlSlugSchema.optional(),
+    kind: z.enum(CUSTOM_URL_KINDS).optional(),
+    targetUrl: z.string().trim().max(2048).nullable().optional(),
+    businessId: z.number().int().positive().nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, 'At least one field must be provided.');
+
 export const adminUpdateDestinationSchema = z.object({
   destinationUrl: z.string().trim().min(8).max(2048),
   platform: z.enum(SOCIAL_PLATFORMS).nullable().optional(),
@@ -529,7 +556,10 @@ export const upsertBusinessSchema = z.object({
   ownerUid: z.string().trim().min(1).optional(),
 });
 
-export const adminPatchBusinessSchema = upsertBusinessSchema
+// Admins can also set up (or reset) the owner's login while saving a business.
+export const adminCreateBusinessSchema = upsertBusinessSchema.extend({ ownerLogin: ownerLoginSchema.optional() });
+
+export const adminPatchBusinessSchema = adminCreateBusinessSchema
   .partial()
   .refine((data) => Object.keys(data).length > 0, 'At least one business field must be provided.');
 

@@ -9,15 +9,15 @@ import { createSession, sessionResponse } from '@/server/session.ts';
 export const POST = publicRoute(async ({ request }) => {
   assertSameOrigin(request);
   const data = await parseBody(request, loginSchema, 'Invalid sign-in details.');
-  const limit = loginRateLimiter.consume(`${clientIp(request)}:${data.email}`);
+  const limit = loginRateLimiter.consume(`${clientIp(request)}:${data.identifier.value}`);
   if (!limit.allowed) {
     throw new HttpError('Too many attempts. Please wait a moment and try again.', 429, {
       'Retry-After': String(limit.retryAfterSeconds),
     });
   }
-  const profile = await verifyPasswordLogin(data.email, data.password);
+  const profile = await verifyPasswordLogin(data.identifier, data.password);
   if (!profile) {
-    throw new HttpError('Incorrect email or password. Please check your credentials and try again.', 401);
+    throw new HttpError('Incorrect login or password. Please check your details and try again.', 401);
   }
   return sessionResponse(profile, await createSession(profile.uid));
 });

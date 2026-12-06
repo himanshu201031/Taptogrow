@@ -16,6 +16,7 @@ import {
 import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PRODUCTION_URL } from '../lib/app-url.ts';
 import {
   buildStickerDataUri,
   CARD_STICKERS,
@@ -195,14 +196,34 @@ async function downloadCompositeCardPng(
     ctx.restore();
   }
 
-  // Business name nameplate above card frame
+  // Business name nameplate above card frame (or under the avatar on hub-style cards)
   if (customization.businessName.trim() !== '') {
     ctx.save();
-    ctx.fillStyle = getContrastTextHex(stageBg);
-    ctx.font = `700 34px ${activeFontCss}`;
+    ctx.fillStyle = spec.nameplate ? spec.nameplate.colorHex : getContrastTextHex(stageBg);
+    ctx.font = spec.nameplate
+      ? `700 ${Math.round((spec.nameplate.fontCqw / 100) * spec.imageWidthPx)}px ${getCardFontCss(spec.nameplate.fontKey)}`
+      : `700 34px ${activeFontCss}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(customization.businessName.trim(), 512, 74, 880);
+    const nameY = spec.nameplate
+      ? Math.round((spec.nameplate.topPct + spec.nameplate.heightPct / 2) * spec.imageHeightPx)
+      : 74;
+    ctx.fillText(customization.businessName.trim(), spec.imageWidthPx / 2, nameY, 880);
+    ctx.restore();
+  }
+
+  // Hub-style avatar initial inside the circle baked into the artwork
+  if (spec.avatarRegion) {
+    ctx.save();
+    ctx.fillStyle = spec.avatarTextHex ?? '#0A0A0C';
+    ctx.font = `800 ${Math.round(spec.avatarRegion.h * 0.52)}px "Plus Jakarta Sans", Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      (customization.businessName.trim().charAt(0) || '★').toUpperCase(),
+      spec.avatarRegion.x + spec.avatarRegion.w / 2,
+      spec.avatarRegion.y + spec.avatarRegion.h / 2
+    );
     ctx.restore();
   }
 
@@ -328,7 +349,8 @@ async function downloadCompositeCardPng(
   ctx.fill();
   if (customization.qrFrameStyle === 'bordered') {
     ctx.lineWidth = 4;
-    ctx.strokeStyle = spec.theme === 'white' ? '#94A3B8' : '#D4AF37';
+    ctx.strokeStyle =
+      spec.theme === 'white' ? '#94A3B8' : spec.theme === 'hub' ? '#68EF3F' : '#D4AF37';
     ctx.stroke();
   } else if (customization.qrFrameStyle === 'accent') {
     ctx.lineWidth = 6;
@@ -367,7 +389,7 @@ async function downloadCompositeCardPng(
       );
       ctx.restore();
     } else if (el.type === 'qr') {
-      const extraQrUrl = await QRCode.toDataURL(el.url || 'https://folioqr.app', {
+      const extraQrUrl = await QRCode.toDataURL(el.url || PRODUCTION_URL, {
         width: 400,
         margin: 1,
         errorCorrectionLevel: 'M',
@@ -416,7 +438,9 @@ async function downloadCompositeCardPng(
   // Optional bottom publicCode footer
   if (customization.showPublicCode) {
     ctx.save();
-    ctx.fillStyle = getContrastTextHex(stageBg) === '#FFFFFF' ? '#CBD5E1' : '#64748B';
+    ctx.fillStyle =
+      spec.publicCodeHex ??
+      (getContrastTextHex(stageBg) === '#FFFFFF' ? '#CBD5E1' : '#64748B');
     ctx.font = '500 19px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
     ctx.fillText(`/q/${publicCode}`, 42, 998);
@@ -463,6 +487,7 @@ export function ReviewPrintCardsPanel({
   const [placements, setPlacements] = useState<Record<PrintCardTheme, QrPlacement>>(() => ({
     white: loadSavedQrPlacement('white'),
     black: loadSavedQrPlacement('black'),
+    hub: loadSavedQrPlacement('hub'),
   }));
   const [elements, setElements] = useState<CardElement[]>([]);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
@@ -652,9 +677,11 @@ export function ReviewPrintCardsPanel({
   const handleResetAll = () => {
     const whiteDefault = getDefaultQrPlacement('white');
     const blackDefault = getDefaultQrPlacement('black');
+    const hubDefault = getDefaultQrPlacement('hub');
     saveQrPlacementPreference('white', whiteDefault);
     saveQrPlacementPreference('black', blackDefault);
-    setPlacements({ white: whiteDefault, black: blackDefault });
+    saveQrPlacementPreference('hub', hubDefault);
+    setPlacements({ white: whiteDefault, black: blackDefault, hub: hubDefault });
     setCustomization(createDefaultCardCustomization(qrCode.businessName));
     setElements([]);
     setSelectedElementId(null);
@@ -678,7 +705,7 @@ export function ReviewPrintCardsPanel({
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-white/[0.10]">
           <div>
             <h2 className="text-base font-semibold text-white">
-              Customizable Print Cards — White &amp; Black Studio
+              Customizable Print Cards — Card Studio
             </h2>
             <p className="text-xs text-white/60 mt-1">
               Drag the primary QR (<span className="font-mono font-semibold text-white">/q/{qrCode.publicCode}</span>) anywhere inside the card bounds, change colors &amp; fonts, add text or extra QR codes, drop images directly onto the cards, and stamp stickers.
@@ -744,9 +771,10 @@ export function ReviewPrintCardsPanel({
               className="inline-flex items-center gap-1 p-1 bg-white/[0.06] border border-white/[0.08] rounded-xl"
             >
               {[
-                { key: 'both' as const, label: 'Both' },
+                { key: 'both' as const, label: 'All' },
                 { key: 'white_review_card' as const, label: 'White' },
                 { key: 'black_review_card' as const, label: 'Black' },
+                { key: 'hub_dark_card' as const, label: 'Hub' },
               ].map((opt) => (
                 <button
                   key={opt.key}
@@ -772,10 +800,8 @@ export function ReviewPrintCardsPanel({
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
                 {printChoice === 'both'
-                  ? 'Print Both Cards'
-                  : printChoice === 'white_review_card'
-                    ? 'Print White Card'
-                    : 'Print Black Card'}
+                  ? 'Print All Cards'
+                  : `Print ${REVIEW_PRINT_CARD_LIST.find((c) => c.variant === printChoice)?.shortLabel ?? 'Card'}`}
               </span>
             </button>
           </div>

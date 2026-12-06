@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { isAdminPath, safeNextPath } from '../src/lib/validation/auth.ts';
+import { isAdminPath, parseLoginIdentifier, safeNextPath } from '../src/lib/validation/auth.ts';
 import { hashPassword, verifyPassword } from '../src/server/security/password.ts';
 
 const customer = {
@@ -18,9 +18,12 @@ const admin = { ...customer, id: 1, uid: 'admin-1', email: 'admin@example.com', 
 vi.mock('../src/server/services/users.ts', async () => {
   const { HttpError } = await import('../src/server/errors.ts');
   return {
-    verifyPasswordLogin: async (email: string, password: string) => {
-      if (email === customer.email && password === 'correct-horse') return customer;
-      return email === admin.email && password === 'admin-table-pw' ? admin : null;
+    verifyPasswordLogin: async (identifier: { kind: string; value: string }, password: string) => {
+      const login = `${identifier.kind}:${identifier.value}`;
+      if ((login === `email:${customer.email}` || login === 'phone:9876543210') && password === 'correct-horse') {
+        return customer;
+      }
+      return login === `email:${admin.email}` && password === 'admin-table-pw' ? admin : null;
     },
     createPasswordUser: async (input: { email: string }) => {
       if (input.email === admin.email) {
@@ -94,13 +97,13 @@ describe('Built-in authentication', () => {
   });
 
   it('signs in with a password and sets an httpOnly session cookie', async () => {
-    const bad = await fetch(`${baseUrl}/api/auth/login`, post({ email: customer.email, password: 'nope' }));
+    const bad = await fetch(`${baseUrl}/api/auth/login`, post({ identifier: customer.email, password: 'nope' }));
     expect(bad.status).toBe(401);
     expect(bad.headers.get('set-cookie')).toBeNull();
 
     const ok = await fetch(
       `${baseUrl}/api/auth/login`,
-      post({ email: ' Customer@Example.com ', password: 'correct-horse' })
+      post({ identifier: ' Customer@Example.com ', password: 'correct-horse' })
     );
     expect(ok.status).toBe(200);
     expect((await ok.json()).profile.uid).toBe('customer-1');
@@ -108,6 +111,23 @@ describe('Built-in authentication', () => {
     expect(cookie).toContain('folioqr_session=session-token');
     expect(cookie).toContain('httponly');
     expect(cookie).toContain('samesite=lax');
+  });
+
+  it('signs in with a phone number however it is typed, and rejects malformed logins', async () => {
+    expect(parseLoginIdentifier(' Owner@Shop.com ')).toEqual({ kind: 'email', value: 'owner@shop.com' });
+    for (const typed of ['9876543210', '98765 43210', '+91 98765-43210', '09876543210', '(+91) 9876543210']) {
+      expect(parseLoginIdentifier(typed)).toEqual({ kind: 'phone', value: '9876543210' });
+    }
+    expect(parseLoginIdentifier('+44 7700 900123')).toEqual({ kind: 'phone', value: '447700900123' });
+    for (const bad of ['', 'owner', '12345', 'not@an-email', '98765abc43210']) {
+      expect(parseLoginIdentifier(bad)).toBeNull();
+    }
+
+    const login = (identifier: string) =>
+      fetch(`${baseUrl}/api/auth/login`, post({ identifier, password: 'correct-horse' }));
+    expect((await login('+91 98765 43210')).status).toBe(200);
+    expect((await login('9999999999')).status).toBe(401);
+    expect((await login('owner')).status).toBe(400);
   });
 
   it('validates sign-up input and never registers an admin address', async () => {
@@ -138,7 +158,7 @@ describe('Built-in authentication', () => {
 
     const forgedLogin = await fetch(
       `${baseUrl}/api/auth/login`,
-      post({ email: customer.email, password: 'correct-horse' }, { Origin: 'https://evil.example' })
+      post({ identifier: customer.email, password: 'correct-horse' }, { Origin: 'https://evil.example' })
     );
     expect(forgedLogin.status).toBe(403);
   });
@@ -147,7 +167,7 @@ describe('Built-in authentication', () => {
     const asCustomer = await fetch(`${baseUrl}/api/admin/users`, { headers: SESSION });
     expect(asCustomer.status).toBe(403);
 
-    const login = await fetch(`${baseUrl}/api/auth/login`, post({ email: admin.email, password: 'admin-table-pw' }));
+    const login = await fetch(`${baseUrl}/api/auth/login`, post({ identifier: admin.email, password: 'admin-table-pw' }));
     expect(login.status).toBe(200);
     expect((await login.json()).profile.role).toBe('admin');
     const adminCookie = login.headers.get('set-cookie')!.split(';')[0];

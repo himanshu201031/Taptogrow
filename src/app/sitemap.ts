@@ -1,9 +1,8 @@
 import type { MetadataRoute } from 'next';
-import { headers } from 'next/headers';
-import { resolvePublicOrigin } from '../server/origin.ts';
+import { siteUrl } from '../lib/app-url.ts';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const origin = resolvePublicOrigin(await headers());
+export default function sitemap(): MetadataRoute.Sitemap {
+  const origin = siteUrl();
   return [
     { url: `${origin}/`, changeFrequency: 'weekly', priority: 1.0 },
     { url: `${origin}/login`, changeFrequency: 'monthly', priority: 0.6 },

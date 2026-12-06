@@ -202,57 +202,71 @@ export async function ensureCatalogSeeded(): Promise<void> {
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
     try {
-      for (const catDef of DEFAULT_CATEGORIES) {
-        await db
-          .insert(categoryCatalog)
-          .values({
+      // One statement per table: the database is a network round trip away, so seeding row by row
+      // (about 70 queries) used to stall the first request after every server start for several seconds.
+      await db
+        .insert(categoryCatalog)
+        .values(
+          DEFAULT_CATEGORIES.map((catDef) => ({
             slug: catDef.slug,
             name: catDef.name,
             description: catDef.description,
             isActive: true,
-          })
-          .onConflictDoNothing({ target: categoryCatalog.slug });
+          }))
+        )
+        .onConflictDoNothing({ target: categoryCatalog.slug });
 
-        const [catRow] = await db
-          .select()
-          .from(categoryCatalog)
-          .where(eq(categoryCatalog.slug, catDef.slug))
-          .limit(1);
+      const catRows = await db
+        .select({ id: categoryCatalog.id, slug: categoryCatalog.slug })
+        .from(categoryCatalog)
+        .where(
+          inArray(
+            categoryCatalog.slug,
+            DEFAULT_CATEGORIES.map((catDef) => catDef.slug)
+          )
+        );
+      const categoryIdBySlug = new Map(catRows.map((row) => [row.slug, row.id]));
 
-        if (catRow) {
-          for (const tagDef of catDef.tags) {
-            await db
+      const tagRows = DEFAULT_CATEGORIES.flatMap((catDef) => {
+        const categoryId = categoryIdBySlug.get(catDef.slug);
+        return categoryId === undefined
+          ? []
+          : catDef.tags.map((tagDef) => ({
+              categoryId,
+              tagKey: tagDef.tagKey,
+              label: tagDef.label,
+              sentiment: tagDef.sentiment,
+              isCore: true,
+              isActive: true,
+              version: 1,
+            }));
+      });
+
+      await Promise.all([
+        tagRows.length > 0
+          ? db
               .insert(categoryTags)
-              .values({
-                categoryId: catRow.id,
-                tagKey: tagDef.tagKey,
-                label: tagDef.label,
-                sentiment: tagDef.sentiment,
-                isCore: true,
-                isActive: true,
-                version: 1,
-              })
+              .values(tagRows)
               .onConflictDoNothing({
                 target: [categoryTags.categoryId, categoryTags.tagKey, categoryTags.version],
-              });
-          }
-        }
-
-        const templateKey = CATEGORY_PROMPT_KEY_MAP[catDef.slug];
-        await db
+              })
+          : null,
+        db
           .insert(promptTemplates)
-          .values({
-            categorySlug: catDef.slug,
-            templateKey,
-            version: 1,
-            systemPrompt: catDef.systemPrompt,
-            isActive: true,
-            createdByUid: 'system-seed',
-          })
+          .values(
+            DEFAULT_CATEGORIES.map((catDef) => ({
+              categorySlug: catDef.slug,
+              templateKey: CATEGORY_PROMPT_KEY_MAP[catDef.slug],
+              version: 1,
+              systemPrompt: catDef.systemPrompt,
+              isActive: true,
+              createdByUid: 'system-seed',
+            }))
+          )
           .onConflictDoNothing({
             target: [promptTemplates.templateKey, promptTemplates.version],
-          });
-      }
+          }),
+      ]);
     } catch (err) {
       seedPromise = null;
       throw err;
@@ -1218,24 +1232,10 @@ export interface PublicSmartHubPayload {
   }>;
 }
 
-export async function getBusinessAdminPreview(
-  admin: UserProfile,
-  businessId: number
+async function assembleBusinessHubPayload(
+  businessRow: typeof businesses.$inferSelect,
+  options: { isPreview: boolean }
 ): Promise<PublicSmartHubPayload> {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can preview unpublished business Smart Hubs.', 403);
-  }
-  await ensureCatalogSeeded();
-  const [businessRow] = await db
-    .select()
-    .from(businesses)
-    .where(eq(businesses.id, businessId))
-    .limit(1);
-
-  if (!businessRow) {
-    throw new DomainError('Business not found.', 404);
-  }
-
   const categorySlug: BusinessCategorySlug = (BUSINESS_CATEGORIES as readonly string[]).includes(
     businessRow.categorySlug
   )
@@ -1284,7 +1284,7 @@ export async function getBusinessAdminPreview(
     publicCode: linkedQrs[0]?.publicCode ?? 'PREVIEW01',
     status: businessRow.isPublished ? 'active' : 'unpublished',
     hubMode: true,
-    isPreview: true,
+    isPreview: options.isPreview,
     business: {
       name: businessRow.name,
       categorySlug,
@@ -1296,7 +1296,7 @@ export async function getBusinessAdminPreview(
       description: businessRow.description,
       logoUrl: businessRow.logoUrl,
       themePreset: normalizeThemePreset(businessRow.themePreset),
-      isPublished: businessRow.isPublished,
+      isPublished: options.isPreview ? businessRow.isPublished : undefined,
       preferredLanguages: (businessRow.preferredLanguages?.filter((l) =>
         (REVIEW_LANGUAGES as readonly string[]).includes(l)
       ) as ReviewLanguage[]) ?? ['en', 'hi', 'hinglish'],
@@ -1312,6 +1312,38 @@ export async function getBusinessAdminPreview(
       sentiment: t.sentiment as TagSentiment,
     })),
   };
+}
+
+export async function getBusinessAdminPreview(
+  admin: UserProfile,
+  businessId: number
+): Promise<PublicSmartHubPayload> {
+  if (admin.role !== 'admin') {
+    throw new DomainError('Only Super Admin can preview unpublished business Smart Hubs.', 403);
+  }
+  await ensureCatalogSeeded();
+  const [businessRow] = await db
+    .select()
+    .from(businesses)
+    .where(eq(businesses.id, businessId))
+    .limit(1);
+
+  if (!businessRow) {
+    throw new DomainError('Business not found.', 404);
+  }
+  return assembleBusinessHubPayload(businessRow, { isPreview: true });
+}
+
+// Public Smart Hub payload for a published business — used by FolioQR custom URLs in "page" mode.
+export async function getPublicBusinessHub(businessId: number): Promise<PublicSmartHubPayload | null> {
+  await ensureCatalogSeeded();
+  const [businessRow] = await db
+    .select()
+    .from(businesses)
+    .where(eq(businesses.id, businessId))
+    .limit(1);
+  if (!businessRow || !businessRow.isPublished) return null;
+  return assembleBusinessHubPayload(businessRow, { isPreview: false });
 }
 
 export async function getPublicSmartHubByCode(code: string): Promise<PublicSmartHubPayload> {

@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
+import { parseLoginIdentifier, PASSWORD_MIN_LENGTH } from '../../lib/validation/auth.ts';
 import {
   BUSINESS_CATEGORIES,
   BUSINESS_CATEGORY_LABELS,
@@ -49,6 +50,11 @@ interface EditableLink {
   isEnabled: boolean;
 }
 
+interface SaveBusinessResponse {
+  business: BusinessDto;
+  ownerLogin: { login: string; created: boolean } | null;
+}
+
 export function AdminBusinessesPage() {
   const [businesses, setBusinesses] = useState<AdminBusinessItem[]>([]);
   const [users, setUsers] = useState<UserProfileDto[]>([]);
@@ -63,6 +69,8 @@ export function AdminBusinessesPage() {
   const [branchName, setBranchName] = useState('');
   const [description, setDescription] = useState('');
   const [ownerUid, setOwnerUid] = useState('');
+  const [ownerLoginId, setOwnerLoginId] = useState('');
+  const [ownerLoginPassword, setOwnerLoginPassword] = useState('');
   const [monthlyAiQuota, setMonthlyAiQuota] = useState(250);
   const [aiAssistantEnabled, setAiAssistantEnabled] = useState(true);
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
@@ -147,9 +155,18 @@ export function AdminBusinessesPage() {
 
   const handleSaveBusiness = async (e: FormEvent) => {
     e.preventDefault();
-    setSavingBiz(true);
     setError(null);
     setNotice(null);
+    const loginId = ownerLoginId.trim();
+    if (loginId && !parseLoginIdentifier(loginId)) {
+      setError('Owner login must be a valid email address or phone number.');
+      return;
+    }
+    if (loginId && ownerLoginPassword.length < PASSWORD_MIN_LENGTH) {
+      setError(`The owner's starting password needs at least ${PASSWORD_MIN_LENGTH} characters.`);
+      return;
+    }
+    setSavingBiz(true);
     try {
       const payload = {
         name: name.trim(),
@@ -157,21 +174,30 @@ export function AdminBusinessesPage() {
         branchName: branchName.trim() || null,
         description: description.trim() || null,
         ownerUid: ownerUid || undefined,
+        ownerLogin: loginId ? { identifier: loginId, password: ownerLoginPassword } : undefined,
         monthlyAiQuota: Number(monthlyAiQuota) || 250,
         aiAssistantEnabled,
         preferredLanguages,
       };
       const res =
         selectedId === 'new'
-          ? await apiFetch<{ business: BusinessDto }>('/api/admin/businesses', {
+          ? await apiFetch<SaveBusinessResponse>('/api/admin/businesses', {
               method: 'POST',
               body: JSON.stringify(payload),
             })
-          : await apiFetch<{ business: BusinessDto }>(`/api/admin/businesses/${selectedId}`, {
+          : await apiFetch<SaveBusinessResponse>(`/api/admin/businesses/${selectedId}`, {
               method: 'PATCH',
               body: JSON.stringify(payload),
             });
-      setNotice('Business tenant saved.');
+      setNotice(
+        !res.ownerLogin
+          ? 'Business tenant saved.'
+          : res.ownerLogin.created
+            ? `Business tenant saved. Login created for ${res.ownerLogin.login}. Share the password with the owner.`
+            : `Business tenant saved. Password reset for the existing account ${res.ownerLogin.login}.`
+      );
+      setOwnerLoginId('');
+      setOwnerLoginPassword('');
       loadAll(res.business.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save business.');
@@ -412,6 +438,45 @@ export function AdminBusinessesPage() {
                       />
                     </div>
                   </div>
+
+                  <fieldset className="rounded-2xl border border-white/[0.12] p-3">
+                    <legend className="px-1 text-xs font-medium text-white/75">Owner login</legend>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor="owner-login-id" className="block text-xs font-medium text-white/75 mb-1">
+                          Email or phone
+                        </label>
+                        <input
+                          id="owner-login-id"
+                          type="text"
+                          autoComplete="off"
+                          value={ownerLoginId}
+                          onChange={(e) => setOwnerLoginId(e.target.value)}
+                          placeholder="owner@shop.com or 98765 43210"
+                          className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="owner-login-password" className="block text-xs font-medium text-white/75 mb-1">
+                          Starting password
+                        </label>
+                        <input
+                          id="owner-login-password"
+                          type="text"
+                          autoComplete="off"
+                          value={ownerLoginPassword}
+                          onChange={(e) => setOwnerLoginPassword(e.target.value)}
+                          placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
+                          className="w-full px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 placeholder:font-sans"
+                        />
+                      </div>
+                    </div>
+                    <p className="mt-2 text-xs text-white/50 leading-relaxed">
+                      Fill these in to create the owner&apos;s account and make it the owner of this business. They sign in
+                      at /login with this email or phone and password. If the account already exists, its password is
+                      reset to this one. Leave blank to keep the owner selected above.
+                    </p>
+                  </fieldset>
 
                   <div>
                     <label className="block text-xs font-medium text-white/75 mb-1">Description</label>

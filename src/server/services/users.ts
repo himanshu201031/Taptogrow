@@ -2,9 +2,11 @@ import crypto from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { admins, sessions, users } from '../../db/schema.ts';
+import type { LoginIdentifier } from '../../lib/validation/auth.ts';
 import type { UserRole } from '../../lib/validation/qr.ts';
 import { HttpError } from '../errors.ts';
 import { hashPassword, verifyPassword } from '../security/password.ts';
+import { recordAuditLog } from './audit.ts';
 
 export interface UserProfile {
   id: number;
@@ -20,7 +22,7 @@ export function toProfile(row: typeof users.$inferSelect): UserProfile {
   return {
     id: row.id,
     uid: row.uid,
-    email: row.email,
+    email: row.email ?? row.phone ?? '',
     displayName: row.displayName,
     role: 'customer',
     createdAt: row.createdAt,
@@ -46,6 +48,15 @@ const DUMMY_PASSWORD_HASH = `${'00'.repeat(16)}:${'00'.repeat(64)}`;
 async function findAdminByEmail(email: string): Promise<typeof admins.$inferSelect | undefined> {
   const [admin] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
   return admin;
+}
+
+async function findUserByIdentifier(
+  identifier: LoginIdentifier,
+  client: Pick<typeof db, 'select'> = db
+): Promise<typeof users.$inferSelect | undefined> {
+  const column = identifier.kind === 'email' ? users.email : users.phone;
+  const [user] = await client.select().from(users).where(eq(column, identifier.value)).limit(1);
+  return user;
 }
 
 export async function createPasswordUser(input: {
@@ -75,13 +86,16 @@ export async function createPasswordUser(input: {
 }
 
 // Admin credentials come from the `admins` table; everyone else is a customer in `users`.
-export async function verifyPasswordLogin(email: string, password: string): Promise<UserProfile | null> {
+export async function verifyPasswordLogin(
+  identifier: LoginIdentifier,
+  password: string
+): Promise<UserProfile | null> {
   let admin: typeof admins.$inferSelect | undefined;
   let user: typeof users.$inferSelect | undefined;
   try {
-    admin = await findAdminByEmail(email);
+    admin = identifier.kind === 'email' ? await findAdminByEmail(identifier.value) : undefined;
     if (!admin) {
-      [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+      user = await findUserByIdentifier(identifier);
     }
   } catch (error) {
     console.error('Database query failed in verifyPasswordLogin:', error);
@@ -91,6 +105,56 @@ export async function verifyPasswordLogin(email: string, password: string): Prom
   const matches = await verifyPassword(password, storedHash ?? DUMMY_PASSWORD_HASH);
   if (!storedHash || !matches) return null;
   return admin ? toAdminProfile(admin) : toProfile(user!);
+}
+
+// An admin sets up a business owner's login: creates the account, or, if that email or phone already
+// has one, resets its password and signs it out everywhere. This is also the only password recovery path.
+export async function provisionCustomerLogin(
+  admin: UserProfile,
+  input: { identifier: LoginIdentifier; password: string; name: string }
+): Promise<{ profile: UserProfile; created: boolean }> {
+  const { identifier } = input;
+  if (identifier.kind === 'email' && (await findAdminByEmail(identifier.value))) {
+    throw new HttpError('That email belongs to an admin account and cannot own a business login.', 409);
+  }
+  const passwordHash = await hashPassword(input.password);
+  let result: { row: typeof users.$inferSelect; created: boolean };
+  try {
+    result = await db.transaction(async (tx) => {
+      const existing = await findUserByIdentifier(identifier, tx);
+      if (existing) {
+        await tx.delete(sessions).where(eq(sessions.userUid, existing.uid));
+        const [row] = await tx
+          .update(users)
+          .set({ passwordHash, updatedAt: new Date() })
+          .where(eq(users.id, existing.id))
+          .returning();
+        return { row, created: false };
+      }
+      const [row] = await tx
+        .insert(users)
+        .values({
+          uid: crypto.randomUUID(),
+          [identifier.kind]: identifier.value,
+          displayName: input.name,
+          passwordHash,
+        })
+        .returning();
+      return { row, created: true };
+    });
+  } catch (error) {
+    console.error('Database query failed in provisionCustomerLogin:', error);
+    throw new Error('Failed to set up the owner login.', { cause: error });
+  }
+  await recordAuditLog({
+    actorUid: admin.uid,
+    actorEmail: admin.email,
+    action: result.created ? 'admin.owner_login_create' : 'admin.owner_login_password_reset',
+    targetType: 'user',
+    targetId: result.row.uid,
+    metadata: { loginKind: identifier.kind },
+  });
+  return { profile: toProfile(result.row), created: result.created };
 }
 
 export async function upsertAdmin(input: {

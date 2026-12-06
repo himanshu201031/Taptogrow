@@ -327,12 +327,16 @@ vi.mock('../src/server/services/review-ai.ts', async () => {
       if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
       return { id, isActive: true };
     },
-    testPromptTemplateAdmin: async (admin: any) => {
+    startPromptTemplateTestAdmin: async (admin: any, input: any) => {
       if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
       return {
         templateKey: 'cafe_review_v1',
         version: 1,
-        output: { status: 'ready', reviewDraft: 'Sample review', followUpQuestion: '' },
+        events: (async function* () {
+          yield { type: 'partial', output: { status: 'ready', reviewDraft: 'Sample', followUpQuestion: '' } };
+          if (input.businessName === 'Overloaded Cafe') throw new DomainError('The AI assistant is busy right now.', 503);
+          yield { type: 'done', output: { status: 'ready', reviewDraft: 'Sample review', followUpQuestion: '' } };
+        })(),
       };
     },
     getAdminAiOperationsOverview: async (admin: any) => {
@@ -692,5 +696,35 @@ describe('Smart Hub, Category Tags, and Star-Rating AI Review Assistant', () => 
       });
       expect(adminRes.status).toBe(200);
     }
+  });
+
+  it('streams the admin prompt test and keeps it admin-only', async () => {
+    const run = (token: string, businessName: string) =>
+      fetch(`${baseUrl}/api/admin/prompts/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ categorySlug: 'cafe', businessName, rating: 5, tagLabels: ['Great coffee'], language: 'en' }),
+      });
+    const events = async (res: Response) =>
+      (await res.text()).trim().split('\n').map((line) => JSON.parse(line));
+
+    expect((await run('customer-token', 'Roast & Co Cafe')).status).toBe(403);
+    expect((await run('admin-token', 'X')).status).toBe(400);
+
+    const ok = await run('admin-token', 'Roast & Co Cafe');
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toContain('application/x-ndjson');
+    expect(await events(ok)).toEqual([
+      { type: 'partial', output: { status: 'ready', reviewDraft: 'Sample', followUpQuestion: '' } },
+      {
+        type: 'done',
+        output: { status: 'ready', reviewDraft: 'Sample review', followUpQuestion: '' },
+        templateKey: 'cafe_review_v1',
+        version: 1,
+      },
+    ]);
+
+    const failed = await events(await run('admin-token', 'Overloaded Cafe'));
+    expect(failed.at(-1)).toEqual({ type: 'error', error: 'The AI assistant is busy right now.' });
   });
 });

@@ -1,3 +1,5 @@
+export const PRODUCTION_URL = 'https://folioqr.premdivyan.dev';
+
 export function configuredAppUrl(): string | undefined {
   const configured = process.env.APP_URL?.trim();
   if (configured && configured !== 'MY_APP_URL' && /^https?:\/\//i.test(configured)) {
@@ -6,9 +8,13 @@ export function configuredAppUrl(): string | undefined {
   return undefined;
 }
 
-// Canonical origin for metadata. Production must set APP_URL; the fallback only serves local development.
+// Canonical origin of the site: APP_URL when set, otherwise the production domain in production
+// builds and localhost during development.
 export function siteUrl(): string {
-  return configuredAppUrl() ?? `http://localhost:${process.env.PORT ?? 3000}`;
+  return (
+    configuredAppUrl() ??
+    (process.env.NODE_ENV === 'production' ? PRODUCTION_URL : `http://localhost:${process.env.PORT ?? 3000}`)
+  );
 }
 
 // Staging and preview deployments set SITE_NOINDEX=true so they never reach a search index.

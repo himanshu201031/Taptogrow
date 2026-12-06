@@ -1,7 +1,8 @@
+import { PRODUCTION_URL } from './app-url.ts';
 import type { CardStickerId } from './cardStickers.ts';
 
-export type ReviewCardVariant = 'white_review_card' | 'black_review_card';
-export type PrintCardTheme = 'white' | 'black';
+export type ReviewCardVariant = 'white_review_card' | 'black_review_card' | 'hub_dark_card';
+export type PrintCardTheme = 'white' | 'black' | 'hub';
 export type QrFrameStyle = 'clean' | 'bordered' | 'accent';
 export type CardFontKey =
   | 'jakarta'
@@ -95,6 +96,18 @@ export interface ReviewCardSpec {
   footerRegion: CardBoxRegion;
   cardWidthMm: number;
   cardHeightMm: number;
+  // Hub-style cards only: circle avatar (baked into the artwork) gets the business
+  // initial drawn on top, and the nameplate sits under it instead of the top strip.
+  avatarRegion?: CardBoxRegion;
+  avatarTextHex?: string;
+  nameplate?: {
+    topPct: number;
+    heightPct: number;
+    fontCqw: number;
+    fontKey: CardFontKey;
+    colorHex: string;
+  };
+  publicCodeHex?: string;
 }
 
 export interface CardCustomization {
@@ -263,22 +276,66 @@ export const REVIEW_PRINT_CARDS: Record<ReviewCardVariant, ReviewCardSpec> = {
     cardWidthMm: 90,
     cardHeightMm: 90,
   },
+  hub_dark_card: {
+    variant: 'hub_dark_card',
+    theme: 'hub',
+    label: 'Smart Hub Card (NFC & QR)',
+    shortLabel: 'Hub Card',
+    subtitle: 'Dark Smart Hub style — green avatar, serif name, green scan button',
+    imageUrl: '/assets/cards/hub_dark.svg',
+    publicFilePath: 'public/assets/cards/hub_dark.svg',
+    imageWidthPx: 1024,
+    imageHeightPx: 1024,
+    cardBounds: { x: 48, y: 48, w: 928, h: 928, radius: 32 },
+    surfaceBgHex: '#0A0A0C',
+    primaryTextHex: '#FFFFFF',
+    accentTextHex: '#68EF3F',
+    mutedTextHex: '#8B8B93',
+    defaultCtaFillHex: '#68EF3F',
+    defaultCtaTextHex: '#0A0A0C',
+    maskX: 352,
+    maskY: 470,
+    maskW: 320,
+    maskH: 320,
+    maskRadius: 16,
+    maskFill: '#0A0A0C',
+    qrX: 352,
+    qrY: 470,
+    qrSize: 320,
+    topNoteRegion: { x: 212, y: 366, w: 600, h: 50 },
+    quoteRegion: { x: 212, y: 418, w: 600, h: 46 },
+    ctaRegion: { x: 262, y: 820, w: 500, h: 88, radius: 44 },
+    footerRegion: { x: 212, y: 918, w: 600, h: 52 },
+    cardWidthMm: 90,
+    cardHeightMm: 90,
+    avatarRegion: { x: 442, y: 92, w: 140, h: 140 },
+    avatarTextHex: '#0A0A0C',
+    nameplate: {
+      topPct: 0.255,
+      heightPct: 0.095,
+      fontCqw: 5.2,
+      fontKey: 'playfair',
+      colorHex: '#FFFFFF',
+    },
+    publicCodeHex: '#6E6E76',
+  },
 };
 
 export const REVIEW_PRINT_CARD_LIST: ReviewCardSpec[] = [
   REVIEW_PRINT_CARDS.white_review_card,
   REVIEW_PRINT_CARDS.black_review_card,
+  REVIEW_PRINT_CARDS.hub_dark_card,
 ];
 
 export function getCardSpecByTheme(theme: PrintCardTheme): ReviewCardSpec {
-  return theme === 'white'
-    ? REVIEW_PRINT_CARDS.white_review_card
-    : REVIEW_PRINT_CARDS.black_review_card;
+  if (theme === 'white') return REVIEW_PRINT_CARDS.white_review_card;
+  if (theme === 'black') return REVIEW_PRINT_CARDS.black_review_card;
+  return REVIEW_PRINT_CARDS.hub_dark_card;
 }
 
 export function buildClientPermanentQrUrl(publicCode: string, origin?: string): string {
   const baseOrigin =
-    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://folioqr.app');
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : PRODUCTION_URL);
   const cleanOrigin = baseOrigin.replace(/\/+$/, '');
   return `${cleanOrigin}/q/${encodeURIComponent(publicCode)}`;
 }

@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInWithEmail = useCallback(
-    (email: string, password: string) => authenticate('/api/auth/login', { email, password }),
+    (email: string, password: string) => authenticate('/api/auth/login', { identifier: email, password }),
     [authenticate]
   );
 

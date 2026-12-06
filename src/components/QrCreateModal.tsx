@@ -1,28 +1,17 @@
 import { Loader2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api.ts';
-import {
-  CATEGORY_LABELS,
-  PLATFORM_LABELS,
-  QR_CATEGORIES,
-  SOCIAL_PLATFORMS,
-  type QrCategory,
-  type SocialPlatform,
-} from '../lib/validation/qr.ts';
 import type { QrCodeDto, UserProfileDto } from '../types/domain.ts';
 import { Select } from './Select.tsx';
 
 export function QrCreateModal(props: {
   open: boolean;
   isAdmin: boolean;
-  defaultCategory?: QrCategory;
   users?: UserProfileDto[];
   onClose: () => void;
   onCreated: (result: { qrCode: QrCodeDto; oneTimeActivationSecret: string | null }) => void;
 }) {
-  const { open, isAdmin, defaultCategory = 'google_review', users = [], onClose, onCreated } = props;
-  const [category, setCategory] = useState<QrCategory>(defaultCategory);
-  const [platform, setPlatform] = useState<SocialPlatform>('instagram');
+  const { open, isAdmin, users = [], onClose, onCreated } = props;
   const [businessName, setBusinessName] = useState('');
   const [destinationLabel, setDestinationLabel] = useState('');
   const [destinationUrl, setDestinationUrl] = useState('');
@@ -39,8 +28,8 @@ export function QrCreateModal(props: {
     setError(null);
     try {
       const payload = {
-        category,
-        platform: category === 'social_media' ? platform : null,
+        category: 'custom_url',
+        platform: null,
         businessName: businessName.trim() || null,
         destinationLabel: destinationLabel.trim() || null,
         destinationUrl: destinationUrl.trim() || null,
@@ -97,46 +86,6 @@ export function QrCreateModal(props: {
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-medium text-white/75 mb-1.5">QR Category</label>
-            <div className="grid grid-cols-3 gap-2">
-              {QR_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`px-3 py-2 text-xs font-medium rounded-xl border transition-colors whitespace-nowrap ${
-                    category === cat
-                      ? 'border-[#68EF3F] bg-[#68EF3F] text-[#0B0B0C] font-semibold'
-                      : 'border-white/[0.14] bg-[#141418] text-white/75 hover:bg-white/[0.08]'
-                  }`}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {category === 'social_media' && (
-            <div>
-              <label htmlFor="qr-platform" className="block text-xs font-medium text-white/75 mb-1.5">
-                Social Platform
-              </label>
-              <Select
-                id="qr-platform"
-                value={platform}
-                onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
-                className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-              >
-                {SOCIAL_PLATFORMS.map((p) => (
-                  <option key={p} value={p}>
-                    {PLATFORM_LABELS[p]}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="qr-business-name" className="block text-xs font-medium text-white/75 mb-1.5">
@@ -161,7 +110,7 @@ export function QrCreateModal(props: {
                 type="text"
                 value={destinationLabel}
                 onChange={(e) => setDestinationLabel(e.target.value)}
-                placeholder={category === 'custom_url' ? 'e.g., Dinner Menu' : 'e.g., Front Counter'}
+                placeholder="e.g., Dinner Menu"
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               />
             </div>
@@ -199,18 +148,12 @@ export function QrCreateModal(props: {
               type="url"
               value={destinationUrl}
               onChange={(e) => setDestinationUrl(e.target.value)}
-              placeholder={
-                category === 'google_review'
-                  ? 'https://g.page/r/your-business/review'
-                  : category === 'social_media'
-                    ? 'https://instagram.com/yourhandle'
-                    : 'https://yourdomain.com/menu'
-              }
+              placeholder="https://yourdomain.com/menu"
               className="w-full px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
             />
             <p className="text-xs text-white/50 mt-1.5">
               {destinationUrl.trim()
-                ? 'Setting a destination now activates and locks it for customers.'
+                ? 'Setting a destination now activates and locks it for customers. You can also paste one of your FolioQR custom URLs (/u/…) from the Custom URLs tab.'
                 : 'Leaving the URL blank generates an unconfigured QR and a one-time activation code.'}
             </p>
           </div>

@@ -38,7 +38,6 @@ const CUSTOMER_NAV: NavItem[] = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, iconColor: 'text-[#A9B2FF]' },
   { label: 'Smart Hub', to: '/dashboard/business', icon: Building2, iconColor: 'text-[#68EF3F]' },
   { label: 'My QR Codes', to: '/dashboard/qr-codes', icon: QrCode, iconColor: 'text-[#68EF3F]' },
-  { label: 'QR Generator', to: '/dashboard/generator', icon: Layers, iconColor: 'text-[#FFB37A]' },
   { label: 'Analytics', to: '/dashboard/analytics', icon: BarChart3, iconColor: 'text-[#58B58C]' },
   { label: 'Profile', to: '/dashboard/profile', icon: User, iconColor: 'text-white/70' },
 ];

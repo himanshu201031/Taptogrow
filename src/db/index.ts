@@ -13,6 +13,9 @@ export const createPool = (): Pool => {
     global._postgresPool = new Pool({
       connectionString: process.env.DATABASE_URL,
       max: 10,
+      // Opening a connection costs about half a second; the default 10 s idle timeout made every page
+      // visited after a short pause pay that again.
+      idleTimeoutMillis: 60_000,
       connectionTimeoutMillis: 15000,
     });
 

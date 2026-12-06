@@ -1,4 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
+import { PRODUCTION_URL } from '../lib/app-url.ts';
 import { OG_IMAGE_ALT, OG_IMAGE_SIZE, SITE_NAME } from '../lib/seo.ts';
 
 export const size = OG_IMAGE_SIZE;
@@ -7,16 +10,10 @@ export const alt = OG_IMAGE_ALT;
 
 const ACCENT = '#68EF3F';
 
-// One finder square of a QR code, drawn with nested boxes.
-function Finder() {
-  return (
-    <div style={{ display: 'flex', width: 132, height: 132, padding: 18, borderRadius: 26, border: `14px solid ${ACCENT}` }}>
-      <div style={{ display: 'flex', flex: 1, borderRadius: 10, background: ACCENT }} />
-    </div>
-  );
-}
+export default async function Image() {
+  // Same mark as the favicon, read from its SVG source so the two never drift apart.
+  const icon = await readFile(join(process.cwd(), 'src/app/icon.svg'), 'base64');
 
-export default function Image() {
   return new ImageResponse(
     (
       <div
@@ -32,8 +29,11 @@ export default function Image() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>{SITE_NAME}</div>
-          <Finder />
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>{SITE_NAME}</div>
+            <div style={{ display: 'flex', marginTop: 6, fontSize: 26, color: ACCENT }}>{new URL(PRODUCTION_URL).host}</div>
+          </div>
+          <img src={`data:image/svg+xml;base64,${icon}`} width={132} height={132} alt="" />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', fontSize: 76, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2, maxWidth: 940 }}>

@@ -270,8 +270,9 @@ export function CustomerBusinessPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 space-y-6">
             {/* Business Profile & AI Settings */}
-            <section className="lg:col-span-7 bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
+            <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
               <div className="flex items-center gap-2 pb-4 border-b border-white/[0.10]">
                 <Building2 className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
                 <h1 className="text-base font-semibold text-white">
@@ -476,7 +477,56 @@ export function CustomerBusinessPage() {
               </form>
             </section>
 
-            {/* Saved Smart Hub Links & Tag Preview */}
+            <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-white/[0.10]">
+                <h2 className="text-sm font-semibold text-white">Your Business QR Codes</h2>
+              </div>
+              {!data?.qrCodes.length ? (
+                <div className="p-6 text-xs text-white/55">No QR codes assigned yet.</div>
+              ) : (
+                <div className="divide-y divide-white/[0.08]">
+                  {data.qrCodes.map((qr) => (
+                    <div key={qr.id} className="px-6 py-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-xs font-bold text-white">{qr.publicCode}</span>
+                          <StatusText status={qr.status} />
+                          {qr.hubMode && (
+                            <span className="px-2 py-0.5 text-[10px] font-mono rounded-md bg-[#0B1A09] text-[#68EF3F] border border-[#68EF3F]/30">
+                              Smart Hub
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs font-mono text-white/50 truncate mt-1">
+                          {qr.destinationUrl ?? `/q/${qr.publicCode}`}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                          href={`/review/${encodeURIComponent(qr.publicCode)}`}
+                          target="_blank"
+                          className="text-xs text-[#68EF3F] hover:underline"
+                        >
+                          Review Page
+                        </Link>
+                        <a
+                          href={`/q/${encodeURIComponent(qr.publicCode)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-white/50 hover:text-white"
+                          aria-label="Open QR link"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+            </div>
+
+            {/* Saved Smart Hub Links, Tag Preview & Destination Requests */}
             <div className="lg:col-span-5 space-y-6">
               <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
                 <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
@@ -538,60 +588,8 @@ export function CustomerBusinessPage() {
                   ))}
                 </div>
               </section>
-            </div>
-          </div>
 
-          {/* Assigned QR Codes + Request Destination Change */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-white/[0.10]">
-                <h2 className="text-sm font-semibold text-white">Your Business QR Codes</h2>
-              </div>
-              {!data?.qrCodes.length ? (
-                <div className="p-6 text-xs text-white/55">No QR codes assigned yet.</div>
-              ) : (
-                <div className="divide-y divide-white/[0.08]">
-                  {data.qrCodes.map((qr) => (
-                    <div key={qr.id} className="px-6 py-3.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2.5">
-                          <span className="font-mono text-xs font-bold text-white">{qr.publicCode}</span>
-                          <StatusText status={qr.status} />
-                          {qr.hubMode && (
-                            <span className="px-2 py-0.5 text-[10px] font-mono rounded-md bg-[#0B1A09] text-[#68EF3F] border border-[#68EF3F]/30">
-                              Smart Hub
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs font-mono text-white/50 truncate mt-1">
-                          {qr.destinationUrl ?? `/q/${qr.publicCode}`}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Link
-                          href={`/review/${encodeURIComponent(qr.publicCode)}`}
-                          target="_blank"
-                          className="text-xs text-[#68EF3F] hover:underline"
-                        >
-                          Review Page
-                        </Link>
-                        <a
-                          href={`/q/${encodeURIComponent(qr.publicCode)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-white/50 hover:text-white"
-                          aria-label="Open QR link"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="lg:col-span-5 bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
+            <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
               <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
                 <Send className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
                 <h2 className="text-sm font-semibold text-white">Request Destination Change</h2>
@@ -652,6 +650,7 @@ export function CustomerBusinessPage() {
                 </button>
               </form>
             </section>
+            </div>
           </div>
         </div>
       )}

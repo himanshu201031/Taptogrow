@@ -1,9 +1,11 @@
 'use client';
 
-import { ExternalLink, Layers, Loader2, Plus, Printer, QrCode, Search } from 'lucide-react';
+import { ExternalLink, Layers, Link2, Loader2, Plus, Printer, QrCode, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ActivationSecretBanner } from '../../components/ActivationSecretBanner.tsx';
+import { CustomUrlsPanel } from '../../components/CustomUrlsPanel.tsx';
+import { QrActivateModal } from '../../components/QrActivateModal.tsx';
 import { QrCreateModal } from '../../components/QrCreateModal.tsx';
 import { QrStatusFilterBar, type QrStatusCounts } from '../../components/QrStatusFilterBar.tsx';
 import { QrStatusIndicator } from '../../components/QrStatusIndicator.tsx';
@@ -25,6 +27,8 @@ export function CustomerQrListPage() {
   const [statusFilter, setStatusFilter] = useState<QrStatusFilter>('all');
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const [view, setView] = useState<'qr-codes' | 'urls'>('qr-codes');
+  const [setupQr, setSetupQr] = useState<QrCodeDto | null>(null);
   const [revealedSecret, setRevealedSecret] = useState<{
     publicCode: string;
     secret: string;
@@ -103,6 +107,29 @@ export function CustomerQrListPage() {
       }
     >
       <div className="space-y-5">
+        <div className="inline-flex items-center gap-1 p-1 bg-white/[0.06] border border-white/[0.08] rounded-xl">
+          <button
+            type="button"
+            onClick={() => setView('qr-codes')}
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              view === 'qr-codes' ? 'bg-[#68EF3F] text-[#0B0B0C] font-semibold' : 'text-white/65 hover:text-white'
+            }`}
+          >
+            QR Codes
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('urls')}
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              view === 'urls' ? 'bg-[#68EF3F] text-[#0B0B0C] font-semibold' : 'text-white/65 hover:text-white'
+            }`}
+          >
+            Custom URLs
+          </button>
+        </div>
+
+        {view === 'qr-codes' ? (
+        <>
         {revealedSecret && (
           <ActivationSecretBanner
             publicCode={revealedSecret.publicCode}
@@ -277,6 +304,16 @@ export function CustomerQrListPage() {
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-3">
+                          {(qr.status === 'unconfigured' || qr.status === 'unclaimed') && (
+                            <button
+                              type="button"
+                              onClick={() => setSetupQr(qr)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors whitespace-nowrap"
+                            >
+                              <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Set up</span>
+                            </button>
+                          )}
                           <Link
                             href={`/dashboard/qr-codes/${qr.id}`}
                             className="text-xs font-medium text-[#68EF3F] hover:underline"
@@ -301,7 +338,17 @@ export function CustomerQrListPage() {
             </div>
           )}
         </div>
+        </>
+        ) : (
+          <CustomUrlsPanel />
+        )}
       </div>
+
+      <QrActivateModal
+        qr={setupQr}
+        onClose={() => setSetupQr(null)}
+        onActivated={loadList}
+      />
 
       <QrCreateModal
         open={createOpen}

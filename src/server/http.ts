@@ -113,6 +113,38 @@ export function safeDownloadFilename(raw: string): string {
 
 export const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 
+// Streams events to the client as newline-delimited JSON. A failure after the response has started
+// cannot change the status code, so it is sent as a final { type: 'error' } event.
+export function ndjsonResponse(events: AsyncIterable<unknown>): Response {
+  const encoder = new TextEncoder();
+  const iterator = events[Symbol.asyncIterator]();
+  const line = (value: unknown) => encoder.encode(`${JSON.stringify(value)}\n`);
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { value, done } = await iterator.next();
+        if (done) controller.close();
+        else controller.enqueue(line(value));
+      } catch (error) {
+        const known = error instanceof DomainError || error instanceof HttpError;
+        if (!known) console.error('Unhandled API stream error:', error);
+        controller.enqueue(line({ type: 'error', error: known ? error.message : 'An unexpected server error occurred.' }));
+        controller.close();
+      }
+    },
+    async cancel() {
+      await iterator.return?.();
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+}
+
 export function fileResponse(
   body: string | Uint8Array,
   contentType: string,

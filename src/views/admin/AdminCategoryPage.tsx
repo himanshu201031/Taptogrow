@@ -241,7 +241,6 @@ export function AdminCategoryPage(props: { category: QrCategory }) {
       <QrCreateModal
         open={createOpen}
         isAdmin={true}
-        defaultCategory={category}
         users={users}
         onClose={() => setCreateOpen(false)}
         onCreated={({ qrCode, oneTimeActivationSecret }) => {

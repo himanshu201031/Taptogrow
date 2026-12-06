@@ -28,12 +28,16 @@ import {
   reviewIpRateLimiter,
   reviewSessionWindowLimiter,
 } from '../security/rate-limit.ts';
+import { readPartialJsonString } from '../partial-json.ts';
 import { recordAuditLog } from './audit.ts';
 import { DomainError } from './qr-codes.ts';
 import { ensureCatalogSeeded, getCurrentPeriodKey } from './smart-hub.ts';
 import type { UserProfile } from './users.ts';
 
-const GEMINI_MODEL = 'gemini-4-hydrogen';
+// A customer is waiting at the counter and the review page stops polling after ~27 s, so the default is a
+// fast model. Override with GEMINI_MODEL.
+const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+const GEMINI_TIMEOUT_MS = 20_000;
 
 let geminiClient: GoogleGenAI | null = null;
 
@@ -49,6 +53,7 @@ function getGeminiClient(): GoogleGenAI {
     geminiClient = new GoogleGenAI({
       apiKey,
       httpOptions: {
+        timeout: GEMINI_TIMEOUT_MS,
         headers: {
           'User-Agent': 'aistudio-build',
         },
@@ -62,6 +67,13 @@ export type AiAssistantOutput = {
   status: 'ready' | 'needs_more_detail';
   reviewDraft: string;
   followUpQuestion: string;
+};
+
+// Spelled out per language because smaller models otherwise answer Hindi requests in Roman letters.
+const LANGUAGE_RULES: Record<ReviewLanguage, string> = {
+  en: 'Write in English.',
+  hi: 'Write in Hindi using Devanagari script (हिन्दी). Do not write Hindi words in Roman letters.',
+  hinglish: 'Write in Hinglish: conversational Hindi typed in Roman letters, mixed with everyday English words.',
 };
 
 export function buildReviewAssistantPrompt(params: {
@@ -101,6 +113,7 @@ export function buildReviewAssistantPrompt(params: {
     '',
     'Instruction:',
     '- Return JSON strictly matching the response schema.',
+    `- Language: ${LANGUAGE_RULES[params.language]}`,
     '- If there are selected tags, an other highlight, or a comment, write a helpful reviewDraft in the requested language and set status="ready" with followUpQuestion="".',
     '- If there are NO tags, NO other highlight, and NO comment, set status="needs_more_detail", reviewDraft="", and ask one short polite followUpQuestion.'
   );
@@ -108,7 +121,7 @@ export function buildReviewAssistantPrompt(params: {
   return parts.join('\n');
 }
 
-export async function runGeminiReviewDraft(params: {
+interface ReviewDraftParams {
   systemPrompt: string;
   businessName: string;
   categorySlug: BusinessCategorySlug;
@@ -117,13 +130,16 @@ export async function runGeminiReviewDraft(params: {
   otherDetail?: string | null;
   comments?: string | null;
   language: ReviewLanguage;
-}): Promise<AiAssistantOutput> {
-  const ai = getGeminiClient();
-  const userPrompt = buildReviewAssistantPrompt(params);
+}
 
-  const response = await ai.models.generateContent({
+export type ReviewDraftStreamEvent =
+  | { type: 'partial'; output: { status: string; reviewDraft: string; followUpQuestion: string } }
+  | { type: 'done'; output: AiAssistantOutput };
+
+function buildGeminiRequest(params: ReviewDraftParams) {
+  return {
     model: GEMINI_MODEL,
-    contents: userPrompt,
+    contents: buildReviewAssistantPrompt(params),
     config: {
       systemInstruction: params.systemPrompt,
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
@@ -147,9 +163,16 @@ export async function runGeminiReviewDraft(params: {
         required: ['status', 'reviewDraft', 'followUpQuestion'],
       },
     },
-  });
+  };
+}
 
-  const rawText = response.text;
+// Overload, quota and timeout errors from Gemini become one clear, retryable message.
+function toGeminiError(error: unknown): DomainError {
+  console.error('Gemini request failed:', error);
+  return new DomainError('The AI assistant is busy right now. Please try again in a moment.', 503);
+}
+
+function parseAssistantOutput(rawText: string | undefined): AiAssistantOutput {
   if (!rawText) {
     throw new DomainError('AI assistant returned an empty response.', 502);
   }
@@ -170,6 +193,42 @@ export async function runGeminiReviewDraft(params: {
   }
 
   return validated.data;
+}
+
+export async function runGeminiReviewDraft(params: ReviewDraftParams): Promise<AiAssistantOutput> {
+  const response = await getGeminiClient()
+    .models.generateContent(buildGeminiRequest(params))
+    .catch((error: unknown) => {
+      throw toGeminiError(error);
+    });
+  return parseAssistantOutput(response.text);
+}
+
+// Yields the draft as it is written, then the validated result. The model answers in JSON, so each
+// partial is read out of the unfinished JSON text received so far.
+export async function* streamGeminiReviewDraft(params: ReviewDraftParams): AsyncGenerator<ReviewDraftStreamEvent> {
+  let rawText = '';
+  let lastSent = '';
+  try {
+    const stream = await getGeminiClient().models.generateContentStream(buildGeminiRequest(params));
+    for await (const chunk of stream) {
+      rawText += chunk.text ?? '';
+      const output = {
+        status: readPartialJsonString(rawText, 'status'),
+        reviewDraft: readPartialJsonString(rawText, 'reviewDraft'),
+        followUpQuestion: readPartialJsonString(rawText, 'followUpQuestion'),
+      };
+      // Chunks that only add JSON punctuation change nothing the reader can see.
+      const visible = output.reviewDraft + output.followUpQuestion;
+      if (visible && visible !== lastSent) {
+        lastSent = visible;
+        yield { type: 'partial', output };
+      }
+    }
+  } catch (error) {
+    throw toGeminiError(error);
+  }
+  yield { type: 'done', output: parseAssistantOutput(rawText) };
 }
 
 async function resolveActivePromptTemplate(categorySlug: BusinessCategorySlug) {
@@ -779,7 +838,8 @@ export async function activatePromptTemplateVersionAdmin(admin: UserProfile, tem
   return activated;
 }
 
-export async function testPromptTemplateAdmin(
+// Resolves the template up front (so those errors are ordinary responses) and returns the draft stream.
+export async function startPromptTemplateTestAdmin(
   admin: UserProfile,
   input: {
     categorySlug: BusinessCategorySlug;
@@ -797,20 +857,18 @@ export async function testPromptTemplateAdmin(
   const activeTpl = await resolveActivePromptTemplate(input.categorySlug);
   const systemPrompt = input.systemPromptOverride?.trim() || activeTpl.systemPrompt;
 
-  const output = await runGeminiReviewDraft({
-    systemPrompt,
-    businessName: input.businessName,
-    categorySlug: input.categorySlug,
-    rating: input.rating,
-    selectedTags: input.tagLabels.map((label) => ({ label, sentiment: 'positive' })),
-    comments: input.comments ?? null,
-    language: input.language,
-  });
-
   return {
     templateKey: activeTpl.templateKey,
     version: activeTpl.version,
-    output,
+    events: streamGeminiReviewDraft({
+      systemPrompt,
+      businessName: input.businessName,
+      categorySlug: input.categorySlug,
+      rating: input.rating,
+      selectedTags: input.tagLabels.map((label) => ({ label, sentiment: 'positive' })),
+      comments: input.comments ?? null,
+      language: input.language,
+    }),
   };
 }
 

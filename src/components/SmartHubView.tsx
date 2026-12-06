@@ -3,7 +3,6 @@ import {
   BookOpen,
   Calendar,
   Clock,
-  ExternalLink,
   Eye,
   Globe,
   Instagram,
@@ -61,22 +60,22 @@ const THEME_MAP: Record<SmartHubThemePreset, ThemeTokens> = {
     focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#68EF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-black',
   },
   crisp_light: {
-    pageBg: 'bg-[#F5F6F8]',
-    pageText: 'text-[#111318]',
-    cardBg: 'bg-white',
-    cardBorder: 'border-[#E2E5EB]',
-    subCardBg: 'bg-[#F0F2F5]',
-    badgeBg: 'bg-[#EEF2F6] border-[#DCE2EA]',
-    badgeText: 'text-[#0F5132]',
-    mutedText: 'text-[#4B5563]',
-    primaryBtnBg: 'bg-[#111318]',
-    primaryBtnHover: 'hover:bg-[#232730]',
-    primaryBtnText: 'text-white',
-    linkBtnBg: 'bg-white',
-    linkBtnHover: 'hover:bg-[#F3F4F6]',
-    linkBtnBorder: 'border-[#D8DEE6]',
-    linkBtnText: 'text-[#111318]',
-    focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F6F8]',
+    pageBg: 'bg-[#F5EDE2]',
+    pageText: 'text-[#2C231B]',
+    cardBg: 'bg-[#FDFAF4]',
+    cardBorder: 'border-[#E3D5C2]',
+    subCardBg: 'bg-[#F1E7D8]',
+    badgeBg: 'bg-[#F1E7D8] border-[#E3D5C2]',
+    badgeText: 'text-[#8A6F4D]',
+    mutedText: 'text-[#8B7B66]',
+    primaryBtnBg: 'bg-[#2C231B]',
+    primaryBtnHover: 'hover:bg-[#443528]',
+    primaryBtnText: 'text-[#F5EDE2]',
+    linkBtnBg: 'bg-[#FDFAF4]',
+    linkBtnHover: 'hover:bg-white',
+    linkBtnBorder: 'border-[#E3D5C2]',
+    linkBtnText: 'text-[#2C231B]',
+    focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2C231B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5EDE2]',
   },
   warm_espresso: {
     pageBg: 'bg-[#161210]',
@@ -237,9 +236,9 @@ export function SmartHubView({
 
   return (
     <div
-      className={`${embeddedPreview ? 'rounded-3xl border border-white/[0.12] py-6 px-4' : 'min-h-screen px-4 py-8'} ${theme.pageBg} ${theme.pageText} flex flex-col items-center justify-center`}
+      className={`${embeddedPreview ? 'rounded-3xl border border-white/[0.12] py-6 px-4' : 'min-h-screen px-5 py-10'} ${theme.pageBg} ${theme.pageText} flex flex-col items-center justify-center`}
     >
-      <div className="w-full max-w-xl space-y-4">
+      <div className="w-full max-w-sm space-y-7">
         {isPreview && (
           <div
             role="status"
@@ -259,53 +258,44 @@ export function SmartHubView({
           </div>
         )}
 
-        {/* Business Profile Header */}
-        <header className={`${theme.cardBg} border ${theme.cardBorder} rounded-3xl p-6 text-center`}>
+        {/* Business header */}
+        <header className="text-center">
           <div
-            className={`mx-auto w-20 h-20 rounded-2xl ${theme.subCardBg} border ${theme.cardBorder} flex items-center justify-center overflow-hidden`}
+            className={`mx-auto w-24 h-24 rounded-full ${theme.primaryBtnBg} border ${theme.cardBorder} flex items-center justify-center overflow-hidden shadow-sm`}
           >
             {business.logoUrl ? (
               <img
                 src={business.logoUrl}
                 alt={`${business.name} logo`}
-                width={80}
-                height={80}
+                width={96}
+                height={96}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
             ) : (
-              <span className={`text-xl font-bold font-mono ${theme.badgeText}`}>
+              <span className={`text-2xl font-semibold tracking-wider ${theme.primaryBtnText}`}>
                 {initials || 'QR'}
               </span>
             )}
           </div>
 
-          <div
-            className={`mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-md border ${theme.badgeBg} text-xs font-medium ${theme.badgeText}`}
-          >
-            <span>{business.categoryName}</span>
-            {business.branchName && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className={`${theme.pageText} inline-flex items-center gap-1`}>
-                  <MapPin className="w-3 h-3" aria-hidden="true" />
-                  <span>{business.branchName}</span>
-                </span>
-              </>
-            )}
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-3">{business.name}</h1>
+          <h1 className="mt-5 font-serif text-3xl font-semibold tracking-tight leading-tight">
+            {business.name}
+          </h1>
+          <p className={`mt-1.5 text-sm ${theme.mutedText}`}>
+            {business.categoryName}
+            {business.branchName ? ` · ${business.branchName}` : ''}
+          </p>
 
           {business.description && (
-            <p className={`text-sm ${theme.mutedText} mt-2 leading-relaxed max-w-md mx-auto`}>
+            <p className={`mt-3 text-sm ${theme.mutedText} leading-relaxed`}>
               {business.description}
             </p>
           )}
 
           {hasContactDetails && (
             <div
-              className={`mt-4 pt-4 border-t ${theme.cardBorder} flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs ${theme.mutedText}`}
+              className={`mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs ${theme.mutedText}`}
             >
               {business.publicAddress && (
                 <span className="inline-flex items-center gap-1.5">
@@ -332,71 +322,45 @@ export function SmartHubView({
           )}
         </header>
 
-        {/* Destination Buttons */}
-        <main className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label="Business links">
+        {/* Destination buttons */}
+        <main className="space-y-3" aria-label="Business links">
           {!hasExplicitReviewLink && googleReviewUrl && (
             <Link
               href={`/review/${encodeURIComponent(hub.publicCode)}`}
-              className={`sm:col-span-2 flex items-center justify-between gap-3 w-full min-h-[60px] px-5 py-3.5 rounded-2xl ${theme.primaryBtnBg} ${theme.primaryBtnHover} ${theme.primaryBtnText} ${theme.focusRing} font-semibold transition-colors motion-reduce:transition-none`}
+              className={`flex items-center justify-center gap-2.5 w-full min-h-[54px] px-5 rounded-full ${theme.primaryBtnBg} ${theme.primaryBtnHover} ${theme.primaryBtnText} ${theme.focusRing} text-sm font-semibold transition-colors motion-reduce:transition-none`}
             >
-              <span className="flex items-center gap-3 min-w-0">
-                <Star className="w-5 h-5 shrink-0 fill-current" aria-hidden="true" />
-                <span className="text-left min-w-0">
-                  <span className="block text-sm font-bold truncate">Leave a Google Review</span>
-                  <span className="block text-xs opacity-80 font-medium truncate">
-                    Write directly or get AI drafting help
-                  </span>
-                </span>
-              </span>
-              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Star className="w-5 h-5 shrink-0 fill-current" aria-hidden="true" />
+              <span className="truncate">Leave a Google Review</span>
             </Link>
           )}
 
           {visibleLinks.map((link) => {
-            const isPrimaryReview = link.linkType === 'google_review';
-            const isOddSingleLast = !isPrimaryReview && visibleLinks.length === 1;
-
-            if (isPrimaryReview) {
-              if (isPreview && hub.publicCode === 'PREVIEW01') {
-                return (
-                  <a
-                    key={link.id}
-                    href={link.destinationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`sm:col-span-2 flex items-center justify-between gap-3 w-full min-h-[60px] px-5 py-3.5 rounded-2xl ${theme.primaryBtnBg} ${theme.primaryBtnHover} ${theme.primaryBtnText} ${theme.focusRing} font-semibold transition-colors motion-reduce:transition-none`}
-                  >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <Star className="w-5 h-5 shrink-0 fill-current" aria-hidden="true" />
-                      <span className="text-left min-w-0">
-                        <span className="block text-sm font-bold truncate">{link.label}</span>
-                        <span className="block text-xs opacity-80 font-medium truncate">
-                          {link.description || 'Write your own or draft with AI'}
-                        </span>
-                      </span>
-                    </span>
-                    <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  </a>
-                );
-              }
-
-              return (
+            if (link.linkType === 'google_review') {
+              const inner = (
+                <>
+                  <Star className="w-5 h-5 shrink-0 fill-current" aria-hidden="true" />
+                  <span className="truncate">{link.label}</span>
+                </>
+              );
+              const cls = `flex items-center justify-center gap-2.5 w-full min-h-[54px] px-5 rounded-full ${theme.primaryBtnBg} ${theme.primaryBtnHover} ${theme.primaryBtnText} ${theme.focusRing} text-sm font-semibold transition-colors motion-reduce:transition-none`;
+              return isPreview && hub.publicCode === 'PREVIEW01' ? (
+                <a
+                  key={link.id}
+                  href={link.destinationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cls}
+                >
+                  {inner}
+                </a>
+              ) : (
                 <Link
                   key={link.id}
                   href={`/review/${encodeURIComponent(hub.publicCode)}`}
                   onClick={() => trackLinkClick(hub.publicCode, link.id, isPreview)}
-                  className={`sm:col-span-2 flex items-center justify-between gap-3 w-full min-h-[60px] px-5 py-3.5 rounded-2xl ${theme.primaryBtnBg} ${theme.primaryBtnHover} ${theme.primaryBtnText} ${theme.focusRing} font-semibold transition-colors motion-reduce:transition-none`}
+                  className={cls}
                 >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <Star className="w-5 h-5 shrink-0 fill-current" aria-hidden="true" />
-                    <span className="text-left min-w-0">
-                      <span className="block text-sm font-bold truncate">{link.label}</span>
-                      <span className="block text-xs opacity-80 font-medium truncate">
-                        {link.description || 'Write your own or draft with AI'}
-                      </span>
-                    </span>
-                  </span>
-                  <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {inner}
                 </Link>
               );
             }
@@ -409,48 +373,45 @@ export function SmartHubView({
                 target={isTelLink ? undefined : '_blank'}
                 rel={isTelLink ? undefined : 'noopener noreferrer'}
                 onClick={() => trackLinkClick(hub.publicCode, link.id, isPreview)}
-                className={`${isOddSingleLast ? 'sm:col-span-2' : ''} flex items-center justify-between gap-3 w-full min-h-[56px] px-4 py-3.5 rounded-2xl ${theme.linkBtnBg} ${theme.linkBtnHover} border ${theme.linkBtnBorder} ${theme.linkBtnText} ${theme.focusRing} transition-colors motion-reduce:transition-none`}
+                className={`relative flex items-center w-full min-h-[54px] px-4 rounded-full ${theme.linkBtnBg} ${theme.linkBtnHover} border ${theme.linkBtnBorder} ${theme.linkBtnText} ${theme.focusRing} transition-colors motion-reduce:transition-none shadow-sm`}
               >
-                <span className="flex items-center gap-3 min-w-0">
-                  <span
-                    className={`grid size-9 shrink-0 place-items-center rounded-xl ${theme.subCardBg}`}
-                  >
-                    <HubLinkTypeIcon linkType={link.linkType} isLight={isLight} />
-                  </span>
-                  <span className="text-left min-w-0">
-                    <span className="block text-sm font-semibold truncate">{link.label}</span>
-                    {link.description && (
-                      <span className={`block text-xs ${theme.mutedText} truncate`}>
-                        {link.description}
-                      </span>
-                    )}
-                  </span>
+                <span
+                  className={`absolute left-4 grid size-9 shrink-0 place-items-center rounded-full border ${theme.linkBtnBorder} ${theme.subCardBg}`}
+                >
+                  <HubLinkTypeIcon linkType={link.linkType} isLight={isLight} />
                 </span>
-                <ExternalLink
-                  className={`w-4 h-4 shrink-0 ${theme.mutedText}`}
-                  aria-hidden="true"
-                />
+                <span className="flex-1 px-12 text-center min-w-0">
+                  <span className="block text-sm font-semibold truncate">{link.label}</span>
+                  {link.description && (
+                    <span className={`block text-xs ${theme.mutedText} truncate`}>
+                      {link.description}
+                    </span>
+                  )}
+                </span>
               </a>
             );
           })}
 
           {visibleLinks.length === 0 && !googleReviewUrl && (
             <div
-              className={`sm:col-span-2 ${theme.cardBg} border ${theme.cardBorder} rounded-2xl p-6 text-center text-sm ${theme.mutedText}`}
+              className={`${theme.cardBg} border ${theme.cardBorder} rounded-3xl p-6 text-center text-sm ${theme.mutedText}`}
             >
               No destination buttons are currently active for this business. Check back soon.
             </div>
           )}
         </main>
 
-        <footer className="pt-2 text-center">
+        <footer className={`border-t ${theme.cardBorder} pt-4 text-center space-y-1`}>
           <Link
             href="/"
-            className={`inline-flex items-center gap-1.5 text-[11px] font-mono ${theme.mutedText} hover:opacity-100 opacity-75 ${theme.focusRing} rounded px-2 py-1`}
+            className={`inline-flex items-center gap-1.5 text-[11px] ${theme.mutedText} opacity-80 hover:opacity-100 ${theme.focusRing} rounded px-2 py-1`}
           >
             <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Powered by FolioQR · {hub.publicCode}</span>
+            <span>Powered by FolioQR</span>
           </Link>
+          <p className={`text-[10px] font-mono tracking-wider ${theme.mutedText} opacity-70`}>
+            {hub.publicCode}
+          </p>
         </footer>
       </div>
     </div>

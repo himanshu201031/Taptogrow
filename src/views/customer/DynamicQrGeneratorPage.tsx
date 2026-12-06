@@ -30,11 +30,6 @@ import {
 } from '../../lib/api.ts';
 import {
   CATEGORY_LABELS,
-  PLATFORM_LABELS,
-  QR_CATEGORIES,
-  SOCIAL_PLATFORMS,
-  type QrCategory,
-  type SocialPlatform,
 } from '../../lib/validation/qr.ts';
 import type { QrBatchDto, QrCodeDto, QrTemplateDto } from '../../types/domain.ts';
 import { Select } from '../../components/Select.tsx';
@@ -56,8 +51,7 @@ interface BatchDetailResponse {
 
 export function DynamicQrGeneratorPage() {
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<QrCategory>('google_review');
-  const [platform, setPlatform] = useState<SocialPlatform>('instagram');
+  const category = 'custom_url';
   const [quantity, setQuantity] = useState(10);
   const [businessName, setBusinessName] = useState('');
   const [destinationUrl, setDestinationUrl] = useState('');
@@ -201,7 +195,7 @@ export function DynamicQrGeneratorPage() {
         body: JSON.stringify({
           name: name.trim(),
           category,
-          platform: category === 'social_media' ? platform : null,
+          platform: null,
           quantity: safeQty,
           templateId: selectedTemplateId,
           hubMode,
@@ -338,24 +332,6 @@ export function DynamicQrGeneratorPage() {
             </div>
 
             <div className="md:col-span-3">
-              <label htmlFor="gen-cat" className="block text-xs font-medium text-white/75 mb-1.5">
-                QR Category
-              </label>
-              <Select
-                id="gen-cat"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as QrCategory)}
-                className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-              >
-                {QR_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="md:col-span-3">
               <label htmlFor="gen-qty" className="block text-xs font-medium text-white/75 mb-1.5">
                 Quantity (1–100)
               </label>
@@ -389,57 +365,22 @@ export function DynamicQrGeneratorPage() {
               </div>
             </div>
 
-            {category === 'social_media' ? (
               <div className="md:col-span-2">
-                <label htmlFor="gen-plat" className="block text-xs font-medium text-white/75 mb-1.5">
-                  Platform
-                </label>
-                <Select
-                  id="gen-plat"
-                  value={platform}
-                  onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
-                  className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-                >
-                  {SOCIAL_PLATFORMS.map((p) => (
-                    <option key={p} value={p}>
-                      {PLATFORM_LABELS[p]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            ) : (
-              <div className="md:col-span-2">
-                <label htmlFor="gen-biz" className="block text-xs font-medium text-white/75 mb-1.5">
-                  Business Label
-                </label>
-                <input
-                  id="gen-biz"
-                  type="text"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="Optional"
-                  className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-                />
-              </div>
-            )}
+    <label htmlFor="gen-biz" className="block text-xs font-medium text-white/75 mb-1.5">
+      Business Label
+    </label>
+    <input
+      id="gen-biz"
+      type="text"
+      value={businessName}
+      onChange={(e) => setBusinessName(e.target.value)}
+      placeholder="Optional"
+      className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
+    />
+  </div>
 
-            {category === 'social_media' && (
-              <div className="md:col-span-4">
-                <label htmlFor="gen-biz-social" className="block text-xs font-medium text-white/75 mb-1.5">
-                  Business / Print Label (optional)
-                </label>
-                <input
-                  id="gen-biz-social"
-                  type="text"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="Printed on template header"
-                  className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-                />
-              </div>
-            )}
 
-            <div className={category === 'social_media' ? 'md:col-span-4' : 'md:col-span-6'}>
+            <div className={'md:col-span-6'}>
               <label htmlFor="gen-tpl" className="block text-xs font-medium text-white/75 mb-1.5">
                 Print Template Placement
               </label>
@@ -458,7 +399,7 @@ export function DynamicQrGeneratorPage() {
               </Select>
             </div>
 
-            <div className={category === 'social_media' ? 'md:col-span-4' : 'md:col-span-6'}>
+            <div className={'md:col-span-6'}>
               <label htmlFor="gen-url" className="block text-xs font-medium text-white/75 mb-1.5">
                 Initial Destination URL (optional — leave blank to configure each later)
               </label>

@@ -7,10 +7,6 @@ import { apiFetch, downloadAuthorizedFile, postAuthorizedDownload } from '../../
 import {
   CATEGORY_LABELS,
   PLATFORM_LABELS,
-  QR_CATEGORIES,
-  SOCIAL_PLATFORMS,
-  type QrCategory,
-  type SocialPlatform,
 } from '../../lib/validation/qr.ts';
 import type { QrBatchDto, QrCodeDto, QrTemplateDto, UserProfileDto } from '../../types/domain.ts';
 import { Select } from '../../components/Select.tsx';
@@ -28,8 +24,7 @@ export function AdminBatchesPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<QrCategory>('google_review');
-  const [platform, setPlatform] = useState<SocialPlatform>('instagram');
+  const category = 'custom_url';
   const [quantity, setQuantity] = useState(10);
   const [orderReference, setOrderReference] = useState('');
   const [ownerUid, setOwnerUid] = useState('');
@@ -72,7 +67,7 @@ export function AdminBatchesPage() {
         body: JSON.stringify({
           name: name.trim(),
           category,
-          platform: category === 'social_media' ? platform : null,
+          platform: null,
           quantity: Number(quantity),
           orderReference: orderReference.trim() || null,
           ownerUid: ownerUid || null,
@@ -204,27 +199,6 @@ export function AdminBatchesPage() {
             </div>
 
             <div>
-              <label htmlFor="batch-cat" className="block text-xs font-medium text-white/75 mb-1.5">
-                Category
-              </label>
-              <Select
-                id="batch-cat"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value as QrCategory);
-                  setTemplateId('');
-                }}
-                className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
-              >
-                {QR_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div>
               <label htmlFor="batch-qty" className="block text-xs font-medium text-white/75 mb-1.5">
                 Quantity (1–100)
               </label>
@@ -239,26 +213,6 @@ export function AdminBatchesPage() {
                 className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
               />
             </div>
-
-            {category === 'social_media' && (
-              <div>
-                <label htmlFor="batch-plat" className="block text-xs font-medium text-white/75 mb-1.5">
-                  Default Social Platform
-                </label>
-                <Select
-                  id="batch-plat"
-                  value={platform}
-                  onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
-                  className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
-                >
-                  {SOCIAL_PLATFORMS.map((p) => (
-                    <option key={p} value={p}>
-                      {PLATFORM_LABELS[p]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            )}
 
             <div>
               <label htmlFor="batch-tpl" className="block text-xs font-medium text-white/75 mb-1.5">

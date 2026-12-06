@@ -15,6 +15,11 @@ export function loadReviewCardPngBuffer(variant: ReviewCardVariant): Buffer {
     return cached;
   }
   const spec = REVIEW_PRINT_CARDS[variant];
+  if (!spec.publicFilePath.endsWith('.png')) {
+    throw new Error(
+      `Card variant "${variant}" uses vector artwork and cannot be embedded in server-side print templates.`
+    );
+  }
   const fullPath = path.resolve(process.cwd(), spec.publicFilePath);
   const buffer = fs.readFileSync(fullPath);
   cardPngCache.set(variant, buffer);
