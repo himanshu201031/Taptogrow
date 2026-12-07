@@ -13,15 +13,16 @@ const structuredData = {
   operatingSystem: 'All',
   description: DEFAULT_DESCRIPTION,
   featureList: [
-    'Permanent system-assigned /q/[code] link on every QR box',
-    'Google Review & Social Media print-ready templates',
-    'Batch A4 PDF, SVG, and CSV exports',
-    'Shop page with links the owner edits anytime',
+    'Permanent system-assigned /q/[code] link on every QR and NFC box',
+    'One editable shop page with Google review, WhatsApp, menu, maps and social buttons',
+    'Per-box page design with themes, fonts, cover image and custom layers',
+    'Print-ready A4 PDF, SVG and PNG exports with ISO quiet zones',
+    'Batch box creation with combined PDF, ZIP and CSV inventory exports',
   ],
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
+  publisher: {
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: siteUrl(),
   },
 };
 

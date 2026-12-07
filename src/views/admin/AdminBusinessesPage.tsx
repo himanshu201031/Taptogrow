@@ -21,11 +21,12 @@ import { apiFetch } from '../../lib/api.ts';
 import { parseLoginIdentifier, PASSWORD_MIN_LENGTH } from '../../lib/validation/auth.ts';
 import {
   BUSINESS_CATEGORIES,
-  BUSINESS_CATEGORY_LABELS,
+  BUSINESS_CATEGORY_OPTION_LABELS,
   HUB_LINK_LABELS,
   HUB_LINK_TYPES,
   REVIEW_LANGUAGES,
   REVIEW_LANGUAGE_LABELS,
+  categoryDisplayName,
   type BusinessCategorySlug,
   type HubLinkType,
   type ReviewLanguage,
@@ -68,6 +69,7 @@ export function AdminBusinessesPage() {
   const [selectedId, setSelectedId] = useState<number | 'new'>('new');
   const [name, setName] = useState('');
   const [categorySlug, setCategorySlug] = useState<BusinessCategorySlug>('cafe');
+  const [categoryCustomName, setCategoryCustomName] = useState('');
   const [branchName, setBranchName] = useState('');
   const [description, setDescription] = useState('');
   const [ownerUid, setOwnerUid] = useState('');
@@ -91,6 +93,7 @@ export function AdminBusinessesPage() {
       setSelectedId('new');
       setName('');
       setCategorySlug('cafe');
+      setCategoryCustomName('');
       setBranchName('');
       setDescription('');
       setOwnerUid('');
@@ -110,6 +113,7 @@ export function AdminBusinessesPage() {
     setSelectedId(biz.id);
     setName(biz.name);
     setCategorySlug(biz.categorySlug);
+    setCategoryCustomName(biz.categoryCustomName ?? '');
     setBranchName(biz.branchName ?? '');
     setDescription(biz.description ?? '');
     setOwnerUid(biz.ownerUid);
@@ -175,6 +179,7 @@ export function AdminBusinessesPage() {
       const payload = {
         name: name.trim(),
         categorySlug,
+        categoryCustomName: categoryCustomName.trim() || null,
         branchName: branchName.trim() || null,
         description: description.trim() || null,
         ownerUid: ownerUid || undefined,
@@ -365,7 +370,7 @@ export function AdminBusinessesPage() {
                             {biz.name}
                           </span>
                           <span className="text-[11px] font-mono text-white/55 shrink-0">
-                            {BUSINESS_CATEGORY_LABELS[biz.categorySlug]}
+                            {categoryDisplayName(biz.categorySlug, biz.categoryCustomName)}
                           </span>
                         </div>
                         <div className="text-xs text-white/50 mt-1 flex items-center justify-between">
@@ -449,12 +454,31 @@ export function AdminBusinessesPage() {
                       >
                         {BUSINESS_CATEGORIES.map((c) => (
                           <option key={c} value={c}>
-                            {BUSINESS_CATEGORY_LABELS[c]}
+                            {BUSINESS_CATEGORY_OPTION_LABELS[c]}
                           </option>
                         ))}
                       </Select>
                     </div>
                   </div>
+
+                  {categorySlug === 'other' && (
+                    <div>
+                      <label className="block text-xs font-medium text-white/75 mb-1">
+                        Custom Business Category
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={categoryCustomName}
+                        onChange={(e) => setCategoryCustomName(e.target.value)}
+                        placeholder="e.g., Photography Studio, Yoga Studio, Event Planner"
+                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
+                      />
+                      <p className="mt-1.5 text-[11px] text-white/45">
+                        Shown on the page instead of “General Business”. Leave blank to keep the default.
+                      </p>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>

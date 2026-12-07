@@ -66,10 +66,26 @@ export function requireId(raw: string | undefined, message: string): number {
 }
 
 export async function readJsonBody(request: Request): Promise<unknown> {
-  const text = await request.text();
-  if (Buffer.byteLength(text) > MAX_JSON_BODY_BYTES) {
+  // Reject before downloading when the client declares an oversized body.
+  if (Number(request.headers.get('content-length') ?? '0') > MAX_JSON_BODY_BYTES) {
     throw new HttpError('Request body is too large.', 413);
   }
+  if (!request.body) return {};
+  // Count as we stream, because chunked requests carry no trustworthy Content-Length.
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_JSON_BODY_BYTES) {
+      await reader.cancel();
+      throw new HttpError('Request body is too large.', 413);
+    }
+    chunks.push(value);
+  }
+  const text = Buffer.concat(chunks).toString('utf8');
   if (!text.trim()) return {};
   try {
     return JSON.parse(text);

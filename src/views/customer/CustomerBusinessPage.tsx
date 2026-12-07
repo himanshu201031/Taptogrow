@@ -18,15 +18,15 @@ import { Checkbox } from '../../components/Checkbox.tsx';
 import { ShopLinksEditor } from '../../components/ShopLinksEditor.tsx';
 import { SmartHubView } from '../../components/SmartHubView.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
+import { ThemePresetPicker } from '../../components/ThemePresetPicker.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import {
   BUSINESS_CATEGORIES,
-  BUSINESS_CATEGORY_LABELS,
+  BUSINESS_CATEGORY_OPTION_LABELS,
   REVIEW_LANGUAGES,
   REVIEW_LANGUAGE_LABELS,
-  SMART_HUB_THEME_LABELS,
-  SMART_HUB_THEME_PRESETS,
+  categoryDisplayName,
   validateBusinessLogoInput,
   type BusinessCategorySlug,
   type ReviewLanguage,
@@ -61,6 +61,7 @@ export function CustomerBusinessPage() {
 
   const [name, setName] = useState('');
   const [categorySlug, setCategorySlug] = useState<BusinessCategorySlug>('cafe');
+  const [categoryCustomName, setCategoryCustomName] = useState('');
   const [branchName, setBranchName] = useState('');
   const [publicAddress, setPublicAddress] = useState('');
   const [openingHours, setOpeningHours] = useState('');
@@ -87,6 +88,7 @@ export function CustomerBusinessPage() {
         if (res.business) {
           setName(res.business.name);
           setCategorySlug(res.business.categorySlug);
+          setCategoryCustomName(res.business.categoryCustomName ?? '');
           setBranchName(res.business.branchName ?? '');
           setPublicAddress(res.business.publicAddress ?? '');
           setOpeningHours(res.business.openingHours ?? '');
@@ -137,6 +139,7 @@ export function CustomerBusinessPage() {
         body: JSON.stringify({
           name: name.trim(),
           categorySlug,
+          categoryCustomName: categoryCustomName.trim() || null,
           branchName: branchName.trim() || null,
           publicAddress: publicAddress.trim() || null,
           openingHours: openingHours.trim() || null,
@@ -159,6 +162,7 @@ export function CustomerBusinessPage() {
   };
 
   const activeCategory = data?.categories.find((c) => c.slug === categorySlug) ?? null;
+  const categoryName = categoryDisplayName(categorySlug, categoryCustomName);
 
   // The page exactly as a customer would see it, built from the form as it is being edited.
   const previewLinks = data?.links ?? [];
@@ -170,7 +174,7 @@ export function CustomerBusinessPage() {
     business: {
       name: name.trim(),
       categorySlug,
-      categoryName: activeCategory?.name ?? BUSINESS_CATEGORY_LABELS[categorySlug],
+      categoryName,
       branchName: branchName.trim() || null,
       publicAddress: publicAddress.trim() || null,
       openingHours: openingHours.trim() || null,
@@ -217,7 +221,7 @@ export function CustomerBusinessPage() {
             <div className="bg-[#0D0D10] border border-white/[0.12] rounded-2xl p-5">
               <div className="text-xs font-medium text-white/55">Business Category</div>
               <div className="text-xl font-bold text-white mt-1.5">
-                {BUSINESS_CATEGORY_LABELS[categorySlug]}
+                {categoryName}
               </div>
               <div className="text-xs text-[#68EF3F] mt-1 font-mono">
                 {activeCategory?.tags.length ?? 0} active review tags
@@ -304,12 +308,32 @@ export function CustomerBusinessPage() {
                     >
                       {BUSINESS_CATEGORIES.map((slug) => (
                         <option key={slug} value={slug}>
-                          {BUSINESS_CATEGORY_LABELS[slug]}
+                          {BUSINESS_CATEGORY_OPTION_LABELS[slug]}
                         </option>
                       ))}
                     </Select>
                   </div>
                 </div>
+
+                {categorySlug === 'other' && (
+                  <div>
+                    <label htmlFor="biz-cat-custom" className="block text-xs font-medium text-white/75 mb-1.5">
+                      Custom Business Category
+                    </label>
+                    <input
+                      id="biz-cat-custom"
+                      type="text"
+                      maxLength={60}
+                      value={categoryCustomName}
+                      onChange={(e) => setCategoryCustomName(e.target.value)}
+                      placeholder="e.g., Photography Studio, Yoga Studio, Event Planner"
+                      className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
+                    />
+                    <p className="mt-1.5 text-[11px] text-white/45">
+                      Shown on your page instead of “General Business”. Leave blank to keep the default.
+                    </p>
+                  </div>
+                )}
 
                 <BusinessLogoUploader value={logoUrl} onChange={setLogoUrl} />
 
@@ -372,21 +396,10 @@ export function CustomerBusinessPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="biz-theme" className="block text-xs font-medium text-white/75 mb-1.5">
+                  <span className="block text-xs font-medium text-white/75 mb-2">
                     Smart Hub Theme Preset
-                  </label>
-                  <Select
-                    id="biz-theme"
-                    value={themePreset}
-                    onChange={(e) => setThemePreset(e.target.value as SmartHubThemePreset)}
-                    className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
-                  >
-                    {SMART_HUB_THEME_PRESETS.map((p) => (
-                      <option key={p} value={p}>
-                        {SMART_HUB_THEME_LABELS[p]}
-                      </option>
-                    ))}
-                  </Select>
+                  </span>
+                  <ThemePresetPicker value={themePreset} onChange={setThemePreset} />
                 </div>
 
                 <div>
@@ -522,7 +535,7 @@ export function CustomerBusinessPage() {
                 <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
                   <Tag className="w-4 h-4 text-[#FFB37A]" aria-hidden="true" />
                   <h2 className="text-sm font-semibold text-white">
-                    Category Experience Tags ({BUSINESS_CATEGORY_LABELS[categorySlug]})
+                    Category Experience Tags ({categoryName})
                   </h2>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">

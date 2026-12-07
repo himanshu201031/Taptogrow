@@ -15,10 +15,10 @@ import {
 import { isDefaultPageDesign, normalizePageDesign, type PageDesign } from '../../lib/pageDesign.ts';
 import {
   BUSINESS_CATEGORIES,
-  BUSINESS_CATEGORY_LABELS,
   CATEGORY_PROMPT_KEY_MAP,
   REVIEW_LANGUAGES,
   SMART_HUB_THEME_PRESETS,
+  categoryDisplayName,
   validateBusinessLogoInput,
   validateHubLinkUrl,
   type BusinessCategorySlug,
@@ -170,6 +170,254 @@ const DEFAULT_CATEGORIES: Array<{
       '- Align sentiment cleanly with the chosen 1-5 star rating.',
       '- Keep the draft natural (2 to 4 sentences) in English, Hindi, or Hinglish as requested.',
       '- If no tags or comments exist, return status "needs_more_detail" and ask one quick question.',
+    ].join('\n'),
+  },
+  {
+    slug: 'bar',
+    name: 'Bar & Pub',
+    description: 'Bars, pubs, breweries, cocktail lounges, and nightlife spots.',
+    tags: [
+      { tagKey: 'great_drinks', label: 'Great drinks & cocktails', sentiment: 'positive' },
+      { tagKey: 'lively_music', label: 'Good music & vibe', sentiment: 'positive' },
+      { tagKey: 'friendly_bartenders', label: 'Friendly bartenders', sentiment: 'positive' },
+      { tagKey: 'good_snacks', label: 'Tasty bar snacks', sentiment: 'positive' },
+      { tagKey: 'comfortable_seating', label: 'Comfortable seating', sentiment: 'positive' },
+      { tagKey: 'fair_prices', label: 'Fair pricing', sentiment: 'neutral' },
+      { tagKey: 'loud_atmosphere', label: 'Lively, loud room', sentiment: 'neutral' },
+      { tagKey: 'slow_service', label: 'Slow service at the bar', sentiment: 'negative' },
+      { tagKey: 'overcrowded', label: 'Overcrowded on the night', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a guest write an authentic Google Review for a bar or pub.',
+      'Rules:',
+      '- Never invent drinks, events, staff names, or prices the guest did not mention.',
+      '- Match the tone honestly to the selected 1-5 star rating.',
+      '- Keep the draft lively but natural (2 to 4 sentences).',
+      '- If the guest gave no tags or comments, return status "needs_more_detail" with one short question.',
+      '- Write strictly in the requested output language (English, Hindi, or Hinglish).',
+    ].join('\n'),
+  },
+  {
+    slug: 'bakery',
+    name: 'Bakery & Dessert',
+    description: 'Bakeries, patisseries, dessert parlours, and cake studios.',
+    tags: [
+      { tagKey: 'fresh_bakes', label: 'Fresh bakes daily', sentiment: 'positive' },
+      { tagKey: 'delicious_cakes', label: 'Delicious cakes & desserts', sentiment: 'positive' },
+      { tagKey: 'friendly_staff', label: 'Warm, friendly staff', sentiment: 'positive' },
+      { tagKey: 'clean_counter', label: 'Clean & tidy counter', sentiment: 'positive' },
+      { tagKey: 'good_packaging', label: 'Careful packaging', sentiment: 'positive' },
+      { tagKey: 'reasonable_prices', label: 'Reasonable prices', sentiment: 'neutral' },
+      { tagKey: 'limited_selection', label: 'Small selection by evening', sentiment: 'neutral' },
+      { tagKey: 'sold_out_early', label: 'Favourites sold out early', sentiment: 'negative' },
+      { tagKey: 'slow_queue', label: 'Slow billing queue', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a customer write a genuine Google Review for a bakery or dessert shop.',
+      'Rules:',
+      '- Only reference bakes, service, or packaging grounded in the provided inputs.',
+      '- Keep the tone consistent with the 1-5 star rating, without exaggeration.',
+      '- Write 2 to 4 natural sentences in the requested language (English, Hindi, or Hinglish).',
+      '- If no tags or comments were supplied, return status "needs_more_detail" with one brief question.',
+    ].join('\n'),
+  },
+  {
+    slug: 'gym',
+    name: 'Gym & Fitness',
+    description: 'Gyms, fitness studios, CrossFit boxes, and personal training centres.',
+    tags: [
+      { tagKey: 'good_equipment', label: 'Well-maintained equipment', sentiment: 'positive' },
+      { tagKey: 'knowledgeable_trainers', label: 'Knowledgeable trainers', sentiment: 'positive' },
+      { tagKey: 'clean_facility', label: 'Clean & hygienic facility', sentiment: 'positive' },
+      { tagKey: 'never_crowded', label: 'Sessions never felt crowded', sentiment: 'positive' },
+      { tagKey: 'motivating_energy', label: 'Motivating atmosphere', sentiment: 'positive' },
+      { tagKey: 'flexible_timings', label: 'Flexible opening hours', sentiment: 'neutral' },
+      { tagKey: 'busy_peak_hours', label: 'Busy at peak hours', sentiment: 'neutral' },
+      { tagKey: 'pushy_upsell', label: 'Pushy membership upsell', sentiment: 'negative' },
+      { tagKey: 'broken_machines', label: 'Some machines out of service', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a member write an honest Google Review for a gym or fitness studio.',
+      'Rules:',
+      '- Never invent classes, trainers, equipment, or prices the member did not mention.',
+      '- Keep the tone grounded in the selected star rating and details.',
+      '- Write 2 to 4 concise, natural sentences in the requested language (English, Hindi, or Hinglish).',
+      '- If no tags or comments exist, return status "needs_more_detail" with one quick question.',
+    ].join('\n'),
+  },
+  {
+    slug: 'clinic',
+    name: 'Clinic & Healthcare',
+    description: 'Clinics, dental practices, diagnostic labs, and healthcare centres.',
+    tags: [
+      { tagKey: 'caring_doctor', label: 'Caring, attentive doctor', sentiment: 'positive' },
+      { tagKey: 'clear_explanation', label: 'Clear explanation of treatment', sentiment: 'positive' },
+      { tagKey: 'clean_premises', label: 'Clean & hygienic premises', sentiment: 'positive' },
+      { tagKey: 'short_wait', label: 'Short waiting time', sentiment: 'positive' },
+      { tagKey: 'helpful_staff', label: 'Helpful front-desk staff', sentiment: 'positive' },
+      { tagKey: 'fair_fees', label: 'Reasonable consultation fees', sentiment: 'neutral' },
+      { tagKey: 'long_wait', label: 'Long wait to be seen', sentiment: 'negative' },
+      { tagKey: 'rushed_visit', label: 'Visit felt rushed', sentiment: 'negative' },
+      { tagKey: 'billing_confusion', label: 'Unclear billing', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a patient write a respectful, honest Google Review for a clinic or healthcare provider.',
+      'Rules:',
+      '- Never fabricate diagnoses, treatments, doctor names, or outcomes.',
+      '- Do not include private medical details beyond what the patient chose to share.',
+      '- Keep the tone consistent with the 1-5 star rating and 2 to 4 sentences long.',
+      '- If no tags or comments exist, return status "needs_more_detail" with one gentle question.',
+      '- Output strictly in the selected language (English, Hindi, or Hinglish).',
+    ].join('\n'),
+  },
+  {
+    slug: 'pharmacy',
+    name: 'Pharmacy',
+    description: 'Pharmacies, medical stores, and chemists.',
+    tags: [
+      { tagKey: 'well_stocked', label: 'Medicines usually in stock', sentiment: 'positive' },
+      { tagKey: 'knowledgeable_pharmacist', label: 'Helpful pharmacist', sentiment: 'positive' },
+      { tagKey: 'quick_service', label: 'Quick service', sentiment: 'positive' },
+      { tagKey: 'clear_instructions', label: 'Clear dosage instructions', sentiment: 'positive' },
+      { tagKey: 'genuine_medicines', label: 'Genuine, sealed medicines', sentiment: 'positive' },
+      { tagKey: 'standard_prices', label: 'Standard pricing', sentiment: 'neutral' },
+      { tagKey: 'home_delivery', label: 'Offers home delivery', sentiment: 'neutral' },
+      { tagKey: 'out_of_stock', label: 'Item out of stock', sentiment: 'negative' },
+      { tagKey: 'long_queue', label: 'Long billing queue', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a customer write a short, honest Google Review for a pharmacy.',
+      'Rules:',
+      '- Only reference stock, service, pricing, or advice reflected in the inputs.',
+      '- Do not invent medicines, prescriptions, or health claims.',
+      '- Match the tone to the 1-5 star rating in 2 to 4 natural sentences.',
+      '- If no tags or comments exist, return status "needs_more_detail" with one quick question.',
+      '- Output strictly in the selected language (English, Hindi, or Hinglish).',
+    ].join('\n'),
+  },
+  {
+    slug: 'spa',
+    name: 'Spa & Wellness',
+    description: 'Spas, massage studios, wellness centres, and relaxation retreats.',
+    tags: [
+      { tagKey: 'relaxing_treatment', label: 'Relaxing treatment', sentiment: 'positive' },
+      { tagKey: 'skilled_therapist', label: 'Skilled therapist', sentiment: 'positive' },
+      { tagKey: 'peaceful_ambience', label: 'Peaceful ambience', sentiment: 'positive' },
+      { tagKey: 'spotless_rooms', label: 'Spotless treatment rooms', sentiment: 'positive' },
+      { tagKey: 'on_time', label: 'Started on time', sentiment: 'positive' },
+      { tagKey: 'fair_pricing', label: 'Fair pricing', sentiment: 'neutral' },
+      { tagKey: 'hard_sell', label: 'Pushy package upselling', sentiment: 'negative' },
+      { tagKey: 'rushed_session', label: 'Session felt rushed', sentiment: 'negative' },
+      { tagKey: 'noisy_room', label: 'Noise near the treatment room', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a client write a calm, authentic Google Review for a spa or wellness centre.',
+      'Rules:',
+      '- Stay grounded in the treatments, ambience, and service the client mentioned.',
+      '- Never invent therapists, packages, or prices.',
+      '- Keep it 2 to 4 natural sentences, consistent with the 1-5 star rating.',
+      '- If no tags or comments were provided, return status "needs_more_detail" with one question.',
+      '- Output strictly in the selected language (English, Hindi, or Hinglish).',
+    ].join('\n'),
+  },
+  {
+    slug: 'coworking',
+    name: 'Coworking Space',
+    description: 'Coworking spaces, shared offices, and meeting-room rentals.',
+    tags: [
+      { tagKey: 'fast_wifi', label: 'Reliable high-speed Wi-Fi', sentiment: 'positive' },
+      { tagKey: 'quiet_focus_zone', label: 'Quiet focus areas', sentiment: 'positive' },
+      { tagKey: 'comfortable_seating', label: 'Comfortable ergonomic seating', sentiment: 'positive' },
+      { tagKey: 'meeting_rooms', label: 'Well-equipped meeting rooms', sentiment: 'positive' },
+      { tagKey: 'helpful_community', label: 'Helpful community team', sentiment: 'positive' },
+      { tagKey: 'flexible_plans', label: 'Flexible day passes', sentiment: 'neutral' },
+      { tagKey: 'limited_phone_booths', label: 'Few phone booths', sentiment: 'negative' },
+      { tagKey: 'noisy_floor', label: 'Noisy open floor', sentiment: 'negative' },
+      { tagKey: 'slow_support', label: 'Slow support response', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a member write an honest Google Review for a coworking space.',
+      'Rules:',
+      '- Reference only the amenities, comfort, and service the member described.',
+      '- Do not invent plans, prices, or facilities.',
+      '- Keep the tone aligned with the 1-5 star rating in 2 to 4 sentences.',
+      '- If no tags or comments exist, return status "needs_more_detail" with one brief question.',
+      '- Output strictly in the selected language (English, Hindi, or Hinglish).',
+    ].join('\n'),
+  },
+  {
+    slug: 'automotive',
+    name: 'Auto Service',
+    description: 'Service centres, garages, detailers, and tyre shops.',
+    tags: [
+      { tagKey: 'honest_diagnosis', label: 'Honest diagnosis', sentiment: 'positive' },
+      { tagKey: 'quality_work', label: 'Quality workmanship', sentiment: 'positive' },
+      { tagKey: 'fair_estimate', label: 'Fair, upfront estimate', sentiment: 'positive' },
+      { tagKey: 'on_time_delivery', label: 'Vehicle ready on time', sentiment: 'positive' },
+      { tagKey: 'clean_car', label: 'Returned clean', sentiment: 'positive' },
+      { tagKey: 'standard_parts', label: 'Genuine spare parts', sentiment: 'neutral' },
+      { tagKey: 'delayed_delivery', label: 'Delivery delayed', sentiment: 'negative' },
+      { tagKey: 'surprise_charges', label: 'Unexpected extra charges', sentiment: 'negative' },
+      { tagKey: 'repeat_problem', label: 'Issue came back', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a customer write a factual Google Review for an auto service centre.',
+      'Rules:',
+      '- Only reference work, timing, pricing, or communication described in the inputs.',
+      '- Do not invent repairs, parts, or costs.',
+      '- Keep the tone honest and consistent with the 1-5 star rating, 2 to 4 sentences.',
+      '- If no tags or comments were supplied, return status "needs_more_detail" with one question.',
+      '- Output strictly in the selected language (English, Hindi, or Hinglish).',
+    ].join('\n'),
+  },
+  {
+    slug: 'education',
+    name: 'Coaching & Education',
+    description: 'Tuition centres, coaching institutes, and skill-learning academies.',
+    tags: [
+      { tagKey: 'excellent_teachers', label: 'Excellent teachers', sentiment: 'positive' },
+      { tagKey: 'clear_lessons', label: 'Clear, well-structured lessons', sentiment: 'positive' },
+      { tagKey: 'doubt_support', label: 'Good doubt-clearing support', sentiment: 'positive' },
+      { tagKey: 'study_material', label: 'Helpful study material', sentiment: 'positive' },
+      { tagKey: 'supportive_staff', label: 'Supportive staff', sentiment: 'positive' },
+      { tagKey: 'batch_size', label: 'Comfortable batch size', sentiment: 'neutral' },
+      { tagKey: 'fast_pace', label: 'Fast-paced classes', sentiment: 'negative' },
+      { tagKey: 'poor_communication', label: 'Unclear schedule updates', sentiment: 'negative' },
+      { tagKey: 'crowded_class', label: 'Overcrowded classroom', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a student or parent write an honest Google Review for a coaching or education centre.',
+      'Rules:',
+      '- Only mention teaching quality, support, schedule, or material the reviewer described.',
+      '- Do not invent results, ranks, or fees.',
+      '- Keep it 2 to 4 natural sentences, consistent with the 1-5 star rating.',
+      '- If no tags or comments exist, return status "needs_more_detail" with one gentle question.',
+      '- Output strictly in the selected language (English, Hindi, or Hinglish).',
+    ].join('\n'),
+  },
+  {
+    slug: 'pet_care',
+    name: 'Pet Care',
+    description: 'Veterinary clinics, pet grooming salons, boarding, and pet stores.',
+    tags: [
+      { tagKey: 'gentle_handling', label: 'Gentle with pets', sentiment: 'positive' },
+      { tagKey: 'knowledgeable_vet', label: 'Knowledgeable vet', sentiment: 'positive' },
+      { tagKey: 'clean_facility', label: 'Clean facility', sentiment: 'positive' },
+      { tagKey: 'clear_advice', label: 'Clear care advice', sentiment: 'positive' },
+      { tagKey: 'good_grooming', label: 'Great grooming finish', sentiment: 'positive' },
+      { tagKey: 'fair_pricing', label: 'Fair pricing', sentiment: 'neutral' },
+      { tagKey: 'long_wait', label: 'Long wait with pet', sentiment: 'negative' },
+      { tagKey: 'anxious_pets', label: 'Pet seemed stressed', sentiment: 'negative' },
+      { tagKey: 'poor_followup', label: 'Slow follow-up on reports', sentiment: 'negative' },
+    ],
+    systemPrompt: [
+      'You are helping a pet parent write a warm, honest Google Review for a pet care business.',
+      'Rules:',
+      '- Stay grounded in the visit, grooming, or care the reviewer mentioned.',
+      '- Never invent treatments, staff names, or prices.',
+      '- Keep it 2 to 4 natural sentences, consistent with the 1-5 star rating.',
+      '- If no tags or comments were provided, return status "needs_more_detail" with one question.',
+      '- Output strictly in the selected language (English, Hindi, or Hinglish).',
     ].join('\n'),
   },
   {
@@ -538,11 +786,23 @@ function normalizeThemePreset(raw?: string | null): SmartHubThemePreset {
   return 'obsidian_neon';
 }
 
+// A custom category name only applies to the "other" bucket; switching away clears it.
+function normalizeCategoryCustomName(
+  raw: string | null | undefined,
+  slug: BusinessCategorySlug
+): string | null {
+  if (slug !== 'other') return null;
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, 60);
+}
+
 export async function upsertBusinessForOwner(
   actor: UserProfile,
   input: {
     name: string;
     categorySlug: BusinessCategorySlug;
+    categoryCustomName?: string | null;
     branchName?: string | null;
     publicAddress?: string | null;
     openingHours?: string | null;
@@ -570,11 +830,16 @@ export async function upsertBusinessForOwner(
     .limit(1);
 
   if (existing) {
+    const categoryCustomName = normalizeCategoryCustomName(
+      input.categoryCustomName !== undefined ? input.categoryCustomName : existing.categoryCustomName,
+      input.categorySlug
+    );
     const [updated] = await db
       .update(businesses)
       .set({
         name: input.name,
         categorySlug: input.categorySlug,
+        categoryCustomName,
         branchName: input.branchName !== undefined ? input.branchName : existing.branchName,
         publicAddress: input.publicAddress !== undefined ? input.publicAddress : existing.publicAddress,
         openingHours: input.openingHours !== undefined ? input.openingHours : existing.openingHours,
@@ -615,6 +880,7 @@ export async function upsertBusinessForOwner(
       ownerUid: actor.uid,
       name: input.name,
       categorySlug: input.categorySlug,
+      categoryCustomName: normalizeCategoryCustomName(input.categoryCustomName, input.categorySlug),
       branchName: input.branchName ?? null,
       publicAddress: input.publicAddress ?? null,
       openingHours: input.openingHours ?? null,
@@ -693,6 +959,7 @@ export async function adminCreateOrUpdateBusiness(
   input: {
     name?: string;
     categorySlug?: BusinessCategorySlug;
+    categoryCustomName?: string | null;
     branchName?: string | null;
     publicAddress?: string | null;
     openingHours?: string | null;
@@ -723,11 +990,16 @@ export async function adminCreateOrUpdateBusiness(
       throw new DomainError('Business not found.', 404);
     }
 
+    const nextCategorySlug = (input.categorySlug ?? existing.categorySlug) as BusinessCategorySlug;
     const [updated] = await db
       .update(businesses)
       .set({
         name: input.name ?? existing.name,
         categorySlug: input.categorySlug ?? existing.categorySlug,
+        categoryCustomName: normalizeCategoryCustomName(
+          input.categoryCustomName !== undefined ? input.categoryCustomName : existing.categoryCustomName,
+          nextCategorySlug
+        ),
         branchName: input.branchName !== undefined ? input.branchName : existing.branchName,
         publicAddress: input.publicAddress !== undefined ? input.publicAddress : existing.publicAddress,
         openingHours: input.openingHours !== undefined ? input.openingHours : existing.openingHours,
@@ -772,6 +1044,7 @@ export async function adminCreateOrUpdateBusiness(
       ownerUid: input.ownerUid || admin.uid,
       name: input.name,
       categorySlug: input.categorySlug,
+      categoryCustomName: normalizeCategoryCustomName(input.categoryCustomName, input.categorySlug),
       branchName: input.branchName ?? null,
       publicAddress: input.publicAddress ?? null,
       openingHours: input.openingHours ?? null,
@@ -1461,7 +1734,7 @@ async function assembleBusinessHubPayload(
     business: {
       name: businessRow.name,
       categorySlug,
-      categoryName: catRow[0]?.name ?? BUSINESS_CATEGORY_LABELS[categorySlug],
+      categoryName: categoryDisplayName(categorySlug, businessRow.categoryCustomName),
       branchName: businessRow.branchName,
       publicAddress: businessRow.publicAddress,
       openingHours: businessRow.openingHours,
@@ -1605,7 +1878,7 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
     business: {
       name: businessRow.name,
       categorySlug,
-      categoryName: catRow?.name ?? BUSINESS_CATEGORY_LABELS[categorySlug],
+      categoryName: categoryDisplayName(categorySlug, businessRow.categoryCustomName),
       branchName: businessRow.branchName,
       publicAddress: businessRow.publicAddress,
       openingHours: businessRow.openingHours,

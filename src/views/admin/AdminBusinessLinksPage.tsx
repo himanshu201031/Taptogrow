@@ -29,17 +29,16 @@ import { BusinessLogoUploader } from '../../components/BusinessLogoUploader.tsx'
 import { Checkbox } from '../../components/Checkbox.tsx';
 import { HubLinkTypeIcon, SmartHubView } from '../../components/SmartHubView.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
+import { ThemePresetPicker } from '../../components/ThemePresetPicker.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch, downloadAuthorizedFile } from '../../lib/api.ts';
 import {
   BUSINESS_CATEGORIES,
-  BUSINESS_CATEGORY_LABELS,
+  BUSINESS_CATEGORY_OPTION_LABELS,
   HUB_LINK_LABELS,
   HUB_LINK_TYPES,
   REVIEW_LANGUAGES,
   REVIEW_LANGUAGE_LABELS,
-  SMART_HUB_THEME_LABELS,
-  SMART_HUB_THEME_PRESETS,
   validateBusinessLogoInput,
   validateHubLinkUrl,
   type BusinessCategorySlug,
@@ -110,6 +109,7 @@ export function AdminBusinessLinksPage() {
   // Business Profile Form State
   const [name, setName] = useState('');
   const [categorySlug, setCategorySlug] = useState<BusinessCategorySlug>('cafe');
+  const [categoryCustomName, setCategoryCustomName] = useState('');
   const [branchName, setBranchName] = useState('');
   const [publicAddress, setPublicAddress] = useState('');
   const [openingHours, setOpeningHours] = useState('');
@@ -169,6 +169,7 @@ export function AdminBusinessLinksPage() {
   const syncProfileForm = useCallback((biz: BusinessDto) => {
     setName(biz.name);
     setCategorySlug(biz.categorySlug);
+    setCategoryCustomName(biz.categoryCustomName ?? '');
     setBranchName(biz.branchName ?? '');
     setPublicAddress(biz.publicAddress ?? '');
     setOpeningHours(biz.openingHours ?? '');
@@ -251,6 +252,7 @@ export function AdminBusinessLinksPage() {
           body: JSON.stringify({
             name: name.trim(),
             categorySlug,
+            categoryCustomName: categoryCustomName.trim() || null,
             branchName: branchName.trim() || null,
             publicAddress: publicAddress.trim() || null,
             openingHours: openingHours.trim() || null,
@@ -693,12 +695,34 @@ export function AdminBusinessLinksPage() {
                       >
                         {BUSINESS_CATEGORIES.map((c) => (
                           <option key={c} value={c}>
-                            {BUSINESS_CATEGORY_LABELS[c]}
+                            {BUSINESS_CATEGORY_OPTION_LABELS[c]}
                           </option>
                         ))}
                       </Select>
                     </div>
                   </div>
+
+                  {categorySlug === 'other' && (
+                    <div>
+                      <label className="block text-xs font-medium text-white/75 mb-1">
+                        Custom Business Category
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={categoryCustomName}
+                        onChange={(e) => {
+                          setCategoryCustomName(e.target.value);
+                          setProfileDirty(true);
+                        }}
+                        placeholder="e.g., Photography Studio, Yoga Studio, Event Planner"
+                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
+                      />
+                      <p className="mt-1.5 text-[11px] text-white/45">
+                        Shown on the page instead of “General Business”. Leave blank to keep the default.
+                      </p>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -786,42 +810,34 @@ export function AdminBusinessLinksPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">
-                        Public Landing Theme Preset
-                      </label>
-                      <Select
-                        value={themePreset}
-                        onChange={(e) => {
-                          setThemePreset(e.target.value as SmartHubThemePreset);
-                          setProfileDirty(true);
-                        }}
-                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      >
-                        {SMART_HUB_THEME_PRESETS.map((preset) => (
-                          <option key={preset} value={preset}>
-                            {SMART_HUB_THEME_LABELS[preset]}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">
-                        Monthly AI Quota
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={50000}
-                        value={monthlyAiQuota}
-                        onChange={(e) => {
-                          setMonthlyAiQuota(Number(e.target.value));
-                          setProfileDirty(true);
-                        }}
-                        className="w-full px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      />
-                    </div>
+                  <div>
+                    <span className="block text-xs font-medium text-white/75 mb-2">
+                      Public Landing Theme Preset
+                    </span>
+                    <ThemePresetPicker
+                      value={themePreset}
+                      onChange={(preset) => {
+                        setThemePreset(preset);
+                        setProfileDirty(true);
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-white/75 mb-1">
+                      Monthly AI Quota
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={50000}
+                      value={monthlyAiQuota}
+                      onChange={(e) => {
+                        setMonthlyAiQuota(Number(e.target.value));
+                        setProfileDirty(true);
+                      }}
+                      className="w-full sm:w-48 px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white"
+                    />
                   </div>
 
                   <div className="space-y-2">

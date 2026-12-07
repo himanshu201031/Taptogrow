@@ -9,7 +9,11 @@ import { createSession, sessionResponse } from '@/server/session.ts';
 export const POST = authRoute(async ({ request, profile }) => {
   const limit = accountChangeRateLimiter.consume(profile.uid);
   if (!limit.allowed) {
-    throw new HttpError(`Too many attempts. Try again in ${limit.retryAfterSeconds}s.`, 429);
+    throw new HttpError(
+      `Too many attempts. Try again in ${limit.retryAfterSeconds}s.`,
+      429,
+      { 'Retry-After': String(limit.retryAfterSeconds) }
+    );
   }
   const data = await parseBody(request, changePasswordSchema, 'Invalid password.');
   await changeOwnPassword(profile, data);

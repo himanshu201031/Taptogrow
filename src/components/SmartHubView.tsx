@@ -23,108 +23,10 @@ import Link from 'next/link';
 import QRCode from 'qrcode';
 import { useState, type CSSProperties } from 'react';
 import { contrastOn, pageFontCss, type PageDesign } from '../lib/pageDesign.ts';
+import { THEME_MAP } from '../lib/hubThemes.ts';
 import type { HubLinkType, SmartHubThemePreset } from '../lib/validation/qr.ts';
 import type { PublicSmartHubDto } from '../types/domain.ts';
 import { PageLayers, type PageLayerEditor } from './PageLayers.tsx';
-
-interface ThemeTokens {
-  pageBg: string;
-  pageText: string;
-  cardBg: string;
-  cardBorder: string;
-  subCardBg: string;
-  badgeBg: string;
-  badgeText: string;
-  mutedText: string;
-  primaryBtnBg: string;
-  primaryBtnHover: string;
-  primaryBtnText: string;
-  linkBtnBg: string;
-  linkBtnHover: string;
-  linkBtnBorder: string;
-  linkBtnText: string;
-  pillBorder: string;
-  focusRing: string;
-}
-
-const THEME_MAP: Record<SmartHubThemePreset, ThemeTokens> = {
-  obsidian_neon: {
-    pageBg: 'bg-black',
-    pageText: 'text-white',
-    cardBg: 'bg-[#0D0D10]',
-    cardBorder: 'border-white/[0.12]',
-    subCardBg: 'bg-[#141418]',
-    badgeBg: 'bg-[#141418] border-white/[0.12]',
-    badgeText: 'text-[#68EF3F]',
-    mutedText: 'text-white/65',
-    primaryBtnBg: 'bg-[#68EF3F]',
-    primaryBtnHover: 'hover:bg-[#56DC2E]',
-    primaryBtnText: 'text-[#0B0B0C]',
-    linkBtnBg: 'bg-[#0D0D10]',
-    linkBtnHover: 'hover:bg-[#141418]',
-    linkBtnBorder: 'border-white/[0.14]',
-    linkBtnText: 'text-white',
-    pillBorder: 'border-white/35',
-    focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#68EF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-black',
-  },
-  crisp_light: {
-    pageBg: 'bg-[#F5EDE2]',
-    pageText: 'text-[#2C231B]',
-    cardBg: 'bg-[#FDFAF4]',
-    cardBorder: 'border-[#E3D5C2]',
-    subCardBg: 'bg-[#F1E7D8]',
-    badgeBg: 'bg-[#F1E7D8] border-[#E3D5C2]',
-    badgeText: 'text-[#8A6F4D]',
-    mutedText: 'text-[#8B7B66]',
-    primaryBtnBg: 'bg-[#2C231B]',
-    primaryBtnHover: 'hover:bg-[#443528]',
-    primaryBtnText: 'text-[#F5EDE2]',
-    linkBtnBg: 'bg-[#FDFAF4]',
-    linkBtnHover: 'hover:bg-white',
-    linkBtnBorder: 'border-[#E3D5C2]',
-    linkBtnText: 'text-[#2C231B]',
-    pillBorder: 'border-[#2C231B]/70',
-    focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2C231B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5EDE2]',
-  },
-  warm_espresso: {
-    pageBg: 'bg-[#161210]',
-    pageText: 'text-[#FAF5EE]',
-    cardBg: 'bg-[#211B18]',
-    cardBorder: 'border-[#3B302A]',
-    subCardBg: 'bg-[#2B231F]',
-    badgeBg: 'bg-[#2B231F] border-[#473932]',
-    badgeText: 'text-[#F5B041]',
-    mutedText: 'text-[#D6C7B8]',
-    primaryBtnBg: 'bg-[#F5B041]',
-    primaryBtnHover: 'hover:bg-[#E5A030]',
-    primaryBtnText: 'text-[#1A130E]',
-    linkBtnBg: 'bg-[#211B18]',
-    linkBtnHover: 'hover:bg-[#2B231F]',
-    linkBtnBorder: 'border-[#3E322C]',
-    linkBtnText: 'text-[#FAF5EE]',
-    pillBorder: 'border-[#FAF5EE]/40',
-    focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B041] focus-visible:ring-offset-2 focus-visible:ring-offset-[#161210]',
-  },
-  emerald_slate: {
-    pageBg: 'bg-[#0B1412]',
-    pageText: 'text-[#F2F7F5]',
-    cardBg: 'bg-[#111E1B]',
-    cardBorder: 'border-[#213832]',
-    subCardBg: 'bg-[#172723]',
-    badgeBg: 'bg-[#172723] border-[#26423B]',
-    badgeText: 'text-[#4ADE80]',
-    mutedText: 'text-[#A7C4BA]',
-    primaryBtnBg: 'bg-[#34D399]',
-    primaryBtnHover: 'hover:bg-[#26BD86]',
-    primaryBtnText: 'text-[#062118]',
-    linkBtnBg: 'bg-[#111E1B]',
-    linkBtnHover: 'hover:bg-[#172723]',
-    linkBtnBorder: 'border-[#243E37]',
-    linkBtnText: 'text-[#F2F7F5]',
-    pillBorder: 'border-[#F2F7F5]/40',
-    focusRing: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1412]',
-  },
-};
 
 // Brand-coloured left edge on each link row, so the type reads at a glance.
 const LINK_ACCENT: Partial<Record<HubLinkType, string>> = {
@@ -255,7 +157,7 @@ export function SmartHubView({
   const { business, links, googleReviewUrl, isPreview } = hub;
   const themeKey: SmartHubThemePreset = business.themePreset ?? 'obsidian_neon';
   const theme = THEME_MAP[themeKey] ?? THEME_MAP.obsidian_neon;
-  const isLight = themeKey === 'crisp_light';
+  const isLight = theme.isLight;
   // The editor preview and the admin preview show the page without a real box behind it.
   const isSample = Boolean(isPreview && hub.publicCode === 'PREVIEW01');
 

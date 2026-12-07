@@ -512,7 +512,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
                 Architecture
               </div>
               <p className="text-xs leading-relaxed text-white/55">
-                Shared <span className="font-mono text-[#68EF3F]">/q/[code]</span> HTTP 307 resolver, scrypt-hashed secrets, and millimeter-exact PDF exports.
+                Shared <span className="font-mono text-[#68EF3F]">/q/[code]</span> resolver, scrypt-hashed passwords, and millimeter-exact PDF exports.
               </p>
             </div>
           </nav>

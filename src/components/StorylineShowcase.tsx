@@ -129,7 +129,7 @@ function ChapterVisual({ type }: { type: StoryChapter['visualType'] }) {
       <div className="relative rounded-2xl border border-[#2E43FF]/40 bg-[#11152D] p-4">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-mono font-semibold text-[#A9B2FF]">/q/GR84K2M9</span>
-          <span className="font-mono text-[11px] text-[#A9B2FF]/80">HTTP 307 · Live</span>
+          <span className="font-mono text-[11px] text-[#A9B2FF]/80">Live · No cache</span>
         </div>
         <div className="mt-4 flex items-center gap-3">
           <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#2E43FF] text-white">
@@ -140,8 +140,8 @@ function ChapterVisual({ type }: { type: StoryChapter['visualType'] }) {
               <div className="h-full w-4/5 rounded-full bg-[#68EF3F]" />
             </div>
             <div className="flex items-center justify-between text-[11px] font-mono text-white/65">
-              <span>Year 1: Review Form</span>
-              <span>Year 3: Loyalty Menu</span>
+              <span>Today: Review page</span>
+              <span>Later: Menu &amp; offers</span>
             </div>
           </div>
         </div>

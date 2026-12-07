@@ -1572,7 +1572,7 @@ const LEFT_NAV_ITEMS = [
 
 const RIGHT_NAV_ITEMS = [
   { label: 'Print Specs', href: '#print-standards', Icon: Printer },
-  { label: 'Activate QR', href: '#claim-code', Icon: KeyRound },
+  { label: 'Look Up a Box', href: '#claim-code', Icon: QrCode },
 ] as const;
 
 export interface FolioNavbarProps {
@@ -1829,8 +1829,8 @@ export const NotchNavbar = FolioNavbar;
 
 // ───── Hero Copy & Proof Strip ─────
 const ARCHITECTURE_PILLARS = [
-  { value: '3 Categories', label: 'Google · Social · URL', Icon: QrCode },
-  { value: 'HTTP 307', label: 'Live Dynamic Routing', Icon: ShieldCheck },
+  { value: 'One page', label: 'Reviews · Socials · Menu', Icon: QrCode },
+  { value: 'Live edits', label: 'No reprinting needed', Icon: ShieldCheck },
   { value: '4-Module', label: 'ISO Quiet-Zone Print', Icon: Printer },
 ] as const;
 
@@ -1848,7 +1848,7 @@ const HeroCopy = ({
       {...riseDelay(0.08)}
       className="folio-rise text-xs font-medium tracking-[0.14em] text-white/50 uppercase"
     >
-      Google Reviews · Social Media · Custom HTTPS Links
+      Google Reviews · Socials · Menu · WhatsApp
     </p>
 
     <h1
@@ -1856,10 +1856,10 @@ const HeroCopy = ({
       {...riseDelay(0.16)}
       className="folio-rise folio-h1 mt-5 font-bold text-white"
     >
-      <span className="block lg:whitespace-nowrap">Permanent dynamic</span>
-      <span className="block lg:whitespace-nowrap">QR codes built for</span>
+      <span className="block lg:whitespace-nowrap">One tap turns</span>{' '}
+      <span className="block lg:whitespace-nowrap">every scan into a</span>{' '}
       <span className="block lg:whitespace-nowrap">
-        commercial <span className="text-[#68EF3F]">print.</span>
+        <span className="text-[#68EF3F]">Google review.</span>
       </span>
     </h1>
 
@@ -1867,7 +1867,7 @@ const HeroCopy = ({
       {...riseDelay(0.28)}
       className="folio-rise mt-6 max-w-[33rem] text-[16px] leading-[1.6] text-white/65 lg:text-[17px]"
     >
-      Every QR code encodes a permanent platform URL rather than the destination itself. Claim and lock targets once with a protected key, then update links anytime without reprinting.
+      Every box carries a permanent /q link that opens your shop page — reviews, WhatsApp, menu, maps and socials in one place. Change any link or the page design anytime; the printed box never needs reprinting.
     </p>
 
     <div {...riseDelay(0.38)} className="folio-rise mt-8 flex flex-wrap items-center gap-3">
@@ -1886,7 +1886,7 @@ const HeroCopy = ({
       >
         <FlipLabel className="gap-2.5">
           <QrCode className="size-4 text-[#68EF3F]" strokeWidth={1.8} aria-hidden />
-          Activate a Printed QR
+          Look Up a QR Box
         </FlipLabel>
       </a>
     </div>

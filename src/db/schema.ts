@@ -67,14 +67,16 @@ export const businesses = pgTable(
     id: serial('id').primaryKey(),
     ownerUid: text('owner_uid').notNull(),
     name: text('name').notNull(),
-    categorySlug: text('category_slug').notNull().default('other'), // 'cafe' | 'restaurant' | 'hotel' | 'salon' | 'retail' | 'other'
+    categorySlug: text('category_slug').notNull().default('other'), // see BUSINESS_CATEGORIES in src/lib/validation/qr.ts
+    // Free-text category name, only used while categorySlug is 'other'.
+    categoryCustomName: text('category_custom_name'),
     branchName: text('branch_name'),
     publicAddress: text('public_address'),
     openingHours: text('opening_hours'),
     contactPhone: text('contact_phone'),
     description: text('description'),
     logoUrl: text('logo_url'),
-    themePreset: text('theme_preset').notNull().default('obsidian_neon'), // 'obsidian_neon' | 'crisp_light' | 'warm_espresso' | 'emerald_slate'
+    themePreset: text('theme_preset').notNull().default('obsidian_neon'), // see SMART_HUB_THEME_PRESETS in src/lib/validation/qr.ts
     isPublished: boolean('is_published').notNull().default(true),
     preferredLanguages: jsonb('preferred_languages')
       .$type<string[]>()

@@ -152,6 +152,7 @@ export interface BusinessDto {
   ownerUid: string;
   name: string;
   categorySlug: BusinessCategorySlug;
+  categoryCustomName: string | null;
   branchName: string | null;
   publicAddress: string | null;
   openingHours: string | null;

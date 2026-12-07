@@ -10,6 +10,16 @@ export const BUSINESS_CATEGORIES = [
   'hotel',
   'salon',
   'retail',
+  'bar',
+  'bakery',
+  'gym',
+  'clinic',
+  'pharmacy',
+  'spa',
+  'coworking',
+  'automotive',
+  'education',
+  'pet_care',
   'other',
 ] as const;
 export type BusinessCategorySlug = (typeof BUSINESS_CATEGORIES)[number];
@@ -20,8 +30,34 @@ export const BUSINESS_CATEGORY_LABELS: Record<BusinessCategorySlug, string> = {
   hotel: 'Hotel',
   salon: 'Salon',
   retail: 'Retail',
+  bar: 'Bar & Pub',
+  bakery: 'Bakery & Dessert',
+  gym: 'Gym & Fitness',
+  clinic: 'Clinic & Healthcare',
+  pharmacy: 'Pharmacy',
+  spa: 'Spa & Wellness',
+  coworking: 'Coworking Space',
+  automotive: 'Auto Service',
+  education: 'Coaching & Education',
+  pet_care: 'Pet Care',
   other: 'General Business',
 };
+
+// The picker spells out what "other" means, so owners know they can type their own category.
+export const BUSINESS_CATEGORY_OPTION_LABELS: Record<BusinessCategorySlug, string> = {
+  ...BUSINESS_CATEGORY_LABELS,
+  other: 'Other — write your own',
+};
+
+// A shop in the "other" bucket may carry a free-text category name (e.g. "Photography Studio").
+export function categoryDisplayName(
+  slug: BusinessCategorySlug,
+  customName?: string | null
+): string {
+  const trimmed = customName?.trim();
+  if (slug === 'other' && trimmed) return trimmed.slice(0, 60);
+  return BUSINESS_CATEGORY_LABELS[slug];
+}
 
 export const HUB_LINK_TYPES = [
   'google_review',
@@ -57,6 +93,12 @@ export const SMART_HUB_THEME_PRESETS = [
   'crisp_light',
   'warm_espresso',
   'emerald_slate',
+  'midnight_blue',
+  'royal_plum',
+  'ocean_teal',
+  'rose_quartz',
+  'sunset_peach',
+  'mono_slate',
 ] as const;
 export type SmartHubThemePreset = (typeof SMART_HUB_THEME_PRESETS)[number];
 
@@ -65,6 +107,12 @@ export const SMART_HUB_THEME_LABELS: Record<SmartHubThemePreset, string> = {
   crisp_light: 'Crisp Daylight Studio',
   warm_espresso: 'Warm Espresso Lounge',
   emerald_slate: 'Emerald & Slate',
+  midnight_blue: 'Midnight Blue',
+  royal_plum: 'Royal Plum & Gold',
+  ocean_teal: 'Deep Ocean Teal',
+  rose_quartz: 'Rose Quartz',
+  sunset_peach: 'Sunset Peach',
+  mono_slate: 'Mono Slate',
 };
 
 export const REVIEW_LANGUAGES = ['en', 'hi', 'hinglish'] as const;
@@ -85,6 +133,16 @@ export const CATEGORY_PROMPT_KEY_MAP: Record<BusinessCategorySlug, string> = {
   hotel: 'hotel_review_v1',
   salon: 'salon_review_v1',
   retail: 'retail_review_v1',
+  bar: 'bar_review_v1',
+  bakery: 'bakery_review_v1',
+  gym: 'gym_review_v1',
+  clinic: 'clinic_review_v1',
+  pharmacy: 'pharmacy_review_v1',
+  spa: 'spa_review_v1',
+  coworking: 'coworking_review_v1',
+  automotive: 'automotive_review_v1',
+  education: 'education_review_v1',
+  pet_care: 'pet_care_review_v1',
   other: 'general_business_review_v1',
 };
 
@@ -442,6 +500,8 @@ export const updateBatchTemplateSchema = z.object({
 export const upsertBusinessSchema = z.object({
   name: z.string().trim().min(2).max(120),
   categorySlug: z.enum(BUSINESS_CATEGORIES),
+  // Only shown for the "other" category, where the owner can name their own vertical.
+  categoryCustomName: z.string().trim().max(60).nullable().optional(),
   branchName: z.string().trim().max(100).nullable().optional(),
   publicAddress: z.string().trim().max(240).nullable().optional(),
   openingHours: z.string().trim().max(120).nullable().optional(),

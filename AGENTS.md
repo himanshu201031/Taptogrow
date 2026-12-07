@@ -28,3 +28,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Icons: `src/app/icon.svg` is the source; `node scripts/generate-icons.mjs` regenerates `favicon.ico`, `apple-icon.png` and `public/icons/*`.
 - Schema changes: `npx drizzle-kit push --config src/db/drizzle.config.ts` (no migrations folder). Careful: the database still has leftover tables that are no longer in `schema.ts` (`custom_urls`), which push would offer to drop; recent additive changes were applied with plain SQL instead.
 - The dev server needs a Neon `DATABASE_URL` in `.env` for anything that reads data; without it those routes return 500.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

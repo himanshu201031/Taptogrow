@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { validateDestinationUrl } from '../src/lib/validation/qr.ts';
+import {
+  SMART_HUB_THEME_LABELS,
+  SMART_HUB_THEME_PRESETS,
+  categoryDisplayName,
+  upsertBusinessSchema,
+  validateDestinationUrl,
+} from '../src/lib/validation/qr.ts';
 import { generatePublicCode } from '../src/server/security/crypto.ts';
 import { generateBatchInventoryCsv } from '../src/server/services/print-export.ts';
 import { buildPermanentQrUrl, generateQrSvg } from '../src/server/services/qr-render.ts';
@@ -141,5 +147,32 @@ describe('Shared QR rendering & CSV inventory', () => {
     });
     expect(formulaCsv).toContain("'+SUM(1,2)");
     expect(formulaCsv).toContain("'=CMD|");
+  });
+});
+
+describe('Business category & theme catalog', () => {
+  it('uses the custom name only for the "other" category', () => {
+    expect(categoryDisplayName('other', '  Photography Studio ')).toBe('Photography Studio');
+    expect(categoryDisplayName('other', '   ')).toBe('General Business');
+    expect(categoryDisplayName('cafe', 'Ignored Studio')).toBe('Cafe');
+    expect(categoryDisplayName('other', 'x'.repeat(80))).toHaveLength(60);
+  });
+
+  it('accepts a custom category name through the business schema', () => {
+    const base = { name: 'Lens & Light', categorySlug: 'other' };
+    expect(
+      upsertBusinessSchema.safeParse({ ...base, categoryCustomName: 'Photography Studio' }).success
+    ).toBe(true);
+    expect(upsertBusinessSchema.safeParse({ ...base, categoryCustomName: null }).success).toBe(true);
+    expect(
+      upsertBusinessSchema.safeParse({ ...base, categoryCustomName: 'x'.repeat(61) }).success
+    ).toBe(false);
+    expect(upsertBusinessSchema.safeParse({ name: 'New Gym', categorySlug: 'gym' }).success).toBe(true);
+  });
+
+  it('labels every theme preset with a distinct name', () => {
+    const labels = SMART_HUB_THEME_PRESETS.map((preset) => SMART_HUB_THEME_LABELS[preset]);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(SMART_HUB_THEME_PRESETS.length).toBeGreaterThan(4);
   });
 });

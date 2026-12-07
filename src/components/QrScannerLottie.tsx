@@ -46,7 +46,8 @@ export function QrScannerLottie({
       <Lottie
         lottieRef={lottieRef}
         src={animationData}
-        loop={!reduceMotion}
+        // One 2.5s sweep keeps the scan cue without looping motion forever (WCAG 2.2.2).
+        loop={false}
         autoplay={!reduceMotion}
         className="pointer-events-none absolute inset-0 size-full"
       />

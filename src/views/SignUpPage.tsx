@@ -1,12 +1,11 @@
 'use client';
 
 import { Check, Eye, EyeOff, Loader2, ShieldCheck, UserPlus } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AuthLayout } from '../components/auth/AuthLayout.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import type { LiveShowcaseState } from '../lib/oglet/engine.ts';
 import { PASSWORD_MIN_LENGTH } from '../lib/validation/auth.ts';
 
 function isValidEmailFormat(value: string): boolean {
@@ -21,13 +20,9 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [focusField, setFocusField] = useState<'name' | 'email' | 'password' | null>(null);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  const [demoForced, setDemoForced] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [signingUp, setSigningUp] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [authDone, setAuthDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
@@ -59,33 +54,6 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
           ? 'Getting stronger'
           : 'Strong password';
 
-  const liveState = useMemo<LiveShowcaseState | null>(() => {
-    if (!hasInteracted) return null;
-    return {
-      active: true,
-      name,
-      email,
-      passwordLength: password.length,
-      focusField,
-      emailError: Boolean(emailFormatError),
-      emailErrorText: 'Hmm, that email is missing something',
-      emailValid,
-      loading: signingUp || googleLoading,
-      done: authDone,
-    };
-  }, [
-    hasInteracted,
-    name,
-    email,
-    password.length,
-    focusField,
-    emailFormatError,
-    emailValid,
-    signingUp,
-    googleLoading,
-    authDone,
-  ]);
-
   const routeAfterAuth = (role: string) => {
     if (nextPath && nextPath.startsWith('/')) {
       router.replace(nextPath);
@@ -96,8 +64,6 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
 
   const handleEmailSignUp = async (e: FormEvent) => {
     e.preventDefault();
-    setHasInteracted(true);
-    setDemoForced(false);
     setEmailTouched(true);
     setError(null);
 
@@ -118,7 +84,6 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
     try {
       const synced = await signUpWithEmail(name.trim(), trimmedEmail, password);
       if (synced) {
-        setAuthDone(true);
         setTimeout(() => routeAfterAuth(synced.role), 600);
       }
     } catch (err) {
@@ -129,21 +94,13 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
   };
 
   const handleGoogleSignUp = () => {
-    setHasInteracted(true);
-    setDemoForced(false);
     setGoogleLoading(true);
     setError(null);
     signInWithGoogle(nextPath);
   };
 
   return (
-    <AuthLayout
-      mode="signup"
-      nextPath={nextPath}
-      liveState={liveState}
-      demoForced={demoForced}
-      onToggleDemoMode={() => setDemoForced((prev) => !prev)}
-    >
+    <AuthLayout mode="signup" nextPath={nextPath}>
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
           Create your account
@@ -174,17 +131,7 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
               type="text"
               autoComplete="name"
               value={name}
-              onFocus={() => {
-                setHasInteracted(true);
-                setDemoForced(false);
-                setFocusField('name');
-              }}
-              onBlur={() => setFocusField((prev) => (prev === 'name' ? null : prev))}
-              onChange={(e) => {
-                setHasInteracted(true);
-                setDemoForced(false);
-                setName(e.target.value);
-              }}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
               className="w-full h-12 px-4 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border border-white/[0.14] transition-colors focus:outline-none focus:border-[#68EF3F]"
             />
@@ -203,20 +150,10 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
                 type="email"
                 autoComplete="email"
                 value={email}
-                onFocus={() => {
-                  setHasInteracted(true);
-                  setDemoForced(false);
-                  setFocusField('email');
-                }}
                 onBlur={() => {
-                  setFocusField((prev) => (prev === 'email' ? null : prev));
                   if (email.trim()) setEmailTouched(true);
                 }}
-                onChange={(e) => {
-                  setHasInteracted(true);
-                  setDemoForced(false);
-                  setEmail(e.target.value);
-                }}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
                 className={`w-full h-12 pl-4 pr-11 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border transition-colors focus:outline-none ${
                   emailFormatError
@@ -264,17 +201,7 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={password}
-                onFocus={() => {
-                  setHasInteracted(true);
-                  setDemoForced(false);
-                  setFocusField('password');
-                }}
-                onBlur={() => setFocusField((prev) => (prev === 'password' ? null : prev))}
-                onChange={(e) => {
-                  setHasInteracted(true);
-                  setDemoForced(false);
-                  setPassword(e.target.value);
-                }}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="8+ characters"
                 className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border border-white/[0.14] transition-colors focus:outline-none focus:border-[#68EF3F]"
               />

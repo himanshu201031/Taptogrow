@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
 export const SITE_NAME = 'FolioQR';
-export const DEFAULT_TITLE = 'FolioQR — Dynamic QR Code & Commercial Print Platform';
+export const DEFAULT_TITLE = 'FolioQR — QR & NFC Review Cards for Local Businesses';
 export const DEFAULT_DESCRIPTION =
-  'Permanent QR and NFC boxes for shops. Every box opens your own page of links and Google reviews. Edit the page anytime without reprinting a single box.';
+  'One tap opens your shop page: Google reviews, WhatsApp, menu, maps and social links in one place. Edit the page and its design anytime — the printed QR or NFC box never changes.';
 
 export const INDEX_ROBOTS: Metadata['robots'] = {
   index: true,
@@ -13,7 +13,7 @@ export const INDEX_ROBOTS: Metadata['robots'] = {
 
 export const NOINDEX_ROBOTS: Metadata['robots'] = { index: false, follow: false };
 
-export const OG_IMAGE_ALT = 'FolioQR — permanent dynamic QR codes built for commercial print';
+export const OG_IMAGE_ALT = 'FolioQR — one permanent page for Google reviews, socials and menus';
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 };
 
 // A page that sets its own openGraph block replaces the inherited one, image included, so each block names the image.

@@ -52,7 +52,7 @@ const SPECIMENS: SpecimenSpec[] = [
     title: 'Review us on Google',
     subtitle: 'Share your experience with our team',
     description:
-      'Direct customers straight to your verified Google Review link on table tents, checkout stickers, and receipt inserts with host-validated HTTPS links.',
+      'One tap opens your shop page, with a direct Google review button beside WhatsApp, menu, maps and socials. Print it once and keep every link editable.',
     cta: 'Scan to leave a review',
     dimensions: '80 × 80 mm · Square Sticker',
     sampleCode: 'GR84K2M9',
@@ -70,7 +70,7 @@ const SPECIMENS: SpecimenSpec[] = [
     title: 'Follow us online',
     subtitle: 'Instagram · YouTube · LinkedIn · WhatsApp',
     description:
-      'Point each dynamic code to one verified social channel across Instagram, Facebook, YouTube, LinkedIn, WhatsApp, TikTok, X, or custom social profiles.',
+      'Show every channel you own — Instagram, Facebook, YouTube, LinkedIn and WhatsApp — on one page behind a single permanent code.',
     cta: 'Scan to open profile',
     dimensions: '90 × 120 mm · Counter Display',
     sampleCode: 'SM39P7V2',
@@ -88,8 +88,8 @@ const SPECIMENS: SpecimenSpec[] = [
     title: 'Scan to view',
     subtitle: 'Digital menus, bookings & product catalogues',
     description:
-      'Route scanners to digital restaurant menus, online booking pages, product catalogues, event portals, or hosted PDF menus over validated HTTPS.',
-    cta: 'Open destination link',
+      'Share digital menus, booking pages, catalogues and offers from the same shop page, and change the content without touching the printed code.',
+    cta: 'Scan to open shop page',
     dimensions: '105 × 148 mm · A6 Poster',
     sampleCode: 'CU51N8X4',
     accentCard: 'border-[#68EF3F]/55 bg-[#0B1A09]',
@@ -225,10 +225,10 @@ export function LandingPage() {
                       className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white"
                       style={{ textWrap: 'balance' }}
                     >
-                      One shared QR engine across three business categories
+                      One shared QR engine, three print-ready layouts
                     </h2>
                     <p className="text-sm sm:text-base text-white/60 mt-2.5 leading-relaxed">
-                      Select any category below to inspect its print dimensions and live specimen layout. All three types share the same permanent resolver and millimeter print pipeline.
+                      Pick a layout to inspect its print dimensions and live specimen. Every layout opens the same permanent shop page and runs through the same millimeter print pipeline.
                     </p>
                   </div>
 

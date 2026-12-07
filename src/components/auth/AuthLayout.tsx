@@ -1,30 +1,16 @@
-import { ArrowLeft, Play, Sparkles } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { AuthShowcaseMode } from '../../lib/oglet/content';
-import type { LiveShowcaseState } from '../../lib/oglet/engine';
 import { isAdminPath } from '../../lib/validation/auth';
-import { OgletPhoneShowcase } from './OgletPhoneShowcase';
 
 interface AuthLayoutProps {
-  mode: AuthShowcaseMode;
+  mode: 'signin' | 'signup';
   nextPath: string | null;
-  liveState: LiveShowcaseState | null;
-  demoForced: boolean;
-  onToggleDemoMode: () => void;
   children: ReactNode;
 }
 
-export function AuthLayout({
-  mode,
-  nextPath,
-  liveState,
-  demoForced,
-  onToggleDemoMode,
-  children,
-}: AuthLayoutProps) {
+export function AuthLayout({ mode, nextPath, children }: AuthLayoutProps) {
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
-  const hasUserInteraction = Boolean(liveState?.active) || demoForced;
   const allowSignup = !isAdminPath(nextPath);
 
   return (
@@ -119,11 +105,10 @@ export function AuthLayout({
         </div>
       </header>
 
-      {/* Main Split Bento Container */}
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 lg:py-10">
-        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left Column: Real Working Auth Card */}
-          <section className="lg:col-span-6 bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 sm:p-9 flex flex-col justify-between">
+      {/* Centered auth card */}
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 lg:py-12">
+        <div className="w-full max-w-md">
+          <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-5 sm:p-8">
             <div>
               {/* Mobile Segmented Switch */}
               {allowSignup && (
@@ -157,53 +142,9 @@ export function AuthLayout({
             <div className="mt-8 pt-5 border-t border-white/[0.1] flex flex-wrap items-center justify-between gap-2 text-xs text-white/45">
               <span>Isolated customer workspaces</span>
               <span aria-hidden="true">·</span>
-              <span>HTTP 307 dynamic routing</span>
+              <span>Live page editing</span>
             </div>
           </section>
-
-          {/* Right Column: Interactive Oglet Phone & Googly Crew Showcase */}
-          <aside className="lg:col-span-6 bg-[#070709] border border-white/[0.12] rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-h-[580px] lg:min-h-[680px]">
-            <div className="flex items-center justify-between gap-3 px-1 pb-2">
-              <div className="text-xs text-white/55">
-                <span className="font-semibold text-white">Interactive preview</span>
-                <span className="mx-2 text-white/25" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  {liveState?.active && !demoForced
-                    ? 'Following your input live'
-                    : 'Animated 18s crew loop'}
-                </span>
-              </div>
-
-              {hasUserInteraction && (
-                <button
-                  type="button"
-                  onClick={onToggleDemoMode}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white/80 hover:border-[#68EF3F] hover:text-[#68EF3F] transition-colors whitespace-nowrap"
-                >
-                  {demoForced ? (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Sync to my typing</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Play loop demo</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-
-            <div className="flex-1 min-h-[500px] lg:min-h-[590px]">
-              <OgletPhoneShowcase
-                mode={mode}
-                liveState={demoForced ? null : liveState}
-              />
-            </div>
-          </aside>
         </div>
       </main>
     </div>
