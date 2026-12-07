@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { RouteGuard } from '@/components/auth/RouteGuard.tsx';
+import { AppThemeScope } from '@/lib/appTheme.ts';
 import { privatePageMetadata } from '@/lib/seo.ts';
 
 export const metadata = privatePageMetadata({
@@ -8,5 +9,10 @@ export const metadata = privatePageMetadata({
 });
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  return <RouteGuard>{children}</RouteGuard>;
+  return (
+    <>
+      <AppThemeScope />
+      <RouteGuard>{children}</RouteGuard>
+    </>
+  );
 }

@@ -1,9 +1,8 @@
 'use client';
 
-import { ExternalLink, Layers, Loader2, Pencil, Plus, Printer, QrCode, Search } from 'lucide-react';
+import { ExternalLink, Loader2, Pencil, QrCode, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { QrCreateModal } from '../../components/QrCreateModal.tsx';
 import { QrStatusFilterBar, type QrStatusCounts } from '../../components/QrStatusFilterBar.tsx';
 import { QrStatusIndicator } from '../../components/QrStatusIndicator.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
@@ -17,11 +16,6 @@ export function CustomerQrListPage() {
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<QrStatusFilter>('all');
   const [search, setSearch] = useState('');
-  const [createOpen, setCreateOpen] = useState(false);
-  const [recentCreatedQr, setRecentCreatedQr] = useState<{ id: number; publicCode: string } | null>(
-    null
-  );
-
   const loadList = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -67,31 +61,12 @@ export function CustomerQrListPage() {
     <WorkspaceShell
       mode="customer"
       breadcrumb="Dashboard / My QR Codes"
-      action={
-        <div className="flex items-center gap-2">
-          <Link
-            href="/dashboard/generator"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-white/[0.07] border border-white/[0.14] hover:bg-white/[0.12] rounded-xl transition-colors whitespace-nowrap"
-          >
-            <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Create Many</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>New QR Box</span>
-          </button>
-        </div>
-      }
     >
       <div className="space-y-5">
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-white/65 leading-relaxed">
-            Each box has its own permanent link. Every box opens the same shop page, so you change
-            what customers see in one place.
+            These are the QR boxes set up for your shop. You can customise what each one shows.
+            New boxes and printing are handled by FolioQR; contact us if you need more.
           </p>
           <Link
             href="/dashboard/business"
@@ -101,34 +76,6 @@ export function CustomerQrListPage() {
             <span>Edit Shop Page</span>
           </Link>
         </div>
-
-        {recentCreatedQr && (
-          <div className="bg-[#0F241B] border border-[#58B58C]/35 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-white/80">
-              QR box{' '}
-              <span className="font-mono font-semibold text-white">
-                {recentCreatedQr.publicCode}
-              </span>{' '}
-              is live and ready to print.
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/dashboard/qr-codes/${recentCreatedQr.id}#print-cards`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl whitespace-nowrap"
-              >
-                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Go to Print Cards</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setRecentCreatedQr(null)}
-                className="px-2.5 py-1.5 text-xs text-white/60 hover:text-white"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
 
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <QrStatusFilterBar
@@ -179,7 +126,7 @@ export function CustomerQrListPage() {
               <p className="text-xs text-white/55 mt-1">
                 {hasActiveFilters
                   ? 'No boxes match the selected status or search.'
-                  : 'Create a box to get its permanent link and print card.'}
+                  : 'Boxes appear here once FolioQR has set them up for your shop.'}
               </p>
               {hasActiveFilters && (
                 <button
@@ -236,7 +183,7 @@ export function CustomerQrListPage() {
                             href={`/dashboard/qr-codes/${qr.id}`}
                             className="text-xs font-medium text-[#68EF3F] hover:underline"
                           >
-                            Print
+                            Customise
                           </Link>
                           <a
                             href={`/q/${encodeURIComponent(qr.publicCode)}`}
@@ -258,15 +205,6 @@ export function CustomerQrListPage() {
         </div>
       </div>
 
-      <QrCreateModal
-        open={createOpen}
-        isAdmin={false}
-        onClose={() => setCreateOpen(false)}
-        onCreated={({ qrCode }) => {
-          setRecentCreatedQr({ id: qrCode.id, publicCode: qrCode.publicCode });
-          loadList();
-        }}
-      />
     </WorkspaceShell>
   );
 }

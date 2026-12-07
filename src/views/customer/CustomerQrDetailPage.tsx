@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { BoxLinksPanel } from '../../components/BoxLinksPanel.tsx';
 import { CollapsibleSection } from '../../components/CollapsibleSection.tsx';
-import { QrPrintStudio } from '../../components/QrPrintStudio.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
@@ -117,7 +116,7 @@ export function CustomerQrDetailPage() {
                 </div>
                 <div className="mt-1.5 flex items-center gap-1.5 text-xs text-white/55">
                   <Lock className="w-3.5 h-3.5 text-white/45 shrink-0" aria-hidden="true" />
-                  <span>Assigned by FolioQR. It never changes, so the printed box stays valid.</span>
+                  <span>Assigned and printed by FolioQR. It never changes, so your box stays valid.</span>
                 </div>
               </div>
 
@@ -158,12 +157,6 @@ export function CustomerQrDetailPage() {
             </CollapsibleSection>
           )}
 
-          <QrPrintStudio
-            qrCode={detail.qrCode}
-            onTemplateSaved={(updated) =>
-              setDetail((prev) => (prev ? { ...prev, qrCode: updated } : prev))
-            }
-          />
         </div>
       )}
     </WorkspaceShell>

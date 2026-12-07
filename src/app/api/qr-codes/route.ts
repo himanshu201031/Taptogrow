@@ -1,6 +1,6 @@
 import { createQrSchema, QR_STATUSES, type QrStatus } from '@/lib/validation/qr.ts';
 import { HttpError } from '@/server/errors.ts';
-import { authRoute, categoryParam, json, parseBody, parsePositiveInt } from '@/server/http.ts';
+import { adminRoute, authRoute, categoryParam, json, parseBody, parsePositiveInt } from '@/server/http.ts';
 import { qrCreationRateLimiter } from '@/server/security/rate-limit.ts';
 import { createSingleQrCode, listQrCodes } from '@/server/services/qr-codes.ts';
 
@@ -25,7 +25,8 @@ export const GET = authRoute(async ({ request, profile }) => {
   return json({ qrCodes: items });
 });
 
-export const POST = authRoute(async ({ request, profile }) => {
+// New boxes are created by the admin only; shop owners customise the boxes they are given.
+export const POST = adminRoute(async ({ request, profile }) => {
   const limit = qrCreationRateLimiter.consume(profile.uid);
   if (!limit.allowed) {
     throw new HttpError(`QR creation rate limit reached. Retry in ${limit.retryAfterSeconds}s.`, 429);

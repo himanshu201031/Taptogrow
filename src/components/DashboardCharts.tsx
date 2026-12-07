@@ -27,9 +27,9 @@ const CATEGORY_SHORT_LABELS: Record<QrCategory, string> = {
   custom_url: 'Custom URL',
 };
 
-const PRIMARY_TREND_COLOR = '#68EF3F';
-const GRID_STROKE = 'rgba(255,255,255,0.1)';
-const AXIS_TICK_COLOR = 'rgba(255,255,255,0.48)';
+const PRIMARY_TREND_COLOR = 'var(--chart-line)';
+const GRID_STROKE = 'var(--chart-grid)';
+const AXIS_TICK_COLOR = 'var(--chart-axis)';
 
 function formatShortDate(isoDate: string): string {
   const parts = isoDate.split('-');
@@ -180,7 +180,7 @@ export function DailyScanTrendChart({
                 tick={{ fill: AXIS_TICK_COLOR, fontSize: 11, fontFamily: 'var(--font-mono)' }}
               />
               <Tooltip
-                cursor={{ stroke: 'rgba(255,255,255,0.28)', strokeWidth: 1, strokeDasharray: '4 4' }}
+                cursor={{ stroke: 'var(--chart-cursor)', strokeWidth: 1, strokeDasharray: '4 4' }}
                 content={<TrendTooltip />}
               />
               <Line
@@ -190,14 +190,14 @@ export function DailyScanTrendChart({
                 strokeWidth={2.5}
                 dot={{
                   r: 3,
-                  fill: '#0B0B0C',
+                  fill: 'var(--chart-dot)',
                   stroke: PRIMARY_TREND_COLOR,
                   strokeWidth: 2,
                 }}
                 activeDot={{
                   r: 5.5,
                   fill: PRIMARY_TREND_COLOR,
-                  stroke: '#0B0B0C',
+                  stroke: 'var(--chart-dot)',
                   strokeWidth: 2,
                 }}
                 isAnimationActive={!reduceMotion}
@@ -354,7 +354,7 @@ export function CategoryDistributionChart({
                 tick={{ fill: AXIS_TICK_COLOR, fontSize: 11, fontFamily: 'var(--font-mono)' }}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.06)' }}
+                cursor={{ fill: 'var(--chart-cursor-fill)' }}
                 content={<CategoryTooltip />}
               />
               <Bar

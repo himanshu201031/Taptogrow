@@ -4,21 +4,17 @@ import {
   Activity,
   ArrowRight,
   BarChart3,
+  Building2,
   CheckCircle2,
   Clock,
-  Layers,
-  Plus,
-  Printer,
   QrCode,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   CategoryDistributionChart,
   DailyScanTrendChart,
 } from '../../components/DashboardCharts.tsx';
-import { QrCreateModal } from '../../components/QrCreateModal.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { useDashboardEntrance } from '../../lib/animations.ts';
 import { apiFetch } from '../../lib/api.ts';
@@ -33,17 +29,12 @@ interface CustomerOverviewResponse {
 }
 
 export function CustomerOverviewPage() {
-  const router = useRouter();
   const [data, setData] = useState<CustomerOverviewResponse | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsSummaryDto | null>(null);
   const [days, setDays] = useState<7 | 14 | 30>(14);
   const [loading, setLoading] = useState(true);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [recentCreatedQr, setRecentCreatedQr] = useState<{ id: number; publicCode: string } | null>(
-    null
-  );
   const dashboardRef = useRef<HTMLDivElement>(null);
 
   useDashboardEntrance(dashboardRef, [loading, Boolean(data)]);
@@ -86,46 +77,8 @@ export function CustomerOverviewPage() {
     <WorkspaceShell
       mode="customer"
       breadcrumb="Dashboard / Overview"
-      action={
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors whitespace-nowrap"
-        >
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>New QR Box</span>
-        </button>
-      }
     >
       <div ref={dashboardRef} className="space-y-6">
-        {recentCreatedQr && (
-          <div className="bg-[#0F241B] border border-[#58B58C]/35 rounded-3xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-white/80">
-              QR box{' '}
-              <span className="font-mono font-semibold text-[#68EF3F]">
-                {recentCreatedQr.publicCode}
-              </span>{' '}
-              is live and ready to print.
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/dashboard/qr-codes/${recentCreatedQr.id}#print-cards`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl whitespace-nowrap transition-colors"
-              >
-                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Go to Print Cards</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setRecentCreatedQr(null)}
-                className="px-2.5 py-1.5 text-xs text-white/60 hover:text-white transition-colors"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
-
         {error && (
           <div className="text-sm text-[#FF77B4] bg-[#230E18] border border-[#FF77B4]/35 rounded-2xl px-4 py-3">
             {error}
@@ -262,16 +215,16 @@ export function CustomerOverviewPage() {
 
           <div data-animate="panel" className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Link
-              href="/dashboard/generator"
+              href="/dashboard/business"
               className="group rounded-3xl bg-[#2E43FF] hover:bg-[#2538db] p-5 text-white transition-all hover:-translate-y-0.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <Layers className="size-5 text-[#A9B2FF]" aria-hidden="true" />
+                <Building2 className="size-5 text-[#A9B2FF]" aria-hidden="true" />
                 <ArrowRight className="size-4 opacity-80 group-hover:translate-x-0.5 transition-transform" />
               </div>
               <div className="mt-4">
-                <div className="text-sm font-semibold">Create Many Boxes</div>
-                <div className="text-[11px] text-white/75 mt-0.5">Several boxes &amp; A4 PDF</div>
+                <div className="text-sm font-semibold">Shop Page</div>
+                <div className="text-[11px] text-white/75 mt-0.5">Details, logo &amp; links</div>
               </div>
             </Link>
 
@@ -298,8 +251,8 @@ export function CustomerOverviewPage() {
                 <ArrowRight className="size-4 opacity-80 group-hover:translate-x-0.5 transition-transform" />
               </div>
               <div className="mt-4">
-                <div className="text-sm font-semibold">QR Inventory</div>
-                <div className="text-[11px] text-white/75 mt-0.5">Links &amp; print cards</div>
+                <div className="text-sm font-semibold">My QR Boxes</div>
+                <div className="text-[11px] text-white/75 mt-0.5">Design &amp; links per box</div>
               </div>
             </Link>
           </div>
@@ -343,16 +296,6 @@ export function CustomerOverviewPage() {
         </div>
       </div>
 
-      <QrCreateModal
-        open={createOpen}
-        isAdmin={false}
-        onClose={() => setCreateOpen(false)}
-        onCreated={({ qrCode }) => {
-          setRecentCreatedQr({ id: qrCode.id, publicCode: qrCode.publicCode });
-          loadOverview();
-          loadAnalytics();
-        }}
-      />
     </WorkspaceShell>
   );
 }

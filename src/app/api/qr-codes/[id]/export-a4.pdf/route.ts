@@ -1,10 +1,10 @@
 import { HttpError } from '@/server/errors.ts';
-import { authRoute, fileResponse, parsePositiveInt, requireId, resolvePublicOrigin } from '@/server/http.ts';
+import { adminRoute, fileResponse, parsePositiveInt, requireId, resolvePublicOrigin } from '@/server/http.ts';
 import { findQrTemplate, isExportableTemplate } from '@/server/print-templates.ts';
 import { generateA4SheetPdf } from '@/server/services/print-export.ts';
 import { getQrByIdForUser } from '@/server/services/qr-codes.ts';
 
-export const GET = authRoute<{ id: string }>(async ({ request, params, profile }) => {
+export const GET = adminRoute<{ id: string }>(async ({ request, params, profile }) => {
   const id = requireId(params.id, 'Invalid QR code ID.');
   const detail = await getQrByIdForUser(id, profile);
   const tpl = await findQrTemplate(request, detail);

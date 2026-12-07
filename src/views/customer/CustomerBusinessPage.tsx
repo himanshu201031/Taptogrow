@@ -483,7 +483,7 @@ export function CustomerBusinessPage() {
                 <h2 className="text-sm font-semibold text-white">Your QR Boxes</h2>
               </div>
               {!data?.qrCodes.length ? (
-                <div className="p-6 text-xs text-white/55">No QR boxes yet. Create one under My QR Codes.</div>
+                <div className="p-6 text-xs text-white/55">No QR boxes yet. FolioQR sets them up for your shop.</div>
               ) : (
                 <div className="divide-y divide-white/[0.08]">
                   {data.qrCodes.map((qr) => (

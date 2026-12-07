@@ -661,6 +661,7 @@ export function PrintCardTemplate({
           onDragLeave={() => setIsDragOverFile(false)}
           onDrop={handleDropFile}
           style={{ containerType: 'inline-size', backgroundColor: stageBg }}
+          data-keep-theme
           className="relative w-full aspect-square select-none"
         >
           <img

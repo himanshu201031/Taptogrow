@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { siteUrl } from '../lib/app-url.ts';
+import { APP_THEME_BOOT_SCRIPT } from '../lib/appThemeBoot.ts';
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, INDEX_ROBOTS, SITE_NAME } from '../lib/seo.ts';
 import './globals.css';
 import { Providers } from './providers.tsx';
@@ -23,8 +24,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: APP_THEME_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* Loaded by family name (not next/font) because the canvas renderers reference "Outfit" etc. literally. */}

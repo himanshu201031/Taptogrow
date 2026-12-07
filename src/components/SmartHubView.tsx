@@ -214,6 +214,7 @@ export function SmartHubView({
   if (!hub.found || (!hub.isPreview && hub.status !== 'active') || !hub.business) {
     return (
       <div
+        data-keep-theme
         className={`${embeddedPreview ? 'py-10 rounded-3xl' : 'min-h-screen'} bg-black text-white flex items-center justify-center p-4`}
       >
         <div className="w-full max-w-md bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-8 text-center">
@@ -348,6 +349,7 @@ export function SmartHubView({
 
   return (
     <div
+      data-keep-theme
       className={`${embeddedPreview ? 'rounded-3xl border border-white/[0.12] py-6 px-4' : 'min-h-screen px-4 py-10'} ${theme.pageBg} ${theme.pageText} flex flex-col items-center justify-center`}
       style={pageStyle}
       onClick={layerEditor ? () => layerEditor.onSelect(null) : undefined}

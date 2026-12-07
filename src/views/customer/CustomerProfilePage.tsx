@@ -51,7 +51,11 @@ function Card(props: { icon: ReactNode; title: string; description: string; chil
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
-export function CustomerProfilePage() {
+export function CustomerProfilePage({
+  mode = 'customer',
+}: {
+  mode?: 'customer' | 'admin';
+}) {
   const { profile, refreshProfile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const signsInWithPhone = profile?.loginKind === 'phone';
@@ -180,8 +184,8 @@ export function CustomerProfilePage() {
   const initial = (profile?.displayName || profile?.email || '?').trim().charAt(0).toUpperCase();
 
   return (
-    <WorkspaceShell mode="customer" breadcrumb="Dashboard / Profile">
-      <div className="max-w-2xl space-y-6">
+    <WorkspaceShell mode={mode} breadcrumb={`${mode === 'admin' ? 'Admin' : 'Dashboard'} / Profile`}>
+      <div className="max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <Card
           icon={<UserRound className="w-4 h-4" aria-hidden="true" />}
           title="Your Profile"

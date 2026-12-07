@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./light-theme.css";
 
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -299,6 +300,26 @@
 
 
 
+/* ---------- Chart colours (dark defaults; the light theme overrides them) ---------- */
+:root {
+  --chart-grid: rgba(255, 255, 255, 0.1);
+  --chart-axis: rgba(255, 255, 255, 0.48);
+  --chart-cursor: rgba(255, 255, 255, 0.28);
+  --chart-cursor-fill: rgba(255, 255, 255, 0.06);
+  --chart-dot: #0b0b0c;
+  --chart-line: #68ef3f;
+}
+
+html[data-app-theme='light'] {
+  color-scheme: light;
+  --chart-grid: rgb(17 24 20 / 0.1);
+  --chart-axis: rgb(17 24 20 / 0.6);
+  --chart-cursor: rgb(17 24 20 / 0.3);
+  --chart-cursor-fill: rgb(17 24 20 / 0.05);
+  --chart-dot: #ffffff;
+  --chart-line: #15800e;
+}
+
 /* ---------- Browser autofill ----------
    Chrome paints saved emails and passwords on a pale blue background. Keep the app's dark
    field instead (the inset shadow is the only way to cover the browser's own colour). */
@@ -317,6 +338,21 @@ input:-webkit-autofill:focus {
   box-shadow:
     0 0 0 1000px #141418 inset,
     0 0 0 2px #68ef3f;
+}
+
+html[data-app-theme='light'] input:-webkit-autofill,
+html[data-app-theme='light'] input:-webkit-autofill:hover,
+html[data-app-theme='light'] textarea:-webkit-autofill,
+html[data-app-theme='light'] select:-webkit-autofill {
+  -webkit-text-fill-color: #111814;
+  caret-color: #111814;
+  box-shadow: 0 0 0 1000px #f1f3ee inset;
+}
+
+html[data-app-theme='light'] input:-webkit-autofill:focus {
+  box-shadow:
+    0 0 0 1000px #f1f3ee inset,
+    0 0 0 2px #15800e;
 }
 
 /* ---------- Confirm dialog ---------- */

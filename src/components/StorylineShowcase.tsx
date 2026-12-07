@@ -100,8 +100,8 @@ const CHAPTERS: readonly StoryChapter[] = [
     iconBg: 'bg-[#B35D33] text-white',
     Icon: Layers,
     specs: ['Dynamic batch generator', 'Multi-up A4 imposition', 'CSV inventory manifest'],
-    ctaLabel: 'Launch batch generator',
-    ctaTo: '/dashboard/generator',
+    ctaLabel: 'Open your dashboard',
+    ctaTo: '/dashboard',
     visualType: 'batch',
   },
   {

@@ -50,28 +50,18 @@ const BOX_CATEGORY: QrCategory = 'custom_url';
 
 type BusinessRow = typeof businesses.$inferSelect;
 
-// Shop owners create boxes for their own shop. Admins may also create unassigned stock boxes.
+// Boxes are created by admins: for a shop, or as unassigned stock to link to a shop later.
 async function resolveBoxBusiness(
   actor: UserProfile,
   businessId?: number | null
 ): Promise<BusinessRow | null> {
-  const isAdmin = actor.role === 'admin';
-  if (businessId != null) {
-    const [biz] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
-    if (!biz || (!isAdmin && biz.ownerUid !== actor.uid)) {
-      throw new DomainError('Selected shop is unavailable.', 403);
-    }
-    return biz;
+  if (actor.role !== 'admin') {
+    throw new DomainError('QR boxes are created by the FolioQR admin.', 403);
   }
-  if (isAdmin) return null;
-  const [biz] = await db
-    .select()
-    .from(businesses)
-    .where(eq(businesses.ownerUid, actor.uid))
-    .orderBy(asc(businesses.id))
-    .limit(1);
+  if (businessId == null) return null;
+  const [biz] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
   if (!biz) {
-    throw new DomainError('Set up your shop profile before creating QR boxes.', 400);
+    throw new DomainError('Selected shop is unavailable.', 404);
   }
   return biz;
 }
@@ -141,8 +131,7 @@ export async function createSingleQrCode(params: {
   }
 }
 
-// A batch is a set of boxes printed together. Customers always get boxes for their own shop;
-// admins can leave businessId empty to print unassigned stock and link it to a shop later.
+// A batch is a set of boxes printed together, for one shop or as unassigned stock.
 export async function createQrBatch(params: {
   actor: UserProfile;
   name: string;
@@ -482,109 +471,6 @@ export async function listBatchesForAdmin() {
   } catch (error) {
     console.error('Database query failed in listBatchesForAdmin:', error);
     throw new DomainError('Failed to load batches.', 500);
-  }
-}
-
-export async function listBatchesForUser(requester: UserProfile) {
-  try {
-    if (requester.role === 'admin') {
-      return await listBatchesForAdmin();
-    }
-    return await db
-      .select()
-      .from(qrBatches)
-      .where(eq(qrBatches.createdByUid, requester.uid))
-      .orderBy(desc(qrBatches.createdAt))
-      .limit(100);
-  } catch (error) {
-    console.error('Database query failed in listBatchesForUser:', error);
-    throw new DomainError('Failed to load generated batches.', 500);
-  }
-}
-
-export async function getBatchDetailForUser(batchId: number, requester: UserProfile) {
-  try {
-    const batchRows = await db
-      .select()
-      .from(qrBatches)
-      .where(eq(qrBatches.id, batchId))
-      .limit(1);
-    const batch = batchRows[0];
-    if (!batch) {
-      throw new DomainError('Batch not found.', 404);
-    }
-
-    const items = await db
-      .select()
-      .from(qrCodes)
-      .where(eq(qrCodes.batchId, batch.id))
-      .orderBy(qrCodes.id);
-
-    if (requester.role !== 'admin') {
-      const ownsBatch =
-        batch.createdByUid === requester.uid ||
-        (items.length > 0 && items.every((item) => item.ownerUid === requester.uid));
-      if (!ownsBatch) {
-        throw new DomainError('You do not have permission to access this batch.', 403);
-      }
-    }
-
-    return { batch, items };
-  } catch (error) {
-    if (error instanceof DomainError) throw error;
-    console.error('Database query failed in getBatchDetailForUser:', error);
-    throw new DomainError('Failed to load batch details.', 500);
-  }
-}
-
-export async function updateBatchTemplateForUser(params: {
-  batchId: number;
-  requester: UserProfile;
-  templateId: number;
-}) {
-  const { batch, items } = await getBatchDetailForUser(params.batchId, params.requester);
-  const tpl = await getTemplateById(params.templateId);
-  if (
-    !tpl ||
-    (params.requester.role !== 'admin' && !tpl.isPublished) ||
-    !tpl.compatibleCategories.includes(batch.category)
-  ) {
-    throw new DomainError('Incompatible or unpublished print template.', 400);
-  }
-
-  if (items.length > 0) {
-    await db
-      .update(qrCodes)
-      .set({ templateId: tpl.id, updatedAt: new Date() })
-      .where(eq(qrCodes.batchId, batch.id));
-  }
-
-  await recordAuditLog({
-    actorUid: params.requester.uid,
-    actorEmail: params.requester.email,
-    action: 'qr_batch.template_update',
-    targetType: 'qr_batch',
-    targetId: batch.batchCode,
-    metadata: { templateId: tpl.id, templateName: tpl.name },
-  });
-
-  return { batch, template: tpl, updatedCount: items.length };
-}
-
-export async function verifyQrCodesOwnership(publicCodes: string[], requester: UserProfile) {
-  if (requester.role === 'admin') return;
-  const normalized = Array.from(new Set(publicCodes.map((c) => c.trim().toUpperCase())));
-  const rows = await db
-    .select({ publicCode: qrCodes.publicCode, ownerUid: qrCodes.ownerUid })
-    .from(qrCodes)
-    .where(inArray(qrCodes.publicCode, normalized));
-
-  const byCode = new Map(rows.map((r) => [r.publicCode, r.ownerUid]));
-  for (const code of normalized) {
-    const owner = byCode.get(code);
-    if (!owner || owner !== requester.uid) {
-      throw new DomainError('You can only export insert sheets for QR codes you own.', 403);
-    }
   }
 }
 

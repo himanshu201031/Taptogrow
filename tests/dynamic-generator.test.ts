@@ -1,79 +1,37 @@
 import http from 'node:http';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  createBatchSchema,
-  updateBatchTemplateSchema,
-} from '../src/lib/validation/qr.ts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createBatchSchema, createQrSchema } from '../src/lib/validation/qr.ts';
 
-const generatorState = {
-  batches: new Map<
-    number,
-    {
-      id: number;
-      batchCode: string;
-      name: string;
-      category: string;
-      orderReference: string | null;
-      quantityRequested: number;
-      quantityCreated: number;
-      createdByUid: string;
-      createdAt: Date;
-    }
-  >(),
-  itemsByBatch: new Map<number, any[]>(),
-  nextBatchId: 1,
-  nextQrId: 1,
-};
+const created = { batches: 0, boxes: 0 };
 
 vi.mock('../src/server/auth.ts', async () => {
   const { createTokenAuthMock } = await import('./helpers/auth-mock.ts');
-  return createTokenAuthMock(
-    {
-      'customer-1-token': { id: 2, uid: 'customer-1', email: 'customer1@example.com', displayName: 'Customer One', role: 'customer' },
-      'customer-2-token': { id: 3, uid: 'customer-2', email: 'customer2@example.com', displayName: 'Customer Two', role: 'customer' },
-    }
-  );
+  return createTokenAuthMock({
+    'customer-token': { id: 2, uid: 'customer-1', email: 'owner@example.com', displayName: 'Shop Owner', role: 'customer' },
+    'admin-token': { id: 1, uid: 'admin-1', email: 'admin@example.com', displayName: 'Admin', role: 'admin' },
+  });
 });
 
-vi.mock('../src/server/services/templates.ts', async () => {
-  const actual = await vi.importActual<typeof import('../src/server/services/templates.ts')>(
-    '../src/server/services/templates.ts'
-  );
-  const sampleTemplate = {
-    id: 1,
-    slug: 'google-review-table-tent',
-    name: 'Google Review Table Tent',
-    description: 'Counter tent card',
-    compatibleCategories: ['google_review', 'custom_url'],
-    widthMm: 90,
-    heightMm: 120,
-    qrXMm: 20,
-    qrYMm: 34,
-    qrSizeMm: 50,
-    titleText: 'Review Us on Google',
-    subtitleText: 'Scan to share feedback',
-    ctaText: 'Scan with camera',
-    themeConfig: {
-      backgroundHex: '#FFFFFF',
-      accentHex: '#1D4ED8',
-      textHex: '#0F172A',
-      mutedTextHex: '#475569',
-      borderHex: '#CBD5E1',
-      layoutVariant: 'tent' as const,
-    },
-    version: 1,
-    isPublished: true,
-    hasBleedMarks: true,
-    createdByUid: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-  return {
-    ...actual,
-    getTemplateById: async (id: number) => (id === 1 ? sampleTemplate : null),
-    getDefaultTemplateForCategory: async () => sampleTemplate,
-    listTemplates: async () => [sampleTemplate],
-  };
+const box = (id: number, ownerUid: string | null) => ({
+  id,
+  publicCode: `BOX${String(id).padStart(5, '0')}`,
+  category: 'custom_url',
+  platform: null,
+  ownerUid,
+  businessId: ownerUid ? 10 : null,
+  hubMode: true,
+  createdByUid: 'admin-1',
+  batchId: null,
+  templateId: null,
+  status: ownerUid ? 'active' : 'unconfigured',
+  destinationUrl: null,
+  destinationLabel: null,
+  businessName: ownerUid ? 'Harbor Bistro' : null,
+  configuredByUid: null,
+  configuredAt: null,
+  scanCount: 0,
+  createdAt: new Date(),
+  updatedAt: new Date(),
 });
 
 vi.mock('../src/server/services/qr-codes.ts', async () => {
@@ -82,87 +40,39 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
   );
   return {
     ...actual,
-    listBatchesForUser: async (requester: any) => {
-      return Array.from(generatorState.batches.values()).filter(
-        (b) => requester.role === 'admin' || b.createdByUid === requester.uid
-      );
+    createSingleQrCode: async (params: any) => {
+      if (params.actor.role !== 'admin') throw new actual.DomainError('QR boxes are created by the FolioQR admin.', 403);
+      created.boxes += 1;
+      return { qrCode: box(100 + created.boxes, 'customer-1') };
     },
     createQrBatch: async (params: any) => {
-      const batchId = generatorState.nextBatchId++;
-      const batch = {
-        id: batchId,
-        batchCode: `BAT-TEST-${batchId}`,
-        name: params.name,
-        category: 'custom_url',
-        orderReference: null,
-        quantityRequested: params.quantity,
-        quantityCreated: params.quantity,
-        createdByUid: params.actor.uid,
-        createdAt: new Date(),
-      };
-      generatorState.batches.set(batchId, batch);
-
-      // Boxes always belong to the caller's own shop and are live straight away
-      const rows = [];
-      for (let i = 0; i < params.quantity; i++) {
-        const qrId = generatorState.nextQrId++;
-        rows.push({
-          id: qrId,
-          publicCode: `GEN${String(qrId).padStart(5, '0')}`,
-          category: 'custom_url',
-          platform: null,
-          ownerUid: params.actor.uid,
-          businessId: 10,
-          createdByUid: params.actor.uid,
-          batchId,
-          templateId: params.templateId ?? 1,
-          status: 'active',
-          destinationUrl: null,
-          destinationLabel: null,
-          businessName: 'Harbor Bistro',
-          configuredByUid: params.actor.uid,
-          configuredAt: new Date(),
-          scanCount: 0,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-      }
-      generatorState.itemsByBatch.set(batchId, rows);
-      return { batch, items: rows.map((qrCode) => ({ qrCode })) };
-    },
-    getBatchDetailForUser: async (batchId: number, requester: any) => {
-      const batch = generatorState.batches.get(batchId);
-      if (!batch) throw new actual.DomainError('Batch not found.', 404);
-      if (requester.role !== 'admin' && batch.createdByUid !== requester.uid) {
-        throw new actual.DomainError('You do not have permission to access this batch.', 403);
-      }
+      if (params.actor.role !== 'admin') throw new actual.DomainError('QR boxes are created by the FolioQR admin.', 403);
+      created.batches += 1;
       return {
-        batch,
-        items: generatorState.itemsByBatch.get(batchId) ?? [],
+        batch: { id: created.batches, batchCode: 'B-TEST01', name: params.name, quantityCreated: params.quantity },
+        items: Array.from({ length: params.quantity }, (_, i) => ({ qrCode: box(200 + i, 'customer-1') })),
       };
     },
-    updateBatchTemplateForUser: async (params: any) => {
-      const batch = generatorState.batches.get(params.batchId);
-      if (!batch) throw new actual.DomainError('Batch not found.', 404);
-      if (params.requester.role !== 'admin' && batch.createdByUid !== params.requester.uid) {
-        throw new actual.DomainError('You do not have permission to access this batch.', 403);
+    // Box 1 belongs to the shop owner
+    getQrByIdForUser: async (idOrCode: string | number, requester: any) => {
+      if (Number(idOrCode) !== 1) throw new actual.DomainError('QR code not found.', 404);
+      if (requester.role !== 'admin' && requester.uid !== 'customer-1') {
+        throw new actual.DomainError('You do not have permission to view this QR code.', 403);
       }
-      const items = generatorState.itemsByBatch.get(params.batchId) ?? [];
-      for (const item of items) {
-        item.templateId = params.templateId;
-      }
-      return {
-        batch,
-        template: { id: params.templateId, name: 'Google Review Table Tent' },
-        updatedCount: items.length,
-      };
+      return { qrCode: box(1, 'customer-1') as any, template: null };
     },
   };
 });
 
 import { startAppServer } from './helpers/app-server.ts';
 
-describe('Dynamic QR Code Generator batch workflow & combined print exports', () => {
+const json = (token: string | null, body?: unknown, method = 'POST'): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+describe('Creating and printing QR boxes is for the admin only', () => {
   let server: http.Server;
   let baseUrl: string;
 
@@ -175,111 +85,73 @@ describe('Dynamic QR Code Generator batch workflow & combined print exports', ()
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  beforeEach(() => {
-    generatorState.batches.clear();
-    generatorState.itemsByBatch.clear();
-    generatorState.nextBatchId = 1;
-    generatorState.nextQrId = 1;
-  });
-
-  it('validates quantity bounds (1-100) and template placement schemas', () => {
-    expect(
-      createBatchSchema.safeParse({ name: 'Patio Tables', quantity: 12, templateId: 1 }).success
-    ).toBe(true);
+  it('validates box and batch input: quantity 1-100, and no destination URL', () => {
+    expect(createBatchSchema.safeParse({ name: 'Patio Tables', quantity: 12, templateId: 1 }).success).toBe(true);
     expect(createBatchSchema.safeParse({ name: 'Zero Batch', quantity: 0 }).success).toBe(false);
     expect(createBatchSchema.safeParse({ name: 'Oversized Batch', quantity: 101 }).success).toBe(false);
 
     // A destination URL is not part of a box: unknown keys are dropped, not stored
-    const parsed = createBatchSchema.parse({
-      name: 'Patio Tables',
-      quantity: 2,
-      destinationUrl: 'https://elsewhere.example',
-    });
-    expect(parsed).not.toHaveProperty('destinationUrl');
-
-    expect(updateBatchTemplateSchema.safeParse({ templateId: 1 }).success).toBe(true);
+    expect(createBatchSchema.parse({ name: 'Patio', quantity: 2, destinationUrl: 'https://x.example' })).not.toHaveProperty(
+      'destinationUrl'
+    );
+    expect(createQrSchema.parse({ label: 'Table 4', destinationUrl: 'https://x.example' })).not.toHaveProperty(
+      'destinationUrl'
+    );
   });
 
-  it('generates N unique QR codes, enforces batch ownership, places into print template, and exports combined A4 PDF + ZIP + CSV', async () => {
-    const unauth = await fetch(`${baseUrl}/api/batches/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Test', quantity: 4 }),
-    });
-    expect(unauth.status).toBe(401);
+  it('refuses a shop owner who tries to create boxes', async () => {
+    const single = await fetch(`${baseUrl}/api/qr-codes`, json('customer-token', { label: 'Table 9' }));
+    expect(single.status).toBe(403);
 
-    // Customer 1 generates 4 unique dynamic QR codes
-    const genRes = await fetch(`${baseUrl}/api/batches/generate`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer customer-1-token',
-      },
-      body: JSON.stringify({
-        name: 'Main Dining Tents',
-        quantity: 4,
-        templateId: 1,
-      }),
-    });
-    expect(genRes.status).toBe(201);
-    const genData = await genRes.json();
-    expect(genData.batch.quantityCreated).toBe(4);
-    expect(genData.items).toHaveLength(4);
-    const uniqueCodes = new Set(genData.items.map((i: any) => i.qrCode.publicCode));
-    expect(uniqueCodes.size).toBe(4);
-    expect(genData.items.every((i: any) => i.qrCode.status === 'active' && i.qrCode.businessId === 10)).toBe(true);
-    expect(genData.items[0]).not.toHaveProperty('oneTimeActivationSecret');
+    const batch = await fetch(`${baseUrl}/api/admin/batches`, json('customer-token', { name: 'My boxes', quantity: 5 }));
+    expect(batch.status).toBe(403);
 
-    const batchId = genData.batch.id;
+    const signedOut = await fetch(`${baseUrl}/api/qr-codes`, json(null, { label: 'Table 9' }));
+    expect(signedOut.status).toBe(401);
 
-    // Customer 2 cannot inspect, update template, or export Customer 1's batch
-    const crossDetail = await fetch(`${baseUrl}/api/batches/${batchId}`, {
-      headers: { Authorization: 'Bearer customer-2-token' },
-    });
-    expect(crossDetail.status).toBe(403);
+    // The old self-service generator is gone
+    for (const path of ['/api/batches/generate', '/api/batches']) {
+      const res = await fetch(`${baseUrl}${path}`, json('customer-token', { name: 'x', quantity: 2 }));
+      expect(res.status, path).toBe(404);
+    }
+    expect(created).toEqual({ batches: 0, boxes: 0 });
+  });
 
-    const crossExport = await fetch(`${baseUrl}/api/batches/${batchId}/export-a4.pdf`, {
-      headers: { Authorization: 'Bearer customer-2-token' },
-    });
-    expect(crossExport.status).toBe(403);
+  it('refuses a shop owner every print and export file, even for their own box', async () => {
+    const files = ['export.pdf', 'export-a4.pdf', 'preview.svg', 'qr.png', 'qr.svg'];
+    for (const file of files) {
+      const res = await fetch(`${baseUrl}/api/qr-codes/1/${file}`, {
+        headers: { Authorization: 'Bearer customer-token' },
+      });
+      expect(res.status, file).toBe(403);
+    }
+    const template = await fetch(`${baseUrl}/api/qr-codes/1/template`, json('customer-token', { templateId: 1 }, 'PATCH'));
+    expect(template.status).toBe(403);
 
-    // Customer 1 updates template placement for all generated codes
-    const tplUpdate = await fetch(`${baseUrl}/api/batches/${batchId}/template`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer customer-1-token',
-      },
-      body: JSON.stringify({ templateId: 1 }),
-    });
-    expect(tplUpdate.status).toBe(200);
-    const tplBody = await tplUpdate.json();
-    expect(tplBody.updatedCount).toBe(4);
+    // The owner can still open their own box to customise it
+    const detail = await fetch(`${baseUrl}/api/qr-codes/1`, { headers: { Authorization: 'Bearer customer-token' } });
+    expect(detail.status).toBe(200);
+  });
 
-    // Export combined A4 PDF
-    const a4Res = await fetch(`${baseUrl}/api/batches/${batchId}/export-a4.pdf?templateId=1`, {
-      headers: { Authorization: 'Bearer customer-1-token' },
-    });
-    expect(a4Res.status).toBe(200);
-    expect(a4Res.headers.get('content-type')).toContain('application/pdf');
-    const a4Bytes = new Uint8Array(await a4Res.arrayBuffer());
-    expect(Buffer.from(a4Bytes.slice(0, 5)).toString('ascii')).toBe('%PDF-');
+  it('lets the admin create boxes and download the QR artwork', async () => {
+    const single = await fetch(`${baseUrl}/api/qr-codes`, json('admin-token', { businessId: 10, label: 'Table 9' }));
+    expect(single.status).toBe(201);
+    expect((await single.json()).qrCode.businessId).toBe(10);
 
-    // Export combined print package ZIP
-    const zipRes = await fetch(`${baseUrl}/api/batches/${batchId}/export.zip?templateId=1`, {
-      headers: { Authorization: 'Bearer customer-1-token' },
-    });
-    expect(zipRes.status).toBe(200);
-    expect(zipRes.headers.get('content-type')).toContain('application/zip');
-    const zipBytes = new Uint8Array(await zipRes.arrayBuffer());
-    expect(Buffer.from(zipBytes.slice(0, 2)).toString('ascii')).toBe('PK');
+    const batch = await fetch(`${baseUrl}/api/admin/batches`, json('admin-token', { name: 'Main Dining', quantity: 4, businessId: 10 }));
+    expect(batch.status).toBe(201);
+    const batchBody = await batch.json();
+    expect(batchBody.items).toHaveLength(4);
+    expect(new Set(batchBody.items.map((i: any) => i.qrCode.publicCode)).size).toBe(4);
 
-    // Export inventory CSV
-    const csvRes = await fetch(`${baseUrl}/api/batches/${batchId}/inventory.csv`, {
-      headers: { Authorization: 'Bearer customer-1-token' },
-    });
-    expect(csvRes.status).toBe(200);
-    const csvText = await csvRes.text();
-    expect(csvText).toContain('GEN00001');
+    const png = await fetch(`${baseUrl}/api/qr-codes/1/qr.png`, { headers: { Authorization: 'Bearer admin-token' } });
+    expect(png.status).toBe(200);
+    expect(png.headers.get('content-type')).toContain('image/png');
+    const bytes = new Uint8Array(await png.arrayBuffer());
+    expect(Array.from(bytes.slice(1, 4))).toEqual([0x50, 0x4e, 0x47]);
+
+    const svg = await fetch(`${baseUrl}/api/qr-codes/1/qr.svg`, { headers: { Authorization: 'Bearer admin-token' } });
+    expect(svg.status).toBe(200);
+    expect(await svg.text()).toContain('<svg');
   }, 20000);
 });

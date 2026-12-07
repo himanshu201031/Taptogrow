@@ -47,8 +47,8 @@ export function CollapsibleSection(props: {
   };
 
   return (
-    <div className="space-y-4">
-      <h2 className="m-0">
+    <div>
+      <h2>
         <button
           type="button"
           onClick={toggle}
@@ -78,7 +78,7 @@ export function CollapsibleSection(props: {
           />
         </button>
       </h2>
-      <div id={contentId} hidden={!open}>
+      <div id={contentId} hidden={!open} className="mt-4">
         {children}
       </div>
     </div>

@@ -9,21 +9,24 @@ import {
   Layers,
   LogOut,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
   ShieldCheck,
   Sparkles,
+  Sun,
   Tag,
   User,
   Users,
   X,
 } from 'lucide-react';
-import { LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
+import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../context/AuthContext.tsx';
+import { setAppTheme, useAppTheme } from '../lib/appTheme.ts';
 
 interface NavItem {
   label: string;
@@ -51,6 +54,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: 'Users', to: '/admin/users', icon: Users, iconColor: 'text-white/75' },
   { label: 'Print Templates', to: '/admin/templates', icon: FolderKanban, iconColor: 'text-[#FFB37A]' },
   { label: 'Audit Logs', to: '/admin/audit-logs', icon: FileText, iconColor: 'text-white/60' },
+  { label: 'Profile', to: '/admin/profile', icon: User, iconColor: 'text-white/70' },
 ];
 
 const SIDEBAR_STORAGE_KEY = 'folioqr:sidebar-collapsed';
@@ -68,6 +72,7 @@ export function WorkspaceShell(props: {
   const reduceMotion = useReducedMotion() ?? false;
 
   const navItems = mode === 'admin' ? ADMIN_NAV : CUSTOMER_NAV;
+  const theme = useAppTheme();
 
   // Desktop sidebar can shrink to an icon rail; the choice is remembered.
   const [collapsed, setCollapsed] = useState(false);
@@ -179,17 +184,18 @@ export function WorkspaceShell(props: {
           <div className="flex-1 overflow-y-auto overflow-x-hidden">{renderNavLinks('desktop', collapsed)}</div>
 
           <div className={`border-t border-white/[0.12] space-y-2 bg-[#0B0B0E] ${collapsed ? 'p-2.5' : 'p-4'}`}>
-            {profile?.role === 'admin' && (
+            {/* Admins reach the console again from the customer dashboard, not the other way */}
+            {mode === 'customer' && profile?.role === 'admin' && (
               <Link
-                href={mode === 'admin' ? '/dashboard' : '/admin'}
-                title={collapsed ? (mode === 'admin' ? 'Customer View' : 'Admin Console') : undefined}
-                aria-label={collapsed ? (mode === 'admin' ? 'Customer View' : 'Admin Console') : undefined}
+                href="/admin"
+                title={collapsed ? 'Admin Console' : undefined}
+                aria-label={collapsed ? 'Admin Console' : undefined}
                 className={`flex items-center gap-2 py-2 text-xs font-medium text-[#68EF3F] bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] rounded-xl transition-colors whitespace-nowrap ${
                   collapsed ? 'justify-center px-0' : 'px-3'
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {!collapsed && <span>{mode === 'admin' ? 'Customer View' : 'Admin Console'}</span>}
+                {!collapsed && <span>Admin Console</span>}
               </Link>
             )}
             <div
@@ -220,13 +226,26 @@ export function WorkspaceShell(props: {
         </aside>
 
         {/* Mobile Drawer */}
+        <AnimatePresence>
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
-            <div
+          <div key="mobile-drawer" className="fixed inset-0 z-50 lg:hidden flex">
+            <m.div
+              key="drawer-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2 }}
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <aside className="relative w-64 max-w-full bg-[#070709] h-full flex flex-col border-r border-white/[0.12] z-10">
+            <m.aside
+              key="drawer-panel"
+              initial={{ x: reduceMotion ? 0 : '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: reduceMotion ? 0 : '-100%' }}
+              transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-64 max-w-full bg-[#070709] h-full flex flex-col border-r border-white/[0.12] z-10"
+            >
               <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.12]">
                 <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-white">
                   <span className="grid size-7 place-items-center rounded-lg bg-[#68EF3F] text-[#0B0B0C]">
@@ -254,9 +273,10 @@ export function WorkspaceShell(props: {
                   <span>Sign Out</span>
                 </button>
               </div>
-            </aside>
+            </m.aside>
           </div>
         )}
+        </AnimatePresence>
 
         {/* Main Content */}
         <div
@@ -291,7 +311,22 @@ export function WorkspaceShell(props: {
               <div className="text-sm font-medium text-white/75 truncate">{breadcrumb}</div>
             </div>
 
-            {action && <div className="shrink-0">{action}</div>}
+            <div className="flex items-center gap-2 shrink-0">
+              {action}
+              <button
+                type="button"
+                onClick={() => setAppTheme(theme === 'light' ? 'dark' : 'light')}
+                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+                className="inline-flex p-2 text-white/70 hover:text-white rounded-lg hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68EF3F]"
+              >
+                {theme === 'light' ? (
+                  <Moon className="w-[18px] h-[18px]" aria-hidden="true" />
+                ) : (
+                  <Sun className="w-[18px] h-[18px]" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </header>
 
           <main className="flex-1 p-4 sm:p-8 w-full">{children}</main>
