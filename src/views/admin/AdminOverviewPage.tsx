@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   FolderKanban,
-  Inbox,
   Layers,
   QrCode,
   ShieldAlert,
@@ -22,7 +21,7 @@ import {
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { useDashboardEntrance } from '../../lib/animations.ts';
 import { apiFetch } from '../../lib/api.ts';
-import type { AnalyticsSummaryDto, DestinationChangeLogDto } from '../../types/domain.ts';
+import type { AnalyticsSummaryDto } from '../../types/domain.ts';
 
 interface AdminOverviewResponse {
   totalCodes: number;
@@ -31,7 +30,6 @@ interface AdminOverviewResponse {
   disabledCount: number;
   totalScans: number;
   totalUsers: number;
-  recentChanges: DestinationChangeLogDto[];
 }
 
 export function AdminOverviewPage() {
@@ -83,7 +81,7 @@ export function AdminOverviewPage() {
       Icon: CheckCircle2,
     },
     {
-      label: 'Unconfigured',
+      label: 'Unassigned stock',
       value: data?.unconfiguredCount ?? 0,
       accent: 'border border-white/[0.12] bg-white/[0.06]',
       textColor: 'text-[#FFB37A]',
@@ -158,14 +156,14 @@ export function AdminOverviewPage() {
         {/* Solid Admin Console Quick Shortcuts */}
         <div data-animate="panel" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Link
-            href="/admin/change-requests"
+            href="/admin/qr-codes"
             className="group rounded-3xl bg-[#C81E68] hover:bg-[#b0185a] p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
           >
             <div>
-              <div className="text-sm font-semibold">Change Requests</div>
-              <div className="text-[11px] text-white/75 mt-0.5">Review destination updates</div>
+              <div className="text-sm font-semibold">QR Boxes</div>
+              <div className="text-[11px] text-white/75 mt-0.5">All boxes across shops</div>
             </div>
-            <Inbox className="size-5 text-[#FF77B4] group-hover:scale-110 transition-transform" />
+            <QrCode className="size-5 text-[#FF77B4] group-hover:scale-110 transition-transform" />
           </Link>
 
           <Link
@@ -229,64 +227,14 @@ export function AdminOverviewPage() {
               data={analytics?.byCategory ?? []}
               loading={loadingAnalytics}
               headerAction={
-                <div className="hidden sm:flex items-center gap-2.5 text-xs font-medium">
-                  <Link href="/admin/google-reviews" className="text-[#FFB37A] hover:underline whitespace-nowrap">
-                    Reviews
-                  </Link>
-                  <Link href="/admin/social-media" className="text-[#A9B2FF] hover:underline whitespace-nowrap">
-                    Social
-                  </Link>
-                  <Link href="/admin/custom-urls" className="text-[#68EF3F] hover:underline whitespace-nowrap">
-                    URLs
-                  </Link>
-                </div>
+                <Link href="/admin/qr-codes" className="text-xs font-medium text-[#68EF3F] hover:underline whitespace-nowrap">
+                  All QR boxes
+                </Link>
               }
             />
           </div>
         </div>
 
-        {/* Recent Destination Changes */}
-        <div data-animate="panel" className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/[0.12] flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Recent Destination Overrides</h2>
-            <Link
-              href="/admin/audit-logs"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#68EF3F] hover:underline"
-            >
-              <span>Audit Logs</span>
-              <ArrowRight className="size-3" />
-            </Link>
-          </div>
-          {loading ? (
-            <div className="p-8 text-center text-sm text-white/50">Loading…</div>
-          ) : !data || data.recentChanges.length === 0 ? (
-            <div className="p-8 text-center text-xs text-white/50">
-              No destination overrides recorded yet.
-            </div>
-          ) : (
-            <div className="divide-y divide-white/[0.08]">
-              {data.recentChanges.map((change) => (
-                <div key={change.id} className="p-4 space-y-1 hover:bg-white/[0.04] transition-colors">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <Link
-                      href={`/admin/qr-codes/${change.qrCodeId}`}
-                      className="font-semibold text-[#68EF3F] hover:underline"
-                    >
-                      QR #{change.qrCodeId}
-                    </Link>
-                    <span className="font-mono text-white/45 tabular-nums">
-                      {new Date(change.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="text-xs text-white/75">{change.reason}</div>
-                  <div className="text-[11px] font-mono text-[#58B58C] truncate">
-                    → {change.newDestinationUrl}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </WorkspaceShell>
   );

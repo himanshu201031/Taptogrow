@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { privatePageMetadata } from '@/lib/seo.ts';
-import { PublicResolverPage } from '@/views/PublicResolverPage.tsx';
+import { SmartHubPage } from '@/views/SmartHubPage.tsx';
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -12,5 +12,5 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 }
 
 export default function Page() {
-  return <PublicResolverPage />;
+  return <SmartHubPage />;
 }

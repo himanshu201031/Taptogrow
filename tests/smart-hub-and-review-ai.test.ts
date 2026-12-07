@@ -56,13 +56,9 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
       return {
         found: true,
         publicCode: qr.publicCode,
-        category: qr.category as any,
-        platform: qr.platform as any,
         status: qr.status as any,
-        destinationUrl: qr.status === 'active' ? qr.destinationUrl : null,
         businessName: qr.businessName,
-        destinationLabel: qr.destinationLabel,
-        hubMode: qr.hubMode,
+        businessId: qr.businessId,
       };
     },
     listQrCodes: async () => [],
@@ -177,10 +173,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
     reorderBusinessLinksAdmin: async (admin: any) => {
       if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
       return [];
-    },
-    generateQrForBusinessAdmin: async (admin: any, businessId: number) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      return { id: 77, publicCode: 'GENHUB01', businessId, hubMode: true, status: 'active' };
     },
     recordPublicHubLinkClick: async () => ({ recorded: true }),
     upsertCategoryAdmin: async (admin: any, input: any) => {
@@ -546,14 +538,14 @@ describe('Smart Hub, Category Tags, and Star-Rating AI Review Assistant', () => 
     expect(cd2.retryAfterSeconds).toBeGreaterThan(0);
   });
 
-  it('serves Smart Hub 200 on /q/:code when hubMode=true, 307 redirect when false, and 410 for revoked/expired QRs', async () => {
+  it('serves the shop page with 200 on /q/:code for every live box, never a redirect, and 410 for revoked/expired boxes', async () => {
     const hubRes = await fetch(`${baseUrl}/q/HUB00001`, { redirect: 'manual' });
     expect(hubRes.status).toBe(200);
     expect(hubRes.headers.get('location')).toBeNull();
 
     const dirRes = await fetch(`${baseUrl}/q/DIR00001`, { redirect: 'manual' });
-    expect(dirRes.status).toBe(307);
-    expect(dirRes.headers.get('location')).toBe('https://roastco.example/menu');
+    expect(dirRes.status).toBe(200);
+    expect(dirRes.headers.get('location')).toBeNull();
 
     const revokedRes = await fetch(`${baseUrl}/q/REVOKED1`, { redirect: 'manual' });
     expect(revokedRes.status).toBe(410);

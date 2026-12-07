@@ -1,33 +1,28 @@
 'use client';
 
-import { Download, FileSpreadsheet, FileText, Grid2x2, KeyRound, Loader2, PackagePlus } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, Grid2x2, Loader2, PackagePlus } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
-import { apiFetch, downloadAuthorizedFile, postAuthorizedDownload } from '../../lib/api.ts';
-import {
-  CATEGORY_LABELS,
-  PLATFORM_LABELS,
-} from '../../lib/validation/qr.ts';
-import type { QrBatchDto, QrCodeDto, QrTemplateDto, UserProfileDto } from '../../types/domain.ts';
+import { apiFetch, downloadAuthorizedFile } from '../../lib/api.ts';
+import type { QrBatchDto, QrCodeDto, QrTemplateDto } from '../../types/domain.ts';
 import { Select } from '../../components/Select.tsx';
 
 interface BatchCreateResponse {
   batch: QrBatchDto;
-  items: Array<{ qrCode: QrCodeDto; oneTimeActivationSecret: string }>;
+  items: Array<{ qrCode: QrCodeDto }>;
 }
 
 export function AdminBatchesPage() {
   const [batches, setBatches] = useState<QrBatchDto[]>([]);
   const [templates, setTemplates] = useState<QrTemplateDto[]>([]);
-  const [users, setUsers] = useState<UserProfileDto[]>([]);
+  const [shops, setShops] = useState<Array<{ id: number; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
-  const category = 'custom_url';
   const [quantity, setQuantity] = useState(10);
   const [orderReference, setOrderReference] = useState('');
-  const [ownerUid, setOwnerUid] = useState('');
+  const [businessId, setBusinessId] = useState('');
   const [templateId, setTemplateId] = useState<string>('');
   const [creating, setCreating] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -38,12 +33,12 @@ export function AdminBatchesPage() {
     Promise.all([
       apiFetch<{ batches: QrBatchDto[] }>('/api/admin/batches'),
       apiFetch<{ templates: QrTemplateDto[] }>('/api/admin/templates'),
-      apiFetch<{ users: UserProfileDto[] }>('/api/admin/users'),
+      apiFetch<{ businesses: Array<{ id: number; name: string }> }>('/api/admin/businesses'),
     ])
-      .then(([bRes, tRes, uRes]) => {
+      .then(([bRes, tRes, sRes]) => {
         setBatches(bRes.batches);
         setTemplates(tRes.templates);
-        setUsers(uRes.users);
+        setShops(sRes.businesses.map((b) => ({ id: b.id, name: b.name })));
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load batches.'))
       .finally(() => setLoading(false));
@@ -52,10 +47,6 @@ export function AdminBatchesPage() {
   useEffect(() => {
     loadBatches();
   }, [loadBatches]);
-
-  const compatibleTemplates = templates.filter((t) =>
-    t.compatibleCategories.includes(category)
-  );
 
   const handleCreateBatch = async (e: FormEvent) => {
     e.preventDefault();
@@ -66,11 +57,9 @@ export function AdminBatchesPage() {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
-          category,
-          platform: null,
           quantity: Number(quantity),
           orderReference: orderReference.trim() || null,
-          ownerUid: ownerUid || null,
+          businessId: businessId ? Number(businessId) : null,
           templateId: templateId ? Number(templateId) : null,
         }),
       });
@@ -106,69 +95,35 @@ export function AdminBatchesPage() {
           </div>
         )}
 
-        {/* Newly Created Batch One-Time Activation Credentials */}
         {createdResult && (
-          <section className="bg-[#1E140E] border border-[#FFB37A]/35 rounded-3xl p-5 space-y-4">
+          <section className="bg-[#0F241B] border border-[#58B58C]/35 rounded-3xl p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <KeyRound className="w-5 h-5 text-[#FFB37A] mt-0.5 shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="w-5 h-5 text-[#58B58C] mt-0.5 shrink-0" aria-hidden="true" />
                 <div>
                   <h2 className="text-sm font-semibold text-white">
-                    Batch {createdResult.batch.batchCode} Generated ({createdResult.items.length} Codes)
+                    Batch {createdResult.batch.batchCode} created ({createdResult.items.length} boxes)
                   </h2>
                   <p className="text-xs text-white/70 mt-1">
-                    Save or print these one-time activation codes now for package inserts. CSV exports intentionally omit activation secrets.
+                    {createdResult.items[0]?.qrCode.businessId
+                      ? 'These boxes are live and open the shop page.'
+                      : 'These boxes are unassigned stock. Link them to a shop from Businesses or from each box.'}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={downloading !== null}
-                  onClick={async () => {
-                    setDownloading('inserts');
-                    setError(null);
-                    try {
-                      await postAuthorizedDownload(
-                        '/api/admin/batches/insert-sheet.pdf',
-                        {
-                          batchCode: createdResult.batch.batchCode,
-                          items: createdResult.items.map((i) => ({
-                            publicCode: i.qrCode.publicCode,
-                            oneTimeActivationSecret: i.oneTimeActivationSecret,
-                          })),
-                        },
-                        `batch-${createdResult.batch.batchCode}-activation-inserts.pdf`
-                      );
-                    } catch (err) {
-                      setError(err instanceof Error ? err.message : 'Unable to export insert PDF.');
-                    } finally {
-                      setDownloading(null);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl whitespace-nowrap"
-                >
-                  <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Print Activation Inserts PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreatedResult(null)}
-                  className="px-3 py-1.5 text-xs font-medium text-white bg-white/[0.08] border border-white/[0.14] hover:bg-white/[0.14] rounded-xl"
-                >
-                  Dismiss
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setCreatedResult(null)}
+                className="px-3 py-1.5 text-xs font-medium text-white bg-white/[0.08] border border-white/[0.14] hover:bg-white/[0.14] rounded-xl"
+              >
+                Dismiss
+              </button>
             </div>
 
-            <div className="max-h-60 overflow-y-auto bg-[#0D0D10] border border-[#FFB37A]/25 rounded-2xl divide-y divide-white/[0.08]">
+            <div className="max-h-60 overflow-y-auto bg-[#0D0D10] border border-white/[0.12] rounded-2xl divide-y divide-white/[0.08]">
               {createdResult.items.map((item) => (
-                <div
-                  key={item.qrCode.id}
-                  className="px-4 py-2 flex items-center justify-between text-xs font-mono"
-                >
-                  <span className="font-semibold text-white">/q/{item.qrCode.publicCode}</span>
-                  <span className="text-[#68EF3F] select-all">{item.oneTimeActivationSecret}</span>
+                <div key={item.qrCode.id} className="px-4 py-2 text-xs font-mono font-semibold text-white">
+                  /q/{item.qrCode.publicCode}
                 </div>
               ))}
             </div>
@@ -179,7 +134,7 @@ export function AdminBatchesPage() {
         <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
           <div className="flex items-center gap-2 pb-4 border-b border-white/[0.10]">
             <PackagePlus className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
-            <h2 className="text-base font-semibold text-white">Generate New QR Batch</h2>
+            <h2 className="text-base font-semibold text-white">Create a Batch of QR Boxes</h2>
           </div>
 
           <form onSubmit={handleCreateBatch} className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -224,8 +179,8 @@ export function AdminBatchesPage() {
                 onChange={(e) => setTemplateId(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
               >
-                <option value="">Default Compatible Template</option>
-                {compatibleTemplates.map((t) => (
+                <option value="">Default Template</option>
+                {templates.map((t) => (
                   <option key={t.id} value={String(t.id)}>
                     {t.name}
                   </option>
@@ -248,19 +203,19 @@ export function AdminBatchesPage() {
             </div>
 
             <div>
-              <label htmlFor="batch-owner" className="block text-xs font-medium text-white/75 mb-1.5">
-                Assign to Customer (optional)
+              <label htmlFor="batch-shop" className="block text-xs font-medium text-white/75 mb-1.5">
+                Shop
               </label>
               <Select
-                id="batch-owner"
-                value={ownerUid}
-                onChange={(e) => setOwnerUid(e.target.value)}
+                id="batch-shop"
+                value={businessId}
+                onChange={(e) => setBusinessId(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
               >
-                <option value="">Unassigned Inventory</option>
-                {users.map((u) => (
-                  <option key={u.uid} value={u.uid}>
-                    {u.email}
+                <option value="">Unassigned stock (link later)</option>
+                {shops.map((shop) => (
+                  <option key={shop.id} value={shop.id}>
+                    {shop.name}
                   </option>
                 ))}
               </Select>
@@ -273,7 +228,7 @@ export function AdminBatchesPage() {
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
               >
                 {creating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Generate Batch</span>
+                <span>Create Batch</span>
               </button>
             </div>
           </form>
@@ -298,7 +253,6 @@ export function AdminBatchesPage() {
                   <tr className="border-b border-white/[0.10] bg-white/[0.04] text-xs font-medium text-white/55">
                     <th className="py-3 px-4">Batch Code</th>
                     <th className="py-3 px-4">Name</th>
-                    <th className="py-3 px-4">Category</th>
                     <th className="py-3 px-4">Order Ref</th>
                     <th className="py-3 px-4 text-right">Count</th>
                     <th className="py-3 px-4 text-right">Exports</th>
@@ -311,7 +265,6 @@ export function AdminBatchesPage() {
                         {b.batchCode}
                       </td>
                       <td className="py-3 px-4 font-medium text-white">{b.name}</td>
-                      <td className="py-3 px-4 text-white/75">{CATEGORY_LABELS[b.category]}</td>
                       <td className="py-3 px-4 font-mono text-white/55">
                         {b.orderReference ?? '—'}
                       </td>

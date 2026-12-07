@@ -651,7 +651,6 @@ export async function listAllBusinessesAdmin() {
         businessId: qrCodes.businessId,
         publicCode: qrCodes.publicCode,
         status: qrCodes.status,
-        hubMode: qrCodes.hubMode,
       })
       .from(qrCodes)
       .where(inArray(qrCodes.businessId, ids)),
@@ -789,6 +788,47 @@ export async function adminCreateOrUpdateBusiness(
   return created;
 }
 
+// Removes a shop and its page. Its printed boxes keep their permanent links and go back to
+// unassigned stock so they can be linked to another shop. The owner's login is kept.
+export async function deleteBusinessAdmin(admin: UserProfile, businessId: number) {
+  if (admin.role !== 'admin') {
+    throw new DomainError('Only Super Admin can delete businesses.', 403);
+  }
+  const [biz] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
+  if (!biz) {
+    throw new DomainError('Business not found.', 404);
+  }
+
+  const releasedBoxes = await db.transaction(async (tx) => {
+    const boxes = await tx
+      .update(qrCodes)
+      .set({
+        businessId: null,
+        ownerUid: null,
+        businessName: null,
+        status: sql`case when ${qrCodes.status} = 'active' then 'unconfigured' else ${qrCodes.status} end`,
+        configuredByUid: null,
+        configuredAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(qrCodes.businessId, businessId))
+      .returning({ id: qrCodes.id });
+    await tx.delete(businesses).where(eq(businesses.id, businessId));
+    return boxes.length;
+  });
+
+  await recordAuditLog({
+    actorUid: admin.uid,
+    actorEmail: admin.email,
+    action: 'admin.business_delete',
+    targetType: 'business',
+    targetId: String(businessId),
+    metadata: { name: biz.name, ownerUid: biz.ownerUid, releasedBoxes },
+  });
+
+  return { deleted: true, id: businessId, releasedBoxes };
+}
+
 export async function getBusinessAdminDetail(admin: UserProfile, businessId: number) {
   if (admin.role !== 'admin') {
     throw new DomainError('Only Super Admin can access full business Smart Hub details.', 403);
@@ -875,18 +915,38 @@ export async function replaceBusinessLinksAdmin(
   return saved;
 }
 
+// The links on a shop page are edited by the shop's owner, or by an admin on their behalf.
+async function assertCanEditShopLinks(actor: UserProfile, businessId: number): Promise<void> {
+  const [biz] = await db
+    .select({ ownerUid: businesses.ownerUid })
+    .from(businesses)
+    .where(eq(businesses.id, businessId))
+    .limit(1);
+  if (!biz || (actor.role !== 'admin' && biz.ownerUid !== actor.uid)) {
+    throw new DomainError('Business not found.', 404);
+  }
+}
+
+// The shop a signed-in owner manages from the dashboard.
+export async function getOwnedBusinessId(ownerUid: string): Promise<number> {
+  const [biz] = await db
+    .select({ id: businesses.id })
+    .from(businesses)
+    .where(eq(businesses.ownerUid, ownerUid))
+    .orderBy(asc(businesses.id))
+    .limit(1);
+  if (!biz) {
+    throw new DomainError('Save your shop profile before adding links.', 400);
+  }
+  return biz.id;
+}
+
 export async function createBusinessLinkAdmin(
   admin: UserProfile,
   businessId: number,
   input: HubLinkInput
 ) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can add Smart Hub links.', 403);
-  }
-  const [biz] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
-  if (!biz) {
-    throw new DomainError('Business not found.', 404);
-  }
+  await assertCanEditShopLinks(admin, businessId);
   const check = validateHubLinkUrl(input.linkType, input.destinationUrl);
   if (!check.valid || !check.normalizedUrl) {
     throw new DomainError(check.error ?? 'Invalid destination URL.', 400);
@@ -927,7 +987,7 @@ export async function createBusinessLinkAdmin(
   await recordAuditLog({
     actorUid: admin.uid,
     actorEmail: admin.email,
-    action: 'admin.business_link_create',
+    action: 'business_link.create',
     targetType: 'business_link',
     targetId: String(created.id),
     metadata: { businessId, linkType: created.linkType, label: created.label },
@@ -942,9 +1002,7 @@ export async function updateBusinessLinkAdmin(
   linkId: number,
   input: Partial<HubLinkInput>
 ) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can update Smart Hub links.', 403);
-  }
+  await assertCanEditShopLinks(admin, businessId);
   const [existing] = await db
     .select()
     .from(businessLinks)
@@ -987,7 +1045,7 @@ export async function updateBusinessLinkAdmin(
   await recordAuditLog({
     actorUid: admin.uid,
     actorEmail: admin.email,
-    action: 'admin.business_link_update',
+    action: 'business_link.update',
     targetType: 'business_link',
     targetId: String(updated.id),
     metadata: {
@@ -1005,9 +1063,7 @@ export async function deleteBusinessLinkAdmin(
   businessId: number,
   linkId: number
 ) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can delete Smart Hub links.', 403);
-  }
+  await assertCanEditShopLinks(admin, businessId);
   const deleted = await db.transaction(async (tx) => {
     const rows = await tx
       .delete(businessLinks)
@@ -1029,7 +1085,7 @@ export async function deleteBusinessLinkAdmin(
   await recordAuditLog({
     actorUid: admin.uid,
     actorEmail: admin.email,
-    action: 'admin.business_link_delete',
+    action: 'business_link.delete',
     targetType: 'business_link',
     targetId: String(linkId),
     metadata: { businessId, label: deleted[0].label, linkType: deleted[0].linkType },
@@ -1043,9 +1099,7 @@ export async function reorderBusinessLinksAdmin(
   businessId: number,
   linkIds: number[]
 ) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can reorder Smart Hub links.', 403);
-  }
+  await assertCanEditShopLinks(admin, businessId);
   const existing = await db
     .select({ id: businessLinks.id })
     .from(businessLinks)
@@ -1076,7 +1130,7 @@ export async function reorderBusinessLinksAdmin(
   await recordAuditLog({
     actorUid: admin.uid,
     actorEmail: admin.email,
-    action: 'admin.business_links_reorder',
+    action: 'business_links.reorder',
     targetType: 'business',
     targetId: String(businessId),
     metadata: { orderCount: uniqueRequested.length },
@@ -1092,8 +1146,7 @@ export async function reorderBusinessLinksAdmin(
 export async function linkQrCodesToBusinessAdmin(
   admin: UserProfile,
   businessId: number,
-  qrCodeIds: number[],
-  hubMode = true
+  qrCodeIds: number[]
 ) {
   if (admin.role !== 'admin') {
     throw new DomainError('Only Super Admin can link QR codes to businesses.', 403);
@@ -1110,7 +1163,7 @@ export async function linkQrCodesToBusinessAdmin(
       businessId: biz.id,
       ownerUid: biz.ownerUid,
       businessName: biz.name,
-      hubMode,
+      hubMode: true,
       status: 'active',
       updatedAt: new Date(),
     })
@@ -1123,81 +1176,16 @@ export async function linkQrCodesToBusinessAdmin(
     action: 'admin.business_link_qrs',
     targetType: 'business',
     targetId: String(businessId),
-    metadata: { qrCodeIds, hubMode },
+    metadata: { qrCodeIds },
   });
 
   return updated;
-}
-
-export async function generateQrForBusinessAdmin(
-  admin: UserProfile,
-  businessId: number,
-  options?: { category?: QrCategory; destinationLabel?: string | null }
-) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can generate business Smart Hub QR codes.', 403);
-  }
-  const [biz] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
-  if (!biz) {
-    throw new DomainError('Business not found.', 404);
-  }
-
-  const category = options?.category ?? 'google_review';
-  const defaultTpl = await getDefaultTemplateForCategory(category);
-
-  const created = await db.transaction(async (tx) => {
-    let publicCode = generatePublicCode(8);
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const conflict = await tx
-        .select({ id: qrCodes.id })
-        .from(qrCodes)
-        .where(eq(qrCodes.publicCode, publicCode))
-        .limit(1);
-      if (conflict.length === 0) break;
-      publicCode = generatePublicCode(8);
-    }
-
-    const [inserted] = await tx
-      .insert(qrCodes)
-      .values({
-        publicCode,
-        category,
-        platform: null,
-        ownerUid: biz.ownerUid,
-        businessId: biz.id,
-        hubMode: true,
-        createdByUid: admin.uid,
-        templateId: defaultTpl?.id ?? null,
-        status: 'active',
-        destinationUrl: null,
-        destinationLabel: options?.destinationLabel?.trim() || 'Smart Hub',
-        businessName: biz.name,
-        configuredByUid: admin.uid,
-        configuredAt: new Date(),
-      })
-      .returning();
-
-    return inserted;
-  });
-
-  await recordAuditLog({
-    actorUid: admin.uid,
-    actorEmail: admin.email,
-    action: 'admin.business_generate_qr',
-    targetType: 'qr_code',
-    targetId: created.publicCode,
-    metadata: { businessId: biz.id, hubMode: true },
-  });
-
-  return created;
 }
 
 export interface PublicSmartHubPayload {
   found: boolean;
   publicCode: string;
   status: QrStatus | 'unpublished' | 'not_found';
-  qrCategory?: QrCategory;
-  hubMode: boolean;
   isPreview?: boolean;
   business: {
     name: string;
@@ -1283,7 +1271,6 @@ async function assembleBusinessHubPayload(
     found: true,
     publicCode: linkedQrs[0]?.publicCode ?? 'PREVIEW01',
     status: businessRow.isPublished ? 'active' : 'unpublished',
-    hubMode: true,
     isPreview: options.isPreview,
     business: {
       name: businessRow.name,
@@ -1334,18 +1321,6 @@ export async function getBusinessAdminPreview(
   return assembleBusinessHubPayload(businessRow, { isPreview: true });
 }
 
-// Public Smart Hub payload for a published business — used by FolioQR custom URLs in "page" mode.
-export async function getPublicBusinessHub(businessId: number): Promise<PublicSmartHubPayload | null> {
-  await ensureCatalogSeeded();
-  const [businessRow] = await db
-    .select()
-    .from(businesses)
-    .where(eq(businesses.id, businessId))
-    .limit(1);
-  if (!businessRow || !businessRow.isPublished) return null;
-  return assembleBusinessHubPayload(businessRow, { isPreview: false });
-}
-
 export async function getPublicSmartHubByCode(code: string): Promise<PublicSmartHubPayload> {
   await ensureCatalogSeeded();
   const normalized = code.trim().toUpperCase();
@@ -1356,61 +1331,42 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
     .where(eq(qrCodes.publicCode, normalized))
     .limit(1);
 
+  const unavailable = (
+    status: PublicSmartHubPayload['status'],
+    found = true
+  ): PublicSmartHubPayload => ({
+    found,
+    publicCode: qr?.publicCode ?? normalized,
+    status,
+    business: null,
+    links: [],
+    googleReviewUrl: null,
+    tags: [],
+  });
+
   if (!qr) {
-    return {
-      found: false,
-      publicCode: normalized,
-      status: 'not_found',
-      hubMode: false,
-      business: null,
-      links: [],
-      googleReviewUrl: null,
-      tags: [],
-    };
+    return unavailable('not_found', false);
   }
-
   if (qr.status !== 'active') {
-    return {
-      found: true,
-      publicCode: qr.publicCode,
-      status: qr.status as QrStatus,
-      qrCategory: qr.category as QrCategory,
-      hubMode: Boolean(qr.hubMode || qr.businessId),
-      business: null,
-      links: [],
-      googleReviewUrl: null,
-      tags: [],
-    };
+    return unavailable(qr.status as QrStatus);
   }
 
-  let businessRow = null;
-  if (qr.businessId) {
-    const [foundBiz] = await db
-      .select()
-      .from(businesses)
-      .where(eq(businesses.id, qr.businessId))
-      .limit(1);
-    businessRow = foundBiz ?? null;
+  // A box that is not linked to a shop has nothing to show yet.
+  const [businessRow] = qr.businessId
+    ? await db.select().from(businesses).where(eq(businesses.id, qr.businessId)).limit(1)
+    : [];
+  if (!businessRow) {
+    return unavailable('unconfigured');
+  }
+  if (!businessRow.isPublished) {
+    return unavailable('unpublished');
   }
 
-  if (businessRow && !businessRow.isPublished) {
-    return {
-      found: true,
-      publicCode: qr.publicCode,
-      status: 'unpublished',
-      qrCategory: qr.category as QrCategory,
-      hubMode: Boolean(qr.hubMode || qr.businessId),
-      business: null,
-      links: [],
-      googleReviewUrl: null,
-      tags: [],
-    };
-  }
-
-  const categorySlug: BusinessCategorySlug =
-    businessRow && (BUSINESS_CATEGORIES as readonly string[]).includes(businessRow.categorySlug)
-      ? (businessRow.categorySlug as BusinessCategorySlug)
-      : 'other';
+  const categorySlug: BusinessCategorySlug = (BUSINESS_CATEGORIES as readonly string[]).includes(
+    businessRow.categorySlug
+  )
+    ? (businessRow.categorySlug as BusinessCategorySlug)
+    : 'other';
 
   const [catRow] = await db
     .select()
@@ -1431,53 +1387,44 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
         .orderBy(asc(categoryTags.id))
     : [];
 
-  const rawLinks = businessRow
-    ? await db
-        .select({
-          id: businessLinks.id,
-          linkType: businessLinks.linkType,
-          label: businessLinks.label,
-          description: businessLinks.description,
-          destinationUrl: businessLinks.destinationUrl,
-          displayOrder: businessLinks.displayOrder,
-        })
-        .from(businessLinks)
-        .where(and(eq(businessLinks.businessId, businessRow.id), eq(businessLinks.isEnabled, true)))
-        .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id))
-    : [];
-
-  const googleReviewLink = rawLinks.find((l) => l.linkType === 'google_review');
-  const googleReviewUrl =
-    googleReviewLink?.destinationUrl ??
-    (qr.category === 'google_review' ? qr.destinationUrl : null);
+  const rawLinks = await db
+    .select({
+      id: businessLinks.id,
+      linkType: businessLinks.linkType,
+      label: businessLinks.label,
+      description: businessLinks.description,
+      destinationUrl: businessLinks.destinationUrl,
+      displayOrder: businessLinks.displayOrder,
+    })
+    .from(businessLinks)
+    .where(and(eq(businessLinks.businessId, businessRow.id), eq(businessLinks.isEnabled, true)))
+    .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id));
 
   return {
     found: true,
     publicCode: qr.publicCode,
-    status: qr.status as QrStatus,
-    qrCategory: qr.category as QrCategory,
-    hubMode: Boolean(qr.hubMode || qr.businessId),
+    status: 'active',
     business: {
-      name: businessRow?.name ?? qr.businessName ?? qr.destinationLabel ?? 'Local Business',
+      name: businessRow.name,
       categorySlug,
       categoryName: catRow?.name ?? BUSINESS_CATEGORY_LABELS[categorySlug],
-      branchName: businessRow?.branchName ?? null,
-      publicAddress: businessRow?.publicAddress ?? null,
-      openingHours: businessRow?.openingHours ?? null,
-      contactPhone: businessRow?.contactPhone ?? null,
-      description: businessRow?.description ?? null,
-      logoUrl: businessRow?.logoUrl ?? null,
-      themePreset: normalizeThemePreset(businessRow?.themePreset),
-      preferredLanguages: (businessRow?.preferredLanguages?.filter((l) =>
+      branchName: businessRow.branchName,
+      publicAddress: businessRow.publicAddress,
+      openingHours: businessRow.openingHours,
+      contactPhone: businessRow.contactPhone,
+      description: businessRow.description,
+      logoUrl: businessRow.logoUrl,
+      themePreset: normalizeThemePreset(businessRow.themePreset),
+      preferredLanguages: (businessRow.preferredLanguages?.filter((l) =>
         (REVIEW_LANGUAGES as readonly string[]).includes(l)
       ) as ReviewLanguage[]) ?? ['en', 'hi', 'hinglish'],
-      aiAssistantEnabled: businessRow ? businessRow.aiAssistantEnabled : true,
+      aiAssistantEnabled: businessRow.aiAssistantEnabled,
     },
     links: rawLinks.map((l) => ({
       ...l,
       linkType: l.linkType as HubLinkType,
     })),
-    googleReviewUrl,
+    googleReviewUrl: rawLinks.find((l) => l.linkType === 'google_review')?.destinationUrl ?? null,
     tags: activeTags.map((t) => ({
       ...t,
       sentiment: t.sentiment as TagSentiment,

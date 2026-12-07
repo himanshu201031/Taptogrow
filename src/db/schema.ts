@@ -167,22 +167,6 @@ export const qrTemplates = pgTable('qr_templates', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-export const customUrls = pgTable(
-  'custom_urls',
-  {
-    id: serial('id').primaryKey(),
-    slug: text('slug').notNull().unique(), // lowercase, /u/<slug>
-    ownerUid: text('owner_uid').notNull(), // only the owner (or admin) can change what it serves
-    kind: text('kind').notNull(), // 'redirect' | 'page'
-    targetUrl: text('target_url'), // redirect kind: the external HTTPS destination
-    businessId: integer('business_id').references(() => businesses.id, { onDelete: 'set null' }), // page kind: the Smart Hub to render
-    hitCount: integer('hit_count').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  },
-  (table) => [index('idx_custom_urls_owner_uid').on(table.ownerUid)]
-);
-
 export const qrCodes = pgTable(
   'qr_codes',
   {
@@ -477,13 +461,6 @@ export const qrCodesRelations = relations(qrCodes, ({ one, many }) => ({
 
 export const categoryCatalogRelations = relations(categoryCatalog, ({ many }) => ({
   tags: many(categoryTags),
-}));
-
-export const customUrlsRelations = relations(customUrls, ({ one }) => ({
-  business: one(businesses, {
-    fields: [customUrls.businessId],
-    references: [businesses.id],
-  }),
 }));
 
 export const categoryTagsRelations = relations(categoryTags, ({ one }) => ({

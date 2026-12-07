@@ -333,9 +333,9 @@ export function generateBatchInventoryCsv(params: {
   const header = [
     'public_code',
     'permanent_url',
-    'category',
-    'platform',
     'status',
+    'shop',
+    'box_label',
     'batch_code',
     'owner_uid',
     'created_at',
@@ -345,9 +345,9 @@ export function generateBatchInventoryCsv(params: {
     [
       csvCell(item.publicCode),
       csvCell(buildPermanentQrUrl(params.origin, item.publicCode)),
-      csvCell(item.category),
-      csvCell(item.platform ?? ''),
       csvCell(item.status),
+      csvCell(item.businessName ?? ''),
+      csvCell(item.destinationLabel ?? ''),
       csvCell(params.batchCode ?? ''),
       csvCell(item.ownerUid ?? ''),
       csvCell(item.createdAt.toISOString()),
@@ -393,108 +393,4 @@ export async function generateBatchZipBuffer(params: {
   );
 
   return zip.generateAsync({ type: 'nodebuffer' });
-}
-
-export async function generateActivationInsertSheetPdf(params: {
-  origin: string;
-  batchCode: string;
-  items: Array<{ publicCode: string; oneTimeActivationSecret: string }>;
-}): Promise<Uint8Array> {
-  const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle(`FolioQR-Activation-Inserts-${params.batchCode}`);
-  const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const regularFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const monoFont = await pdfDoc.embedFont(StandardFonts.CourierBold);
-
-  const a4WidthPt = 210 * MM_TO_PT;
-  const a4HeightPt = 297 * MM_TO_PT;
-  const marginMm = 10;
-  const gapMm = 5;
-  const cols = 2;
-  const rows = 4;
-  const perPage = cols * rows;
-  const cardWidthMm = (210 - marginMm * 2 - gapMm) / cols;
-  const cardHeightMm = (297 - marginMm * 2 - gapMm * (rows - 1)) / rows;
-
-  for (let i = 0; i < params.items.length; i += perPage) {
-    const page = pdfDoc.addPage([a4WidthPt, a4HeightPt]);
-    const slice = params.items.slice(i, i + perPage);
-
-    for (let idx = 0; idx < slice.length; idx++) {
-      const item = slice[idx];
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const xMm = marginMm + col * (cardWidthMm + gapMm);
-      const yTopMm = marginMm + row * (cardHeightMm + gapMm);
-      const cardXPt = xMm * MM_TO_PT;
-      const cardYPt = a4HeightPt - (yTopMm + cardHeightMm) * MM_TO_PT;
-      const cardWPt = cardWidthMm * MM_TO_PT;
-      const cardHPt = cardHeightMm * MM_TO_PT;
-
-      page.drawRectangle({
-        x: cardXPt,
-        y: cardYPt,
-        width: cardWPt,
-        height: cardHPt,
-        color: rgb(1, 1, 1),
-        borderColor: rgb(0.8, 0.84, 0.88),
-        borderWidth: 0.75,
-      });
-
-      const permanentUrl = buildPermanentQrUrl(params.origin, item.publicCode);
-      const qrPng = await generateQrPngBuffer(permanentUrl, 512);
-      const embeddedQr = await pdfDoc.embedPng(qrPng);
-      const qrSizePt = 28 * MM_TO_PT;
-
-      page.drawImage(embeddedQr, {
-        x: cardXPt + 5 * MM_TO_PT,
-        y: cardYPt + (cardHPt - qrSizePt) / 2,
-        width: qrSizePt,
-        height: qrSizePt,
-      });
-
-      const textX = cardXPt + 37 * MM_TO_PT;
-      page.drawText('FolioQR Activation Insert', {
-        x: textX,
-        y: cardYPt + cardHPt - 10 * MM_TO_PT,
-        size: 9.5,
-        font: boldFont,
-        color: rgb(0.06, 0.09, 0.16),
-      });
-
-      page.drawText(`Batch: ${params.batchCode} · Code: ${item.publicCode}`, {
-        x: textX,
-        y: cardYPt + cardHPt - 16 * MM_TO_PT,
-        size: 7.5,
-        font: regularFont,
-        color: rgb(0.35, 0.42, 0.5),
-      });
-
-      page.drawText('One-Time Activation Code:', {
-        x: textX,
-        y: cardYPt + cardHPt - 25 * MM_TO_PT,
-        size: 7.5,
-        font: boldFont,
-        color: rgb(0.11, 0.31, 0.85),
-      });
-
-      page.drawText(item.oneTimeActivationSecret, {
-        x: textX,
-        y: cardYPt + cardHPt - 32 * MM_TO_PT,
-        size: 9.5,
-        font: monoFont,
-        color: rgb(0.06, 0.09, 0.16),
-      });
-
-      page.drawText('1. Scan QR  2. Enter code  3. Lock URL', {
-        x: textX,
-        y: cardYPt + 8 * MM_TO_PT,
-        size: 7,
-        font: regularFont,
-        color: rgb(0.35, 0.42, 0.5),
-      });
-    }
-  }
-
-  return pdfDoc.save();
 }

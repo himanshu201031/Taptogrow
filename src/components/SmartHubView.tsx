@@ -192,7 +192,7 @@ export function SmartHubView({
                 : hub.status === 'disabled'
                   ? 'QR Code Disabled'
                   : hub.status === 'unclaimed' || hub.status === 'unconfigured'
-                    ? 'QR Code Not Activated Yet'
+                    ? 'This QR Box Is Not Set Up Yet'
                     : hub.found
                       ? 'Smart Hub Unavailable'
                       : 'QR Code Not Found'}
@@ -201,7 +201,7 @@ export function SmartHubView({
             {hub.status === 'unpublished'
               ? 'This business page is currently being updated by the administrator.'
               : hub.status === 'unclaimed' || hub.status === 'unconfigured'
-                ? 'This QR code has not been assigned and activated yet.'
+                ? 'This QR box has not been linked to a shop yet.'
                 : 'This QR code is currently inactive or unavailable.'}
           </p>
           {!embeddedPreview && (

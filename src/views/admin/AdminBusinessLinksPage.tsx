@@ -479,7 +479,7 @@ export function AdminBusinessLinksPage() {
         `/api/admin/businesses/${numericBusinessId}/generate-qr`,
         {
           method: 'POST',
-          body: JSON.stringify({ category: 'google_review', destinationLabel: 'Smart Hub' }),
+          body: JSON.stringify({}),
         }
       );
       setDetail((prev) =>
@@ -502,7 +502,7 @@ export function AdminBusinessLinksPage() {
     try {
       await apiFetch(`/api/admin/businesses/${numericBusinessId}/link-qrs`, {
         method: 'POST',
-        body: JSON.stringify({ qrCodeIds: [Number(selectedExistingQrId)], hubMode: true }),
+        body: JSON.stringify({ qrCodeIds: [Number(selectedExistingQrId)] }),
       });
       setSelectedExistingQrId('');
       setNotice('QR code assigned to this business in Smart Hub mode.');

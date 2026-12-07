@@ -1,14 +1,6 @@
 import http from 'node:http';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  createChangeRequestSchema,
-  insertSheetPdfSchema,
-  reviewChangeRequestSchema,
-} from '../src/lib/validation/qr.ts';
-import {
-  generateActivationInsertSheetPdf,
-  generateSingleTemplatePdf,
-} from '../src/server/services/print-export.ts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { generateSingleTemplatePdf } from '../src/server/services/print-export.ts';
 import { generateTemplateCompositeSvg } from '../src/server/services/qr-render.ts';
 import {
   clampElementToCardBounds,
@@ -18,27 +10,6 @@ import {
 import { getCardSpecByTheme } from '../src/lib/reviewPrintCards.ts';
 import { buildStickerSvgString, CARD_STICKERS } from '../src/lib/cardStickers.ts';
 
-const changeReqState = {
-  requests: new Map<
-    number,
-    {
-      id: number;
-      qrCodeId: number;
-      requesterUid: string;
-      requesterEmail: string;
-      requestedUrl: string;
-      requestedPlatform: string | null;
-      reason: string;
-      status: 'pending' | 'approved' | 'rejected';
-      adminNote: string | null;
-      reviewedByUid: string | null;
-      reviewedAt: Date | null;
-      createdAt: Date;
-    }
-  >(),
-  nextId: 1,
-};
-
 vi.mock('../src/server/auth.ts', async () => {
   const { createTokenAuthMock } = await import('./helpers/auth-mock.ts');
   return createTokenAuthMock(
@@ -47,70 +18,6 @@ vi.mock('../src/server/auth.ts', async () => {
       'admin-token': { id: 1, uid: 'admin-1', email: 'admin@example.com', displayName: 'Super Admin', role: 'admin' },
     }
   );
-});
-
-vi.mock('../src/server/services/change-requests.ts', async () => {
-  const { DomainError } = await import('../src/server/services/qr-codes.ts');
-  return {
-    submitDestinationChangeRequest: async (params: any) => {
-      if (params.qrCodeId === 999) {
-        throw new DomainError(
-          'You do not have permission to request changes for this QR code.',
-          403
-        );
-      }
-      const id = changeReqState.nextId++;
-      const row = {
-        id,
-        qrCodeId: params.qrCodeId,
-        requesterUid: params.requester.uid,
-        requesterEmail: params.requester.email,
-        requestedUrl: params.requestedUrl,
-        requestedPlatform: params.requestedPlatform ?? null,
-        reason: params.reason,
-        status: 'pending' as const,
-        adminNote: null,
-        reviewedByUid: null,
-        reviewedAt: null,
-        createdAt: new Date(),
-      };
-      changeReqState.requests.set(id, row);
-      return row;
-    },
-    listChangeRequestsForQr: async (qrCodeId: number, requester: any) => {
-      if (qrCodeId === 999 && requester.role !== 'admin') {
-        throw new DomainError('Permission denied.', 403);
-      }
-      return Array.from(changeReqState.requests.values()).filter((r) => r.qrCodeId === qrCodeId);
-    },
-    listAllChangeRequests: async (_admin: any, statusFilter?: string) => {
-      return Array.from(changeReqState.requests.values())
-        .filter((r) => !statusFilter || r.status === statusFilter)
-        .map((r) => ({
-          ...r,
-          publicCode: 'ACTIVE01',
-          category: 'custom_url',
-          currentDestinationUrl: 'https://old.example.com',
-          businessName: 'Harbor Bistro',
-        }));
-    },
-    reviewChangeRequest: async (params: any) => {
-      const existing = changeReqState.requests.get(params.requestId);
-      if (!existing) throw new DomainError('Change request not found.', 404);
-      if (existing.status !== 'pending') {
-        throw new DomainError(`This change request has already been ${existing.status}.`, 409);
-      }
-      const updated = {
-        ...existing,
-        status: params.decision,
-        adminNote: params.adminNote ?? null,
-        reviewedByUid: params.admin.uid,
-        reviewedAt: new Date(),
-      };
-      changeReqState.requests.set(params.requestId, updated);
-      return updated;
-    },
-  };
 });
 
 vi.mock('../src/server/services/analytics.ts', () => ({
@@ -135,7 +42,7 @@ vi.mock('../src/server/services/analytics.ts', () => ({
 
 import { startAppServer } from './helpers/app-server.ts';
 
-describe('Change requests, scan analytics, and printable insert sheet PDF', () => {
+describe('Scan analytics and print cards', () => {
   let server: http.Server;
   let baseUrl: string;
 
@@ -145,57 +52,6 @@ describe('Change requests, scan analytics, and printable insert sheet PDF', () =
 
   afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
-  });
-
-  beforeEach(() => {
-    changeReqState.requests.clear();
-    changeReqState.nextId = 1;
-  });
-
-  it('validates change request, review, and insert sheet schemas strictly', () => {
-    expect(
-      createChangeRequestSchema.safeParse({
-        requestedUrl: 'https://new-menu.example/winter',
-        reason: 'Seasonal winter menu launch',
-      }).success
-    ).toBe(true);
-
-    expect(
-      createChangeRequestSchema.safeParse({
-        requestedUrl: 'https://new-menu.example',
-        reason: 'ok',
-      }).success
-    ).toBe(false);
-
-    expect(
-      reviewChangeRequestSchema.safeParse({
-        decision: 'approved',
-        adminNote: 'Verified domain ownership',
-      }).success
-    ).toBe(true);
-
-    expect(
-      insertSheetPdfSchema.safeParse({
-        batchCode: 'BATCH-01',
-        items: [{ publicCode: 'ABCD1234', oneTimeActivationSecret: 'ACT-1234-5678' }],
-      }).success
-    ).toBe(true);
-  });
-
-  it('generates a multi-page A4 activation insert sheet PDF starting with %PDF-', async () => {
-    const items = Array.from({ length: 9 }, (_, i) => ({
-      publicCode: `CODE000${i + 1}`,
-      oneTimeActivationSecret: `ACT-9999-000${i + 1}`,
-    }));
-    const bytes = await generateActivationInsertSheetPdf({
-      origin: 'https://folioqr.example',
-      batchCode: 'BATCH-PRINT-01',
-      items,
-    });
-    expect(bytes).toBeInstanceOf(Uint8Array);
-    expect(bytes.length).toBeGreaterThan(2000);
-    const header = Buffer.from(bytes.slice(0, 5)).toString('ascii');
-    expect(header).toBe('%PDF-');
   });
 
   it('renders White and Black review print cards in SVG preview and PDF with dynamic QR replacement', async () => {
@@ -272,89 +128,7 @@ describe('Change requests, scan analytics, and printable insert sheet PDF', () =
     }
   });
 
-  it('enforces ownership on customer change requests and Admin-only approval', async () => {
-    const unauth = await fetch(`${baseUrl}/api/qr-codes/1/change-requests`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        requestedUrl: 'https://updated.example/menu',
-        reason: 'Rebranded website URL',
-      }),
-    });
-    expect(unauth.status).toBe(401);
-
-    const crossOwner = await fetch(`${baseUrl}/api/qr-codes/999/change-requests`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer customer-token',
-      },
-      body: JSON.stringify({
-        requestedUrl: 'https://updated.example/menu',
-        reason: 'Rebranded website URL',
-      }),
-    });
-    expect(crossOwner.status).toBe(403);
-
-    const submitted = await fetch(`${baseUrl}/api/qr-codes/1/change-requests`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer customer-token',
-      },
-      body: JSON.stringify({
-        requestedUrl: 'https://updated.example/menu',
-        reason: 'Rebranded website URL',
-      }),
-    });
-    expect(submitted.status).toBe(201);
-    const submittedBody = await submitted.json();
-    const requestId = submittedBody.request.id;
-
-    // Customer cannot access Admin change request queue or approve their own request
-    const customerQueue = await fetch(`${baseUrl}/api/admin/change-requests`, {
-      headers: { Authorization: 'Bearer customer-token' },
-    });
-    expect(customerQueue.status).toBe(403);
-
-    const customerApprove = await fetch(
-      `${baseUrl}/api/admin/change-requests/${requestId}/review`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer customer-token',
-        },
-        body: JSON.stringify({ decision: 'approved' }),
-      }
-    );
-    expect(customerApprove.status).toBe(403);
-
-    // Super Admin can list and approve
-    const adminQueue = await fetch(`${baseUrl}/api/admin/change-requests?status=pending`, {
-      headers: { Authorization: 'Bearer admin-token' },
-    });
-    expect(adminQueue.status).toBe(200);
-    const queueBody = await adminQueue.json();
-    expect(queueBody.requests).toHaveLength(1);
-
-    const adminApprove = await fetch(
-      `${baseUrl}/api/admin/change-requests/${requestId}/review`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer admin-token',
-        },
-        body: JSON.stringify({ decision: 'approved', adminNote: 'Approved for rollout' }),
-      }
-    );
-    expect(adminApprove.status).toBe(200);
-    const approvedBody = await adminApprove.json();
-    expect(approvedBody.request.status).toBe('approved');
-  });
-
-  it('scopes analytics endpoints and restricts insert sheet PDF generation to Admin', async () => {
+  it('scopes analytics endpoints by role and no longer serves destination or activation routes', async () => {
     const custAnalytics = await fetch(`${baseUrl}/api/analytics?days=7`, {
       headers: { Authorization: 'Bearer customer-token' },
     });
@@ -374,34 +148,23 @@ describe('Change requests, scan analytics, and printable insert sheet PDF', () =
     const adminData = await adminAnalytics.json();
     expect(adminData.totalCodes).toBe(24);
 
-    const customerPdf = await fetch(`${baseUrl}/api/admin/batches/insert-sheet.pdf`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer customer-token',
-      },
-      body: JSON.stringify({
-        batchCode: 'BATCH-01',
-        items: [{ publicCode: 'ABCD1234', oneTimeActivationSecret: 'ACT-1234-5678' }],
-      }),
-    });
-    expect(customerPdf.status).toBe(403);
-
-    const adminPdf = await fetch(`${baseUrl}/api/admin/batches/insert-sheet.pdf`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer admin-token',
-      },
-      body: JSON.stringify({
-        batchCode: 'BATCH-01',
-        items: [{ publicCode: 'ABCD1234', oneTimeActivationSecret: 'ACT-1234-5678' }],
-      }),
-    });
-    expect(adminPdf.status).toBe(200);
-    expect(adminPdf.headers.get('content-type')).toContain('application/pdf');
-    const pdfBuf = new Uint8Array(await adminPdf.arrayBuffer());
-    expect(Buffer.from(pdfBuf.slice(0, 5)).toString('ascii')).toBe('%PDF-');
+    // Routes from the old destination-URL model are gone for everyone
+    const removed = [
+      ['POST', '/api/admin/batches/insert-sheet.pdf'],
+      ['POST', '/api/qr-codes/1/change-requests'],
+      ['GET', '/api/admin/change-requests'],
+      ['PATCH', '/api/admin/qr-codes/1/destination'],
+      ['POST', '/api/admin/qr-codes/1/reissue-activation'],
+      ['GET', '/api/custom-urls'],
+    ] as const;
+    for (const [method, path] of removed) {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-token' },
+        body: method === 'GET' ? undefined : JSON.stringify({}),
+      });
+      expect(res.status, `${method} ${path}`).toBe(404);
+    }
   });
 
   it('clamps PrintCardTemplate QR placement strictly within card bounds and builds gradient-free stickers', () => {

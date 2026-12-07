@@ -1,22 +1,26 @@
 import { Loader2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api.ts';
-import type { QrCodeDto, UserProfileDto } from '../types/domain.ts';
+import type { QrCodeDto } from '../types/domain.ts';
 import { Select } from './Select.tsx';
 
+export interface QrShopOption {
+  id: number;
+  name: string;
+}
+
+// Creates one QR box. The permanent URL is assigned by the system; the only choices are
+// which shop it belongs to (admins) and an optional label to tell boxes apart.
 export function QrCreateModal(props: {
   open: boolean;
   isAdmin: boolean;
-  users?: UserProfileDto[];
+  shops?: QrShopOption[];
   onClose: () => void;
-  onCreated: (result: { qrCode: QrCodeDto; oneTimeActivationSecret: string | null }) => void;
+  onCreated: (result: { qrCode: QrCodeDto }) => void;
 }) {
-  const { open, isAdmin, users = [], onClose, onCreated } = props;
-  const [businessName, setBusinessName] = useState('');
-  const [destinationLabel, setDestinationLabel] = useState('');
-  const [destinationUrl, setDestinationUrl] = useState('');
-  const [ownerUid, setOwnerUid] = useState('');
-  const [hubMode, setHubMode] = useState(false);
+  const { open, isAdmin, shops = [], onClose, onCreated } = props;
+  const [label, setLabel] = useState('');
+  const [businessId, setBusinessId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,27 +31,15 @@ export function QrCreateModal(props: {
     setSubmitting(true);
     setError(null);
     try {
-      const payload = {
-        category: 'custom_url',
-        platform: null,
-        businessName: businessName.trim() || null,
-        destinationLabel: destinationLabel.trim() || null,
-        destinationUrl: destinationUrl.trim() || null,
-        ownerUid: isAdmin && ownerUid ? ownerUid : null,
-        hubMode,
-      };
-      const res = await apiFetch<{ qrCode: QrCodeDto; oneTimeActivationSecret: string | null }>(
-        '/api/qr-codes',
-        {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        }
-      );
-      setBusinessName('');
-      setDestinationLabel('');
-      setDestinationUrl('');
-      setOwnerUid('');
-      setHubMode(false);
+      const res = await apiFetch<{ qrCode: QrCodeDto }>('/api/qr-codes', {
+        method: 'POST',
+        body: JSON.stringify({
+          label: label.trim() || null,
+          businessId: isAdmin && businessId ? Number(businessId) : null,
+        }),
+      });
+      setLabel('');
+      setBusinessId('');
       onCreated(res);
       onClose();
     } catch (err) {
@@ -67,7 +59,7 @@ export function QrCreateModal(props: {
       <div className="bg-[#0D0D10] border border-white/[0.14] rounded-3xl w-full max-w-lg p-6 shadow-2xl">
         <div className="flex items-center justify-between pb-4 border-b border-white/[0.10]">
           <h2 id="create-qr-title" className="text-lg font-semibold text-white">
-            Create Dynamic QR Code
+            New QR Box
           </h2>
           <button
             type="button"
@@ -86,53 +78,27 @@ export function QrCreateModal(props: {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="qr-business-name" className="block text-xs font-medium text-white/75 mb-1.5">
-                Business / Brand Name (optional)
-              </label>
-              <input
-                id="qr-business-name"
-                type="text"
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="e.g., Harbor Bistro"
-                className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-              />
-            </div>
+          <p className="text-xs text-white/60 leading-relaxed">
+            The box gets its own permanent link, assigned automatically. It cannot be changed
+            later, so it is safe to print. Scanning it opens{' '}
+            {isAdmin ? "the shop's page" : 'your shop page'}.
+          </p>
 
+          {isAdmin && (
             <div>
-              <label htmlFor="qr-dest-label" className="block text-xs font-medium text-white/75 mb-1.5">
-                Link Purpose / Label (optional)
-              </label>
-              <input
-                id="qr-dest-label"
-                type="text"
-                value={destinationLabel}
-                onChange={(e) => setDestinationLabel(e.target.value)}
-                placeholder="e.g., Dinner Menu"
-                className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-              />
-            </div>
-          </div>
-
-          {isAdmin && users.length > 0 && (
-            <div>
-              <label htmlFor="qr-owner" className="block text-xs font-medium text-white/75 mb-1.5">
-                Assign to Customer Account (optional)
+              <label htmlFor="qr-shop" className="block text-xs font-medium text-white/75 mb-1.5">
+                Shop
               </label>
               <Select
-                id="qr-owner"
-                value={ownerUid}
-                onChange={(e) => setOwnerUid(e.target.value)}
+                id="qr-shop"
+                value={businessId}
+                onChange={(e) => setBusinessId(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               >
-                <option value="">
-                  Unassigned Inventory (Claim via Activation Code)
-                </option>
-                {users.map((u) => (
-                  <option key={u.uid} value={u.uid}>
-                    {u.displayName ? `${u.displayName} (${u.email})` : u.email}
+                <option value="">Unassigned stock (link to a shop later)</option>
+                {shops.map((shop) => (
+                  <option key={shop.id} value={shop.id}>
+                    {shop.name}
                   </option>
                 ))}
               </Select>
@@ -140,38 +106,22 @@ export function QrCreateModal(props: {
           )}
 
           <div>
-            <label htmlFor="qr-dest-url" className="block text-xs font-medium text-white/75 mb-1.5">
-              Destination HTTPS URL (leave blank to configure on first scan)
+            <label htmlFor="qr-box-label" className="block text-xs font-medium text-white/75 mb-1.5">
+              Box label (optional)
             </label>
             <input
-              id="qr-dest-url"
-              type="url"
-              value={destinationUrl}
-              onChange={(e) => setDestinationUrl(e.target.value)}
-              placeholder="https://yourdomain.com/menu"
-              className="w-full px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
+              id="qr-box-label"
+              type="text"
+              maxLength={120}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="e.g., Table 4, Front counter"
+              className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
             />
             <p className="text-xs text-white/50 mt-1.5">
-              {destinationUrl.trim()
-                ? 'Setting a destination now activates and locks it for customers. You can also paste one of your FolioQR custom URLs (/u/…) from the Custom URLs tab.'
-                : 'Leaving the URL blank generates an unconfigured QR and a one-time activation code.'}
+              Only you see this. It helps tell your boxes apart in the list and in analytics.
             </p>
           </div>
-
-          <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#141418] border border-white/[0.12] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={hubMode}
-              onChange={(e) => setHubMode(e.target.checked)}
-              className="mt-0.5 rounded border-white/30 bg-black text-[#68EF3F] focus:ring-[#68EF3F]"
-            />
-            <span className="text-xs leading-relaxed">
-              <span className="font-semibold text-white block">Enable Smart Hub Mode</span>
-              <span className="text-white/55">
-                Scanners open a multi-link business landing page with Google Review AI drafting instead of a single URL redirect.
-              </span>
-            </span>
-          </label>
 
           <div className="pt-3 flex items-center justify-end gap-3 border-t border-white/[0.10]">
             <button
@@ -187,7 +137,7 @@ export function QrCreateModal(props: {
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Generate QR Code</span>
+              <span>Create QR Box</span>
             </button>
           </div>
         </form>

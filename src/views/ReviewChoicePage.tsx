@@ -68,16 +68,14 @@ export function ReviewChoicePage() {
   return (
     <div className="min-h-screen bg-black text-white px-4 py-8 flex flex-col items-center justify-center">
       <div className="w-full max-w-md bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 sm:p-8 space-y-6">
-        {hub.hubMode && (
-          <Link
-            href={`/q/${encodeURIComponent(hub.publicCode)}`}
-            prefetch={false}
-            className="inline-flex items-center gap-1.5 text-xs text-white/55 hover:text-white"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to {business.name}</span>
-          </Link>
-        )}
+        <Link
+          href={`/q/${encodeURIComponent(hub.publicCode)}`}
+          prefetch={false}
+          className="inline-flex items-center gap-1.5 text-xs text-white/55 hover:text-white"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Back to {business.name}</span>
+        </Link>
 
         <div className="text-center">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#141418] border border-white/[0.12] text-[11px] font-medium text-[#68EF3F]">

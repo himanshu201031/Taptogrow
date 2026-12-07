@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useConfirm } from '../../components/ConfirmDialog.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { parseLoginIdentifier, PASSWORD_MIN_LENGTH } from '../../lib/validation/auth.ts';
@@ -39,7 +40,7 @@ import { Select } from '../../components/Select.tsx';
 
 interface AdminBusinessItem extends BusinessDto {
   links: BusinessLinkDto[];
-  qrCodes: Array<{ id: number; businessId: number | null; publicCode: string; status: string; hubMode: boolean }>;
+  qrCodes: Array<{ id: number; businessId: number | null; publicCode: string; status: string }>;
   usage: BusinessUsageDto;
 }
 
@@ -75,6 +76,8 @@ export function AdminBusinessesPage() {
   const [aiAssistantEnabled, setAiAssistantEnabled] = useState(true);
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
   const [savingBiz, setSavingBiz] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const confirm = useConfirm();
 
   const [links, setLinks] = useState<EditableLink[]>([]);
   const [savingLinks, setSavingLinks] = useState(false);
@@ -206,6 +209,39 @@ export function AdminBusinessesPage() {
     }
   };
 
+  const handleDeleteBusiness = async (biz: AdminBusinessItem) => {
+    const boxes = biz.qrCodes.length;
+    const boxNote =
+      boxes > 0
+        ? ` Its ${boxes} QR box${boxes === 1 ? '' : 'es'} will stop showing this shop and go back to unassigned stock.`
+        : '';
+    const ok = await confirm({
+      title: `Delete "${biz.name}"?`,
+      message: `The shop page and its links will be removed.${boxNote} This cannot be undone.`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setDeletingId(biz.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch(`/api/admin/businesses/${biz.id}`, { method: 'DELETE' });
+      setNotice(`"${biz.name}" was deleted.`);
+      if (selectedId === biz.id) {
+        populateForm(null);
+        loadAll();
+      } else {
+        loadAll(selectedId === 'new' ? undefined : selectedId);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete the business.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const handleSaveLinks = async () => {
     if (selectedId === 'new') return;
     setSavingLinks(true);
@@ -241,7 +277,7 @@ export function AdminBusinessesPage() {
     try {
       await apiFetch(`/api/admin/businesses/${selectedId}/link-qrs`, {
         method: 'POST',
-        body: JSON.stringify({ qrCodeIds: [Number(qrToLinkId)], hubMode: true }),
+        body: JSON.stringify({ qrCodeIds: [Number(qrToLinkId)] }),
       });
       setQrToLinkId('');
       setNotice('QR code attached to business in Smart Hub mode.');
@@ -300,31 +336,34 @@ export function AdminBusinessesPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Business Selector List */}
-            <aside className="lg:col-span-4 bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
+            <aside className="lg:col-span-4 lg:self-start lg:sticky lg:top-24 bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
               <div className="px-5 py-4 border-b border-white/[0.10] flex items-center justify-between">
                 <span className="text-sm font-semibold text-white">Tenant Businesses</span>
                 <span className="text-xs font-mono text-white/50">{businesses.length}</span>
               </div>
-              <div className="divide-y divide-white/[0.08] max-h-[540px] overflow-y-auto">
+              <div className="divide-y divide-white/[0.08] max-h-[540px] lg:max-h-[calc(100vh-13rem)] overflow-y-auto">
                 {businesses.length === 0 ? (
                   <div className="p-6 text-xs text-white/50">No businesses created yet.</div>
                 ) : (
                   businesses.map((biz) => {
                     const active = biz.id === selectedId;
                     return (
-                      <button
+                      <div
                         key={biz.id}
-                        type="button"
-                        onClick={() => populateForm(biz)}
-                        className={`w-full text-left px-5 py-3.5 transition-colors ${
+                        className={`group flex items-stretch transition-colors ${
                           active ? 'bg-[#0B1A09]' : 'hover:bg-white/[0.04]'
                         }`}
                       >
+                      <button
+                        type="button"
+                        onClick={() => populateForm(biz)}
+                        className="flex-1 min-w-0 text-left pl-5 pr-2 py-3.5"
+                      >
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`text-sm font-semibold ${active ? 'text-[#68EF3F]' : 'text-white'}`}>
+                          <span className={`text-sm font-semibold truncate ${active ? 'text-[#68EF3F]' : 'text-white'}`}>
                             {biz.name}
                           </span>
-                          <span className="text-[11px] font-mono text-white/55">
+                          <span className="text-[11px] font-mono text-white/55 shrink-0">
                             {BUSINESS_CATEGORY_LABELS[biz.categorySlug]}
                           </span>
                         </div>
@@ -335,6 +374,21 @@ export function AdminBusinessesPage() {
                           </span>
                         </div>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBusiness(biz)}
+                        disabled={deletingId === biz.id}
+                        aria-label={`Delete ${biz.name}`}
+                        title="Delete business"
+                        className="shrink-0 px-3.5 text-white/35 hover:text-[#FF77B4] focus-visible:text-[#FF77B4] disabled:opacity-50 transition-colors"
+                      >
+                        {deletingId === biz.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      </div>
                     );
                   })
                 )}

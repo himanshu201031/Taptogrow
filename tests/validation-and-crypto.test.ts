@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateDestinationUrl } from '../src/lib/validation/qr.ts';
-import {
-  formatSecretHint,
-  generateActivationSecret,
-  generatePublicCode,
-  hashActivationSecret,
-  verifyActivationSecret,
-} from '../src/server/security/crypto.ts';
+import { generatePublicCode } from '../src/server/security/crypto.ts';
 import { generateBatchInventoryCsv } from '../src/server/services/print-export.ts';
 import { buildPermanentQrUrl, generateQrSvg } from '../src/server/services/qr-render.ts';
 
@@ -65,30 +59,17 @@ describe('Destination URL validation (no SSRF, strict HTTPS)', () => {
   });
 });
 
-describe('Cryptographic QR codes & activation secret hashing', () => {
-  it('generates non-sequential random public codes and activation secrets', () => {
+describe('System-assigned QR box codes', () => {
+  it('generates non-sequential random public codes', () => {
     const codes = new Set(Array.from({ length: 20 }, () => generatePublicCode(8)));
     expect(codes.size).toBe(20);
     for (const c of codes) {
       expect(c).toMatch(/^[A-Z2-9]{8}$/);
     }
-
-    const secret = generateActivationSecret();
-    expect(secret).toMatch(/^ACT-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-    expect(formatSecretHint(secret)).toMatch(/^••••-[A-Z2-9]{4}$/);
-  });
-
-  it('verifies salted scrypt activation hashes case-insensitively and rejects wrong secrets', () => {
-    const secret = generateActivationSecret();
-    const hash = hashActivationSecret(secret);
-    expect(hash).not.toContain(secret);
-    expect(verifyActivationSecret(secret, hash)).toBe(true);
-    expect(verifyActivationSecret(secret.toLowerCase(), hash)).toBe(true);
-    expect(verifyActivationSecret('ACT-WRONG-CODE-1234', hash)).toBe(false);
   });
 });
 
-describe('Shared QR rendering & secret-free CSV inventory', () => {
+describe('Shared QR rendering & CSV inventory', () => {
   it('encodes permanent /q/[code] URL into SVG with quiet zone', async () => {
     const permanentUrl = buildPermanentQrUrl('https://folioqr.example', 'A8F2K9M4');
     expect(permanentUrl).toBe('https://folioqr.example/q/A8F2K9M4');
@@ -97,7 +78,7 @@ describe('Shared QR rendering & secret-free CSV inventory', () => {
     expect(svg).toContain('viewBox=');
   });
 
-  it('excludes activation secrets from exported batch CSV inventory and neutralizes formula cells', () => {
+  it('lists each box with its permanent link in the batch CSV and neutralizes formula cells', () => {
     const csv = generateBatchInventoryCsv({
       origin: 'https://folioqr.example',
       batchCode: 'B-123456',
@@ -127,8 +108,9 @@ describe('Shared QR rendering & secret-free CSV inventory', () => {
     });
     expect(csv).toContain('A8F2K9M4');
     expect(csv).toContain('https://folioqr.example/q/A8F2K9M4');
-    expect(csv.toLowerCase()).not.toContain('secret');
-    expect(csv).not.toContain('ACT-');
+    expect(csv.split('\n')[0]).toBe(
+      'public_code,permanent_url,status,shop,box_label,batch_code,owner_uid,created_at'
+    );
 
     const formulaCsv = generateBatchInventoryCsv({
       origin: 'https://folioqr.example',

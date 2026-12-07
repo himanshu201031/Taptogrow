@@ -5,35 +5,25 @@ import { getPublicQrByCode, recordScanEvent } from './services/qr-codes.ts';
 
 const UNAVAILABLE_STATUSES = new Set(['disabled', 'archived', 'revoked', 'expired']);
 
-type PublicQrResolution = Awaited<ReturnType<typeof getPublicQrByCode>>;
-
-export type PublicQrDecision =
-  | { kind: 'redirect'; publicCode: string; destinationUrl: string }
-  | { kind: 'page'; publicCode: string; statusCode: 200 | 404 | 410; active: boolean };
-
-function pageStatusCode(resolution: PublicQrResolution): 200 | 404 | 410 {
-  if (!resolution.found) return 404;
-  return resolution.status && UNAVAILABLE_STATUSES.has(resolution.status) ? 410 : 200;
+export interface PublicQrDecision {
+  publicCode: string;
+  statusCode: 200 | 404 | 410;
+  // Live means the box is active and linked to a shop, so the scan is counted.
+  live: boolean;
 }
 
-// Permanent Public QR Resolver: /q/:code (Smart Hub page or 307 Direct Redirect)
+// Permanent QR box URL: /q/:code always renders the shop's page (or a status page).
 export async function resolvePublicQr(code: string): Promise<PublicQrDecision> {
   const resolution = await getPublicQrByCode(code);
-  const active = resolution.found && resolution.status === 'active';
-  if (active && !resolution.hubMode && resolution.destinationUrl) {
-    return { kind: 'redirect', publicCode: resolution.publicCode, destinationUrl: resolution.destinationUrl };
+  if (!resolution.found) {
+    return { publicCode: resolution.publicCode, statusCode: 404, live: false };
   }
+  const unavailable = resolution.status !== undefined && UNAVAILABLE_STATUSES.has(resolution.status);
   return {
-    kind: 'page',
     publicCode: resolution.publicCode,
-    statusCode: active ? 200 : pageStatusCode(resolution),
-    active,
+    statusCode: unavailable ? 410 : 200,
+    live: resolution.status === 'active' && resolution.businessId != null,
   };
-}
-
-// Public Smart Hub & Review Flow pages only need the HTTP status of the code lookup
-export async function resolvePublicPageStatus(code: string): Promise<200 | 404 | 410> {
-  return pageStatusCode(await getPublicQrByCode(code));
 }
 
 export async function recordScanForPublicCode(publicCode: string, userAgent?: string): Promise<void> {

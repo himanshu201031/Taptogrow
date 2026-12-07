@@ -4,24 +4,22 @@ import {
   BarChart3,
   Building2,
   ExternalLink,
-  Link2,
   Loader2,
   MousePointerClick,
   Save,
-  Send,
   Sparkles,
   Tag,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { BusinessLogoUploader } from '../../components/BusinessLogoUploader.tsx';
+import { ShopLinksEditor } from '../../components/ShopLinksEditor.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import {
   BUSINESS_CATEGORIES,
   BUSINESS_CATEGORY_LABELS,
-  HUB_LINK_LABELS,
   REVIEW_LANGUAGES,
   REVIEW_LANGUAGE_LABELS,
   SMART_HUB_THEME_LABELS,
@@ -70,12 +68,6 @@ export function CustomerBusinessPage() {
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
   const [aiAssistantEnabled, setAiAssistantEnabled] = useState(true);
 
-  // Link Change Request Form
-  const [reqQrId, setReqQrId] = useState<number | ''>('');
-  const [reqUrl, setReqUrl] = useState('');
-  const [reqReason, setReqReason] = useState('');
-  const [submittingReq, setSubmittingReq] = useState(false);
-
   const loadData = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -106,13 +98,10 @@ export function CustomerBusinessPage() {
           );
           setAiAssistantEnabled(res.business.aiAssistantEnabled);
         }
-        if (res.qrCodes.length > 0 && reqQrId === '') {
-          setReqQrId(res.qrCodes[0].id);
-        }
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load business profile.'))
       .finally(() => setLoading(false));
-  }, [reqQrId]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -162,31 +151,6 @@ export function CustomerBusinessPage() {
       setError(err instanceof Error ? err.message : 'Unable to save business profile.');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleChangeRequestSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!reqQrId) return;
-    setSubmittingReq(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await apiFetch('/api/business/change-requests', {
-        method: 'POST',
-        body: JSON.stringify({
-          qrCodeId: Number(reqQrId),
-          requestedUrl: reqUrl.trim(),
-          reason: reqReason.trim(),
-        }),
-      });
-      setReqUrl('');
-      setReqReason('');
-      setNotice('Destination change request submitted for Super Admin review.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit change request.');
-    } finally {
-      setSubmittingReq(false);
     }
   };
 
@@ -479,10 +443,10 @@ export function CustomerBusinessPage() {
 
             <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
               <div className="px-6 py-4 border-b border-white/[0.10]">
-                <h2 className="text-sm font-semibold text-white">Your Business QR Codes</h2>
+                <h2 className="text-sm font-semibold text-white">Your QR Boxes</h2>
               </div>
               {!data?.qrCodes.length ? (
-                <div className="p-6 text-xs text-white/55">No QR codes assigned yet.</div>
+                <div className="p-6 text-xs text-white/55">No QR boxes yet. Create one under My QR Codes.</div>
               ) : (
                 <div className="divide-y divide-white/[0.08]">
                   {data.qrCodes.map((qr) => (
@@ -491,14 +455,9 @@ export function CustomerBusinessPage() {
                         <div className="flex items-center gap-2.5">
                           <span className="font-mono text-xs font-bold text-white">{qr.publicCode}</span>
                           <StatusText status={qr.status} />
-                          {qr.hubMode && (
-                            <span className="px-2 py-0.5 text-[10px] font-mono rounded-md bg-[#0B1A09] text-[#68EF3F] border border-[#68EF3F]/30">
-                              Smart Hub
-                            </span>
-                          )}
                         </div>
                         <div className="text-xs font-mono text-white/50 truncate mt-1">
-                          {qr.destinationUrl ?? `/q/${qr.publicCode}`}
+                          {qr.destinationLabel ? `${qr.destinationLabel} · ` : ''}/q/{qr.publicCode}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -526,49 +485,13 @@ export function CustomerBusinessPage() {
             </section>
             </div>
 
-            {/* Saved Smart Hub Links, Tag Preview & Destination Requests */}
+            {/* Shop page links & tag preview */}
             <div className="lg:col-span-5 space-y-6">
-              <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
-                <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
-                  <Link2 className="w-4 h-4 text-[#A9B2FF]" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-white">Published Smart Hub Links</h2>
-                </div>
-                {!data?.links.length ? (
-                  <p className="text-xs text-white/55 mt-3">
-                    No Smart Hub links are published yet. Activate a QR code in Smart Hub mode or ask your administrator to configure your link stack.
-                  </p>
-                ) : (
-                  <div className="mt-3 space-y-2">
-                    {data.links.map((link) => (
-                      <div
-                        key={link.id}
-                        className="p-3 rounded-2xl bg-[#141418] border border-white/[0.10] flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-white truncate">
-                            {link.label}{' '}
-                            <span className="text-[11px] font-normal text-white/50">
-                              ({HUB_LINK_LABELS[link.linkType]})
-                            </span>
-                          </div>
-                          <div className="text-[11px] font-mono text-white/55 truncate mt-0.5">
-                            {link.destinationUrl}
-                          </div>
-                        </div>
-                        <span
-                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
-                            link.isEnabled
-                              ? 'bg-[#0F241B] text-[#58B58C]'
-                              : 'bg-white/[0.08] text-white/50'
-                          }`}
-                        >
-                          {link.isEnabled ? 'On' : 'Off'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+              <ShopLinksEditor
+                links={data?.links ?? []}
+                disabled={!data?.business}
+                onChanged={loadData}
+              />
 
               <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
                 <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
@@ -589,67 +512,6 @@ export function CustomerBusinessPage() {
                 </div>
               </section>
 
-            <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
-              <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
-                <Send className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
-                <h2 className="text-sm font-semibold text-white">Request Destination Change</h2>
-              </div>
-              <form onSubmit={handleChangeRequestSubmit} className="mt-4 space-y-3">
-                <div>
-                  <label htmlFor="cr-qr" className="block text-xs font-medium text-white/75 mb-1">
-                    QR Code
-                  </label>
-                  <Select
-                    id="cr-qr"
-                    value={reqQrId}
-                    onChange={(e) => setReqQrId(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                  >
-                    {data?.qrCodes.map((qr) => (
-                      <option key={qr.id} value={qr.id}>
-                        {qr.publicCode} {qr.businessName ? `(${qr.businessName})` : ''}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div>
-                  <label htmlFor="cr-url" className="block text-xs font-medium text-white/75 mb-1">
-                    Requested New HTTPS URL
-                  </label>
-                  <input
-                    id="cr-url"
-                    type="url"
-                    required
-                    value={reqUrl}
-                    onChange={(e) => setReqUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full px-3 py-2 text-xs font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cr-reason" className="block text-xs font-medium text-white/75 mb-1">
-                    Reason for Admin Review
-                  </label>
-                  <input
-                    id="cr-reason"
-                    type="text"
-                    required
-                    minLength={5}
-                    value={reqReason}
-                    onChange={(e) => setReqReason(e.target.value)}
-                    placeholder="e.g., Updated Google Business profile link"
-                    className="w-full px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={submittingReq || !reqQrId}
-                  className="w-full px-4 py-2.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
-                >
-                  {submittingReq ? 'Submitting…' : 'Submit Change Request'}
-                </button>
-              </form>
-            </section>
             </div>
           </div>
         </div>

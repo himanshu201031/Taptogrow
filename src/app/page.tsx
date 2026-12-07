@@ -13,10 +13,10 @@ const structuredData = {
   operatingSystem: 'All',
   description: DEFAULT_DESCRIPTION,
   featureList: [
-    'Permanent /q/[code] HTTP 307 dynamic routing',
+    'Permanent system-assigned /q/[code] link on every QR box',
     'Google Review & Social Media print-ready templates',
     'Batch A4 PDF, SVG, and CSV exports',
-    'One-time scrypt-hashed activation credentials',
+    'Shop page with links the owner edits anytime',
   ],
   offers: {
     '@type': 'Offer',

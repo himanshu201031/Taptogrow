@@ -40,7 +40,7 @@ export default async function Image() {
             Permanent dynamic QR codes built for commercial print.
           </div>
           <div style={{ display: 'flex', marginTop: 28, fontSize: 30, color: 'rgba(255,255,255,0.62)' }}>
-            Google Reviews, social media and custom links. Update the destination without reprinting.
+            QR boxes that open your shop page. Edit the page anytime without reprinting.
           </div>
         </div>
       </div>

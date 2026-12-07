@@ -371,27 +371,18 @@ export function validateBusinessLogoInput(rawInput?: string | null): {
   return { valid: true, normalizedUrl: urlCheck.normalizedUrl };
 }
 
+// A QR box only needs to know which shop it belongs to. Its URL is assigned by the system.
 export const createQrSchema = z.object({
-  category: z.enum(QR_CATEGORIES),
-  platform: z.enum(SOCIAL_PLATFORMS).nullable().optional(),
-  ownerUid: z.string().trim().min(1).nullable().optional(),
   businessId: z.number().int().positive().nullable().optional(),
-  hubMode: z.boolean().optional(),
+  label: z.string().trim().max(120).nullable().optional(),
   templateId: z.number().int().positive().nullable().optional(),
-  businessName: z.string().trim().max(120).nullable().optional(),
-  destinationLabel: z.string().trim().max(120).nullable().optional(),
-  destinationUrl: z.string().trim().max(2048).nullable().optional(),
 });
 
 export const createBatchSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  category: z.enum(QR_CATEGORIES),
-  platform: z.enum(SOCIAL_PLATFORMS).nullable().optional(),
   quantity: z.number().int().min(1).max(100),
   orderReference: z.string().trim().max(120).nullable().optional(),
-  ownerUid: z.string().trim().min(1).nullable().optional(),
   businessId: z.number().int().positive().nullable().optional(),
-  hubMode: z.boolean().optional(),
   templateId: z.number().int().positive().nullable().optional(),
 });
 
@@ -404,60 +395,13 @@ export const hubLinkInputSchema = z.object({
   isEnabled: z.boolean().default(true),
 });
 
-export const activateQrSchema = z.object({
-  destinationUrl: z.string().trim().max(2048).optional(),
-  platform: z.enum(SOCIAL_PLATFORMS).nullable().optional(),
-  businessName: z.string().trim().max(120).nullable().optional(),
-  destinationLabel: z.string().trim().max(120).nullable().optional(),
-  activationCode: z.string().trim().min(4).max(64).optional(),
-  businessCategory: z.enum(BUSINESS_CATEGORIES).optional(),
-  branchName: z.string().trim().max(100).nullable().optional(),
-  description: z.string().trim().max(320).nullable().optional(),
-  logoUrl: z.string().trim().max(2048).nullable().optional(),
-  hubLinks: z.array(hubLinkInputSchema).max(12).optional(),
-});
-
-// A FolioQR-hosted URL (/u/<slug>): publicly readable, writable only by its authenticated owner.
-export const customUrlSlugSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])?$/, 'Use 3–48 lowercase letters, numbers and single hyphens.');
-
-export const CUSTOM_URL_KINDS = ['redirect', 'page'] as const;
-export type CustomUrlKind = (typeof CUSTOM_URL_KINDS)[number];
-
-export const createCustomUrlSchema = z.object({
-  slug: customUrlSlugSchema,
-  kind: z.enum(CUSTOM_URL_KINDS),
-  targetUrl: z.string().trim().max(2048).optional(),
-  businessId: z.number().int().positive().nullable().optional(),
-});
-
-export const patchCustomUrlSchema = z
-  .object({
-    slug: customUrlSlugSchema.optional(),
-    kind: z.enum(CUSTOM_URL_KINDS).optional(),
-    targetUrl: z.string().trim().max(2048).nullable().optional(),
-    businessId: z.number().int().positive().nullable().optional(),
-  })
-  .refine((data) => Object.keys(data).length > 0, 'At least one field must be provided.');
-
-export const adminUpdateDestinationSchema = z.object({
-  destinationUrl: z.string().trim().min(8).max(2048),
-  platform: z.enum(SOCIAL_PLATFORMS).nullable().optional(),
-  businessName: z.string().trim().max(120).nullable().optional(),
-  destinationLabel: z.string().trim().max(120).nullable().optional(),
-  reason: z.string().trim().min(3).max(300),
-});
-
 export const adminUpdateStatusSchema = z.object({
   status: z.enum(['active', 'disabled', 'archived', 'revoked', 'expired']),
   reason: z.string().trim().min(3).max(300).optional(),
 });
 
 export const adminAssignQrSchema = z.object({
-  ownerUid: z.string().trim().min(1).nullable(),
+  businessId: z.number().int().positive().nullable(),
 });
 
 export const updateQrTemplateSelectionSchema = z.object({
@@ -493,46 +437,6 @@ export const updateTemplateSchema = createTemplateSchema.partial();
 
 export const updateProfileSchema = z.object({
   displayName: z.string().trim().min(1).max(100),
-});
-
-export const CHANGE_REQUEST_STATUSES = ['pending', 'approved', 'rejected'] as const;
-export type ChangeRequestStatus = (typeof CHANGE_REQUEST_STATUSES)[number];
-
-export const createChangeRequestSchema = z.object({
-  requestedUrl: z.string().trim().min(8).max(2048),
-  requestedPlatform: z.enum(SOCIAL_PLATFORMS).nullable().optional(),
-  reason: z.string().trim().min(5).max(300),
-});
-
-export const reviewChangeRequestSchema = z.object({
-  decision: z.enum(['approved', 'rejected']),
-  adminNote: z.string().trim().max(300).optional(),
-});
-
-export const insertSheetPdfSchema = z.object({
-  batchCode: z.string().trim().min(2).max(40),
-  items: z
-    .array(
-      z.object({
-        publicCode: z.string().trim().min(4).max(32),
-        oneTimeActivationSecret: z.string().trim().min(8).max(64),
-      })
-    )
-    .min(1)
-    .max(100),
-});
-
-export const generateBatchUserSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  category: z.enum(QR_CATEGORIES),
-  platform: z.enum(SOCIAL_PLATFORMS).nullable().optional(),
-  quantity: z.number().int().min(1).max(100),
-  templateId: z.number().int().positive().nullable().optional(),
-  hubMode: z.boolean().optional(),
-  businessId: z.number().int().positive().nullable().optional(),
-  businessName: z.string().trim().max(120).nullable().optional(),
-  destinationLabel: z.string().trim().max(120).nullable().optional(),
-  destinationUrl: z.string().trim().max(2048).nullable().optional(),
 });
 
 export const updateBatchTemplateSchema = z.object({

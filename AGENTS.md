@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## FolioQR project notes
 
+- Product model: a tenant is a shop (`businesses`). A shop has many QR/NFC boxes (`qr_codes`), each with a permanent system-assigned link `/q/<publicCode>` that is never editable (it is printed). Every box of a shop opens the same shop page (`SmartHubView`), whose details and links (`business_links`) the shop owner edits under Dashboard → Smart Hub (`/api/business/profile`, `/api/business/links`). Boxes have no destination URL, category choice, activation code or custom slug; do not reintroduce them. Admins can create unassigned stock boxes and link them to a shop (`/api/admin/qr-codes/:id/business`). The `destination_url`, `category`, `platform` and `hub_mode` columns and the `activation_credentials`, `destination_change_*` and `custom_urls` tables are leftovers that nothing reads.
+
 - Stack: Next.js 16 App Router (`src/app`), React 19, Tailwind v4 (`@tailwindcss/postcss`), Drizzle + `@neondatabase/serverless` (WebSocket Pool, needed for transactions), built-in auth (scrypt passwords + Google OAuth, sessions in Postgres, httpOnly `folioqr_session` cookie).
 - Commands: `npm run dev` (port 3000), `npm run build`, `npm start`, `npm run lint` (`tsc --noEmit`), `npm test` (vitest).
 - `dev`/`build` pass `--webpack`: Turbopack failed on this machine because junction creation on the `D:` drive errors (os error 1392). Drop the flag where junctions work.
@@ -17,7 +19,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Layout:
   - `src/app/**/page.tsx` are thin server components (metadata + render) around client screens in `src/views` (do not rename to `src/pages`; Next would treat it as the Pages Router).
   - `src/app/api/**/route.ts` are the HTTP API. Build handlers with `publicRoute` / `authRoute` / `adminRoute` from `src/server/http.ts`; throw `HttpError` or `DomainError` instead of building error responses.
-  - `src/proxy.ts` resolves `/q/:code` (307 redirect, or page with 200/404/410) and sets the status for `/hub/:code` and `/review/:code`.
+  - `src/proxy.ts` sets the HTTP status (200/404/410) for `/q/:code`, `/hub/:code` and `/review/:code`, and records a scan for a live box. It never redirects.
   - `/dashboard/*` and `/admin/*` are guarded client-side by `RouteGuard` in their layouts; the API enforces auth independently.
 - Tests call the route handlers and proxy through `tests/helpers/app-server.ts`; auth is mocked with `tests/helpers/auth-mock.ts`.
 - Auth: `src/server/auth.ts` (guards), `src/server/session.ts`, `src/server/google-oauth.ts`, routes under `src/app/api/auth`. Cookie-authenticated writes are checked with `assertSameOrigin`. Admins are rows in the `admins` table (checked on every request); create one with `npm run admin:create -- <email>`. Customers are rows in `users`. There is no admin sign-up. Customers sign in with an email or a phone number (`parseLoginIdentifier` in `src/lib/validation/auth.ts`); an admin can create a business owner's login, or reset its password, from Admin → Businesses (`provisionCustomerLogin`).

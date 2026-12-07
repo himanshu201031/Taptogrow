@@ -463,7 +463,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
                 </li>
                 <li>
                   <a href="#lifecycle" className="hover:text-[#68EF3F] transition-colors">
-                    Activation Lock
+                    How It Works
                   </a>
                 </li>
                 <li>
@@ -481,7 +481,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
               <ul className="space-y-2 text-white/65">
                 <li>
                   <a href="#claim-code" className="hover:text-[#68EF3F] transition-colors">
-                    Activate Printed QR
+                    Look Up a QR Box
                   </a>
                 </li>
                 <li>

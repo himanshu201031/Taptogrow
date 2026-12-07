@@ -6,7 +6,7 @@ import { useReducedMotion } from 'framer-motion';
 const BOOT_SESSION_KEY = 'folioqr:booted';
 
 function shouldSkipPreloader(pathname: string): boolean {
-  if (pathname.startsWith('/q/') || pathname.startsWith('/activate/')) {
+  if (pathname.startsWith('/q/')) {
     return true;
   }
   try {

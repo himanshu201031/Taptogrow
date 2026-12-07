@@ -73,31 +73,9 @@ export interface QrCodeDto {
   updatedAt: string;
 }
 
-export interface DestinationChangeLogDto {
-  id: number;
-  qrCodeId: number;
-  changedByUid: string;
-  oldDestinationUrl: string | null;
-  newDestinationUrl: string;
-  reason: string;
-  createdAt: string;
-}
-
-export interface ActivationCredentialHintDto {
-  id: number;
-  hint: string;
-  expiresAt: string | null;
-  usedAt: string | null;
-  revokedAt: string | null;
-  failedAttempts: number;
-  createdAt: string;
-}
-
 export interface QrDetailResponse {
   qrCode: QrCodeDto;
   template: QrTemplateDto | null;
-  changeLogs: DestinationChangeLogDto[];
-  activationCredentials: ActivationCredentialHintDto[];
   permanentUrl: string;
 }
 
@@ -122,25 +100,6 @@ export interface AuditLogDto {
   targetId: string;
   metadata: Record<string, unknown>;
   createdAt: string;
-}
-
-export interface ChangeRequestDto {
-  id: number;
-  qrCodeId: number;
-  requesterUid: string;
-  requesterEmail: string;
-  requestedUrl: string;
-  requestedPlatform: SocialPlatform | null;
-  reason: string;
-  status: 'pending' | 'approved' | 'rejected';
-  adminNote: string | null;
-  reviewedByUid: string | null;
-  reviewedAt: string | null;
-  createdAt: string;
-  publicCode?: string;
-  category?: QrCategory;
-  currentDestinationUrl?: string | null;
-  businessName?: string | null;
 }
 
 export interface AnalyticsSummaryDto {
@@ -252,8 +211,6 @@ export interface PublicSmartHubDto {
   found: boolean;
   publicCode: string;
   status: QrStatus | 'unpublished' | 'not_found';
-  qrCategory?: QrCategory;
-  hubMode: boolean;
   isPreview?: boolean;
   business: {
     name: string;

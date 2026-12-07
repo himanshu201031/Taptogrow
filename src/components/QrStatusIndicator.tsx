@@ -20,8 +20,8 @@ const INDICATOR_META: Record<QrStatus, StatusVisualMeta> = {
   },
   unconfigured: {
     primaryLabel: 'Inactive',
-    secondaryLabel: 'Unconfigured',
-    description: 'Inactive — awaiting initial destination setup',
+    secondaryLabel: 'Not linked',
+    description: 'Inactive — not linked to a shop yet',
     iconBoxClass: 'bg-[#C2683A] text-white',
     primaryTextClass: 'text-[#FFB37A]',
     Icon: Clock,
@@ -37,7 +37,7 @@ const INDICATOR_META: Record<QrStatus, StatusVisualMeta> = {
   disabled: {
     primaryLabel: 'Inactive',
     secondaryLabel: 'Disabled',
-    description: 'Inactive — redirects paused',
+    description: 'Inactive — scans paused',
     iconBoxClass: 'bg-[#C81E68] text-white',
     primaryTextClass: 'text-[#FF77B4]',
     Icon: PauseCircle,

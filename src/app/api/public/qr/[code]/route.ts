@@ -1,7 +1,7 @@
 import { json, publicRoute } from '@/server/http.ts';
 import { getPublicQrByCode } from '@/server/services/qr-codes.ts';
 
-// Public QR Lookup for Setup / Fallback Views
+// Public QR box lookup (status only; the shop page itself comes from /api/public/business/:code)
 export const GET = publicRoute<{ code: string }>(async ({ params }) => {
   const resolution = await getPublicQrByCode(params.code);
   if (!resolution.found) {
@@ -11,12 +11,9 @@ export const GET = publicRoute<{ code: string }>(async ({ params }) => {
     {
       found: true,
       publicCode: resolution.publicCode,
-      category: resolution.category,
-      platform: resolution.platform,
       status: resolution.status,
       businessName: resolution.businessName,
-      destinationLabel: resolution.destinationLabel,
-      hubMode: Boolean(resolution.hubMode),
+      linkedToShop: resolution.businessId != null,
     },
     200,
     { 'Cache-Control': 'no-store' }

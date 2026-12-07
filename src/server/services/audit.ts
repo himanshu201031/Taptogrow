@@ -58,24 +58,3 @@ export async function listAuditLogs(limit = 100) {
     throw new Error('Failed to load audit logs.', { cause: error });
   }
 }
-
-export async function listDestinationChangeLogs(qrCodeId?: number, limit = 50) {
-  try {
-    if (qrCodeId !== undefined) {
-      return await db
-        .select()
-        .from(destinationChangeLogs)
-        .where(eq(destinationChangeLogs.qrCodeId, qrCodeId))
-        .orderBy(desc(destinationChangeLogs.createdAt))
-        .limit(limit);
-    }
-    return await db
-      .select()
-      .from(destinationChangeLogs)
-      .orderBy(desc(destinationChangeLogs.createdAt))
-      .limit(limit);
-  } catch (error) {
-    console.error('Database query failed in listDestinationChangeLogs:', error);
-    throw new Error('Failed to load destination change history.', { cause: error });
-  }
-}

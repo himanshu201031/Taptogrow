@@ -1,9 +1,5 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
-import {
-  recordScanForPublicCode,
-  resolvePublicPageStatus,
-  resolvePublicQr,
-} from './server/public-resolver.ts';
+import { recordScanForPublicCode, resolvePublicQr } from './server/public-resolver.ts';
 
 const QR_CACHE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
@@ -37,21 +33,17 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
   const [section, rawCode] = request.nextUrl.pathname.split('/').filter(Boolean);
   const code = safeDecode(rawCode ?? '');
 
+  const decision = await resolvePublicQr(code);
   if (section !== 'q') {
-    return renderPage(request, await resolvePublicPageStatus(code), { 'Cache-Control': 'no-store' });
+    return renderPage(request, decision.statusCode, { 'Cache-Control': 'no-store' });
   }
 
-  const decision = await resolvePublicQr(code);
-  if ((decision.kind === 'redirect' || decision.active) && !isPrefetch(request)) {
+  if (decision.live && !isPrefetch(request)) {
     event.waitUntil(
       recordScanForPublicCode(decision.publicCode, request.headers.get('user-agent') ?? undefined).catch(
         (error) => console.error('Failed to record QR scan event:', error)
       )
     );
-  }
-
-  if (decision.kind === 'redirect') {
-    return NextResponse.redirect(decision.destinationUrl, { status: 307, headers: QR_CACHE_HEADERS });
   }
   return renderPage(request, decision.statusCode, QR_CACHE_HEADERS);
 }

@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  generateBatchUserSchema,
+  createBatchSchema,
   updateBatchTemplateSchema,
 } from '../src/lib/validation/qr.ts';
 
@@ -87,13 +87,13 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
         (b) => requester.role === 'admin' || b.createdByUid === requester.uid
       );
     },
-    generateDynamicQrBatch: async (params: any) => {
+    createQrBatch: async (params: any) => {
       const batchId = generatorState.nextBatchId++;
       const batch = {
         id: batchId,
         batchCode: `BAT-TEST-${batchId}`,
         name: params.name,
-        category: params.category,
+        category: 'custom_url',
         orderReference: null,
         quantityRequested: params.quantity,
         quantityCreated: params.quantity,
@@ -102,38 +102,33 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
       };
       generatorState.batches.set(batchId, batch);
 
-      const items = [];
+      // Boxes always belong to the caller's own shop and are live straight away
       const rows = [];
       for (let i = 0; i < params.quantity; i++) {
         const qrId = generatorState.nextQrId++;
-        const publicCode = `GEN${String(qrId).padStart(5, '0')}`;
-        const qrCode = {
+        rows.push({
           id: qrId,
-          publicCode,
-          category: params.category,
-          platform: params.platform ?? null,
+          publicCode: `GEN${String(qrId).padStart(5, '0')}`,
+          category: 'custom_url',
+          platform: null,
           ownerUid: params.actor.uid,
+          businessId: 10,
           createdByUid: params.actor.uid,
           batchId,
           templateId: params.templateId ?? 1,
-          status: params.destinationUrl ? 'active' : 'unconfigured',
-          destinationUrl: params.destinationUrl ?? null,
-          destinationLabel: params.destinationLabel ?? null,
-          businessName: params.businessName ?? null,
-          configuredByUid: params.destinationUrl ? params.actor.uid : null,
-          configuredAt: params.destinationUrl ? new Date() : null,
+          status: 'active',
+          destinationUrl: null,
+          destinationLabel: null,
+          businessName: 'Harbor Bistro',
+          configuredByUid: params.actor.uid,
+          configuredAt: new Date(),
           scanCount: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
-        };
-        rows.push(qrCode);
-        items.push({
-          qrCode,
-          oneTimeActivationSecret: params.destinationUrl ? null : `ACT-TEST-${qrId}`,
         });
       }
       generatorState.itemsByBatch.set(batchId, rows);
-      return { batch, items };
+      return { batch, items: rows.map((qrCode) => ({ qrCode })) };
     },
     getBatchDetailForUser: async (batchId: number, requester: any) => {
       const batch = generatorState.batches.get(batchId);
@@ -189,29 +184,18 @@ describe('Dynamic QR Code Generator batch workflow & combined print exports', ()
 
   it('validates quantity bounds (1-100) and template placement schemas', () => {
     expect(
-      generateBatchUserSchema.safeParse({
-        name: 'Patio Tables',
-        category: 'google_review',
-        quantity: 12,
-        templateId: 1,
-      }).success
+      createBatchSchema.safeParse({ name: 'Patio Tables', quantity: 12, templateId: 1 }).success
     ).toBe(true);
+    expect(createBatchSchema.safeParse({ name: 'Zero Batch', quantity: 0 }).success).toBe(false);
+    expect(createBatchSchema.safeParse({ name: 'Oversized Batch', quantity: 101 }).success).toBe(false);
 
-    expect(
-      generateBatchUserSchema.safeParse({
-        name: 'Zero Batch',
-        category: 'google_review',
-        quantity: 0,
-      }).success
-    ).toBe(false);
-
-    expect(
-      generateBatchUserSchema.safeParse({
-        name: 'Oversized Batch',
-        category: 'custom_url',
-        quantity: 101,
-      }).success
-    ).toBe(false);
+    // A destination URL is not part of a box: unknown keys are dropped, not stored
+    const parsed = createBatchSchema.parse({
+      name: 'Patio Tables',
+      quantity: 2,
+      destinationUrl: 'https://elsewhere.example',
+    });
+    expect(parsed).not.toHaveProperty('destinationUrl');
 
     expect(updateBatchTemplateSchema.safeParse({ templateId: 1 }).success).toBe(true);
   });
@@ -220,7 +204,7 @@ describe('Dynamic QR Code Generator batch workflow & combined print exports', ()
     const unauth = await fetch(`${baseUrl}/api/batches/generate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Test', category: 'google_review', quantity: 4 }),
+      body: JSON.stringify({ name: 'Test', quantity: 4 }),
     });
     expect(unauth.status).toBe(401);
 
@@ -233,10 +217,8 @@ describe('Dynamic QR Code Generator batch workflow & combined print exports', ()
       },
       body: JSON.stringify({
         name: 'Main Dining Tents',
-        category: 'google_review',
         quantity: 4,
         templateId: 1,
-        businessName: 'Harbor Bistro',
       }),
     });
     expect(genRes.status).toBe(201);
@@ -245,6 +227,8 @@ describe('Dynamic QR Code Generator batch workflow & combined print exports', ()
     expect(genData.items).toHaveLength(4);
     const uniqueCodes = new Set(genData.items.map((i: any) => i.qrCode.publicCode));
     expect(uniqueCodes.size).toBe(4);
+    expect(genData.items.every((i: any) => i.qrCode.status === 'active' && i.qrCode.businessId === 10)).toBe(true);
+    expect(genData.items[0]).not.toHaveProperty('oneTimeActivationSecret');
 
     const batchId = genData.batch.id;
 
@@ -290,13 +274,12 @@ describe('Dynamic QR Code Generator batch workflow & combined print exports', ()
     const zipBytes = new Uint8Array(await zipRes.arrayBuffer());
     expect(Buffer.from(zipBytes.slice(0, 2)).toString('ascii')).toBe('PK');
 
-    // Export inventory CSV (no activation secrets included)
+    // Export inventory CSV
     const csvRes = await fetch(`${baseUrl}/api/batches/${batchId}/inventory.csv`, {
       headers: { Authorization: 'Bearer customer-1-token' },
     });
     expect(csvRes.status).toBe(200);
     const csvText = await csvRes.text();
     expect(csvText).toContain('GEN00001');
-    expect(csvText).not.toContain('ACT-TEST-');
   }, 20000);
 });

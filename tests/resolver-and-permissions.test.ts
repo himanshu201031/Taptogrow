@@ -1,24 +1,18 @@
 import http from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+interface MockBox {
+  id: number;
+  publicCode: string;
+  ownerUid: string | null;
+  businessId: number | null;
+  businessName: string | null;
+  status: string;
+}
+
 const mockState = {
-  qrByCode: new Map<
-    string,
-    {
-      id: number;
-      publicCode: string;
-      category: string;
-      platform: string | null;
-      ownerUid: string | null;
-      status: string;
-      destinationUrl: string | null;
-      businessName: string | null;
-      destinationLabel: string | null;
-    }
-  >(),
-  activatedOnce: false,
-  currentUserRole: 'customer' as 'customer' | 'admin',
-  currentUserUid: 'customer-1',
+  qrByCode: new Map<string, MockBox>(),
+  scans: [] as string[],
 };
 
 vi.mock('../src/server/auth.ts', async () => {
@@ -32,10 +26,23 @@ vi.mock('../src/server/auth.ts', async () => {
   );
 });
 
+vi.mock('../src/server/public-resolver.ts', async () => {
+  const actual = await vi.importActual<typeof import('../src/server/public-resolver.ts')>(
+    '../src/server/public-resolver.ts'
+  );
+  return {
+    ...actual,
+    recordScanForPublicCode: async (publicCode: string) => {
+      mockState.scans.push(publicCode);
+    },
+  };
+});
+
 vi.mock('../src/server/services/qr-codes.ts', async () => {
   const actual = await vi.importActual<typeof import('../src/server/services/qr-codes.ts')>(
     '../src/server/services/qr-codes.ts'
   );
+  const findById = (id: number) => Array.from(mockState.qrByCode.values()).find((r) => r.id === id);
   return {
     ...actual,
     getPublicQrByCode: async (code: string) => {
@@ -44,47 +51,28 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
       return {
         found: true,
         publicCode: record.publicCode,
-        category: record.category as any,
-        platform: record.platform as any,
         status: record.status as any,
-        destinationUrl: record.status === 'active' ? record.destinationUrl : null,
         businessName: record.businessName,
-        destinationLabel: record.destinationLabel,
+        businessId: record.businessId,
       };
     },
-    activateQrCode: async (params: any) => {
-      const record = mockState.qrByCode.get(params.publicCode.toUpperCase());
-      if (!record) throw new actual.DomainError('QR code not found.', 404);
-      if (record.status !== 'unconfigured' || record.destinationUrl !== null) {
-        throw new actual.DomainError('This QR code has already been configured.', 409);
-      }
-      if (params.activationCode !== 'ACT-VALID-CODE-9999' && params.requester?.uid !== record.ownerUid) {
-        throw new actual.DomainError('Invalid activation code.', 403);
-      }
-      record.status = 'active';
-      record.destinationUrl = params.destinationUrl;
-      return record as any;
-    },
     getQrByIdForUser: async (idOrCode: string | number, requester: any) => {
-      const target = Array.from(mockState.qrByCode.values()).find((r) => r.id === Number(idOrCode));
+      const target = findById(Number(idOrCode));
       if (!target) throw new actual.DomainError('QR code not found.', 404);
       if (requester.role !== 'admin' && target.ownerUid !== requester.uid) {
         throw new actual.DomainError('You do not have permission to view this QR code.', 403);
       }
-      return {
-        qrCode: target as any,
-        template: null,
-        changeLogs: [],
-        activationCredentials: [],
-      };
+      return { qrCode: target as any, template: null };
     },
-    adminUpdateDestination: async (params: any) => {
+    adminAssignBusiness: async (params: any) => {
       if (params.admin.role !== 'admin') {
-        throw new actual.DomainError('Only the Super Admin can modify saved destinations.', 403);
+        throw new actual.DomainError('Only the Super Admin can assign QR boxes to shops.', 403);
       }
-      const target = Array.from(mockState.qrByCode.values()).find((r) => r.id === params.id);
+      const target = findById(params.id);
       if (!target) throw new actual.DomainError('QR code not found.', 404);
-      target.destinationUrl = params.destinationUrl;
+      target.businessId = params.businessId;
+      target.ownerUid = params.businessId ? 'customer-1' : null;
+      target.status = params.businessId ? 'active' : 'unconfigured';
       return target as any;
     },
   };
@@ -92,7 +80,7 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
 
 import { startAppServer } from './helpers/app-server.ts';
 
-describe('Public resolver, first-save locking, and role boundaries', () => {
+describe('Permanent QR box links, scan pages, and role boundaries', () => {
   let server: http.Server;
   let baseUrl: string;
 
@@ -105,130 +93,124 @@ describe('Public resolver, first-save locking, and role boundaries', () => {
   });
 
   beforeEach(() => {
+    mockState.scans.length = 0;
     mockState.qrByCode.clear();
     mockState.qrByCode.set('ACTIVE01', {
       id: 1,
       publicCode: 'ACTIVE01',
-      category: 'custom_url',
-      platform: null,
       ownerUid: 'customer-1',
-      status: 'active',
-      destinationUrl: 'https://approved-menu.example/dinner',
+      businessId: 10,
       businessName: 'Harbor Bistro',
-      destinationLabel: 'Dinner Menu',
+      status: 'active',
     });
-    mockState.qrByCode.set('UNCONF01', {
+    mockState.qrByCode.set('STOCK001', {
       id: 2,
-      publicCode: 'UNCONF01',
-      category: 'custom_url',
-      platform: null,
-      ownerUid: 'other-customer',
-      status: 'unconfigured',
-      destinationUrl: null,
+      publicCode: 'STOCK001',
+      ownerUid: null,
+      businessId: null,
       businessName: null,
-      destinationLabel: null,
+      status: 'unconfigured',
     });
     mockState.qrByCode.set('DISABL01', {
       id: 3,
       publicCode: 'DISABL01',
-      category: 'google_review',
-      platform: null,
       ownerUid: 'customer-1',
+      businessId: 10,
+      businessName: 'Harbor Bistro',
       status: 'disabled',
-      destinationUrl: 'https://g.page/r/demo/review',
-      businessName: 'Disabled Co',
-      destinationLabel: null,
     });
   });
 
-  it('resolves active QR with temporary 307 no-cache redirect and ignores ?url= open-redirect params', async () => {
+  it('renders the shop page for a linked box and never redirects, whatever the query string says', async () => {
     const res = await fetch(`${baseUrl}/q/ACTIVE01?url=https://evil.example&redirect=https://evil.example`, {
       redirect: 'manual',
     });
-    expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe('https://approved-menu.example/dinner');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
     expect(res.headers.get('cache-control')).toContain('no-store');
+    expect(mockState.scans).toEqual(['ACTIVE01']);
   });
 
-  it('returns 404 for unknown codes and 410 for disabled codes without redirecting', async () => {
+  it('returns 404 for unknown codes, 410 for disabled boxes, and a plain page for unassigned stock', async () => {
     const unknownRes = await fetch(`${baseUrl}/q/NOPE9999`, { redirect: 'manual' });
     expect(unknownRes.status).toBe(404);
-    expect(unknownRes.headers.get('location')).toBeNull();
 
     const disabledRes = await fetch(`${baseUrl}/q/DISABL01`, { redirect: 'manual' });
     expect(disabledRes.status).toBe(410);
-    expect(disabledRes.headers.get('location')).toBeNull();
+
+    const stockRes = await fetch(`${baseUrl}/q/STOCK001`, { redirect: 'manual' });
+    expect(stockRes.status).toBe(200);
+    expect(stockRes.headers.get('location')).toBeNull();
+
+    // Only a live, shop-linked box counts as a scan
+    expect(mockState.scans).toEqual([]);
   });
 
-  it('prevents unauthenticated first-scan hijacking without a valid activation secret and locks after first save', async () => {
-    const badRes = await fetch(`${baseUrl}/api/public/qr/UNCONF01/activate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        destinationUrl: 'https://hijack.example',
-        activationCode: 'ACT-WRONG-0000-0000',
-      }),
+  it('reports box status publicly without exposing anything to configure', async () => {
+    const linked = await fetch(`${baseUrl}/api/public/qr/ACTIVE01`);
+    expect(linked.status).toBe(200);
+    expect(await linked.json()).toEqual({
+      found: true,
+      publicCode: 'ACTIVE01',
+      status: 'active',
+      businessName: 'Harbor Bistro',
+      linkedToShop: true,
     });
-    expect(badRes.status).toBe(403);
 
-    const okRes = await fetch(`${baseUrl}/api/public/qr/UNCONF01/activate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        destinationUrl: 'https://legitimate-owner.example',
-        activationCode: 'ACT-VALID-CODE-9999',
-      }),
-    });
-    expect(okRes.status).toBe(200);
+    const stock = await fetch(`${baseUrl}/api/public/qr/STOCK001`);
+    expect((await stock.json()).linkedToShop).toBe(false);
 
-    const secondAttempt = await fetch(`${baseUrl}/api/public/qr/UNCONF01/activate`, {
+    // The old self-service activation endpoint no longer exists
+    const activate = await fetch(`${baseUrl}/api/public/qr/STOCK001/activate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        destinationUrl: 'https://overwrite.example',
-        activationCode: 'ACT-VALID-CODE-9999',
-      }),
+      body: JSON.stringify({ destinationUrl: 'https://hijack.example' }),
     });
-    expect(secondAttempt.status).toBe(409);
+    expect(activate.status).toBe(404);
   });
 
-  it('enforces owner isolation and Admin-only destination editing', async () => {
-    // customer-1 cannot view other-customer's QR (id=2)
+  it('enforces owner isolation and lets only the admin move a box between shops', async () => {
+    // customer-1 cannot view an unassigned stock box (id=2)
     const crossOwner = await fetch(`${baseUrl}/api/qr-codes/2`, {
       headers: { Authorization: 'Bearer customer-token' },
     });
     expect(crossOwner.status).toBe(403);
 
-    // customer-1 cannot call Admin destination override even on their own QR (id=1)
-    const customerOverride = await fetch(`${baseUrl}/api/admin/qr-codes/1/destination`, {
+    // A shop owner cannot claim a box for themselves
+    const customerAssign = await fetch(`${baseUrl}/api/admin/qr-codes/2/business`, {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer customer-token',
-      },
-      body: JSON.stringify({
-        destinationUrl: 'https://new-dest.example',
-        reason: 'Trying to bypass lock',
-      }),
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer customer-token' },
+      body: JSON.stringify({ businessId: 10 }),
     });
-    expect(customerOverride.status).toBe(403);
+    expect(customerAssign.status).toBe(403);
 
-    // Super Admin can update the destination and subsequent /q/ACTIVE01 reflects it
-    const adminOverride = await fetch(`${baseUrl}/api/admin/qr-codes/1/destination`, {
+    const badPayload = await fetch(`${baseUrl}/api/admin/qr-codes/2/business`, {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer admin-token',
-      },
-      body: JSON.stringify({
-        destinationUrl: 'https://updated-menu.example/spring',
-        reason: 'Spring menu rollout',
-      }),
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-token' },
+      body: JSON.stringify({ businessId: 'ten' }),
     });
-    expect(adminOverride.status).toBe(200);
+    expect(badPayload.status).toBe(400);
 
-    const updatedRedirect = await fetch(`${baseUrl}/q/ACTIVE01`, { redirect: 'manual' });
-    expect(updatedRedirect.status).toBe(307);
-    expect(updatedRedirect.headers.get('location')).toBe('https://updated-menu.example/spring');
+    // The admin links the stock box to a shop; the same printed link now counts scans
+    const adminAssign = await fetch(`${baseUrl}/api/admin/qr-codes/2/business`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-token' },
+      body: JSON.stringify({ businessId: 10 }),
+    });
+    expect(adminAssign.status).toBe(200);
+    expect((await adminAssign.json()).qrCode.status).toBe('active');
+
+    const scan = await fetch(`${baseUrl}/q/STOCK001`, { redirect: 'manual' });
+    expect(scan.status).toBe(200);
+    expect(mockState.scans).toEqual(['STOCK001']);
+
+    // And can move it back to unassigned stock
+    const unassign = await fetch(`${baseUrl}/api/admin/qr-codes/2/business`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-token' },
+      body: JSON.stringify({ businessId: null }),
+    });
+    expect(unassign.status).toBe(200);
+    expect((await unassign.json()).qrCode.status).toBe('unconfigured');
   });
 });

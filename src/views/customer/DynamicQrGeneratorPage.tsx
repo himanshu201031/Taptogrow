@@ -6,7 +6,6 @@ import {
   FileSpreadsheet,
   FileText,
   Grid2x2,
-  KeyRound,
   Layers,
   Loader2,
   Printer,
@@ -26,17 +25,12 @@ import {
   apiFetch,
   downloadAuthorizedFile,
   fetchAuthorizedText,
-  postAuthorizedDownload,
 } from '../../lib/api.ts';
-import {
-  CATEGORY_LABELS,
-} from '../../lib/validation/qr.ts';
 import type { QrBatchDto, QrCodeDto, QrTemplateDto } from '../../types/domain.ts';
 import { Select } from '../../components/Select.tsx';
 
 interface GeneratedBatchItem {
   qrCode: QrCodeDto;
-  oneTimeActivationSecret: string | null;
 }
 
 interface BatchGenerateResponse {
@@ -53,9 +47,6 @@ export function DynamicQrGeneratorPage() {
   const [name, setName] = useState('');
   const category = 'custom_url';
   const [quantity, setQuantity] = useState(10);
-  const [businessName, setBusinessName] = useState('');
-  const [destinationUrl, setDestinationUrl] = useState('');
-  const [hubMode, setHubMode] = useState(false);
 
   const [templates, setTemplates] = useState<QrTemplateDto[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
@@ -194,13 +185,8 @@ export function DynamicQrGeneratorPage() {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
-          category,
-          platform: null,
           quantity: safeQty,
           templateId: selectedTemplateId,
-          hubMode,
-          businessName: businessName.trim() || null,
-          destinationUrl: destinationUrl.trim() || null,
         }),
       });
 
@@ -209,9 +195,8 @@ export function DynamicQrGeneratorPage() {
       setPreviewQrId(res.items[0]?.qrCode.id ?? null);
       setBatchTemplateId(res.items[0]?.qrCode.templateId ?? selectedTemplateId);
       setName('');
-      setDestinationUrl('');
       setNotice(
-        `Generated ${res.items.length} unique dynamic QR code${res.items.length === 1 ? '' : 's'} in batch ${res.batch.batchCode}.`
+        `Created ${res.items.length} QR box${res.items.length === 1 ? '' : 'es'} for your shop in set ${res.batch.batchCode}.`
       );
       loadBatches();
     } catch (err) {
@@ -227,7 +212,7 @@ export function DynamicQrGeneratorPage() {
     try {
       const detail = await apiFetch<BatchDetailResponse>(`/api/batches/${batchId}`);
       setActiveBatch(detail.batch);
-      setActiveItems(detail.items.map((qrCode) => ({ qrCode, oneTimeActivationSecret: null })));
+      setActiveItems(detail.items.map((qrCode) => ({ qrCode })));
       setPreviewQrId(detail.items[0]?.id ?? null);
       setBatchTemplateId(detail.items[0]?.templateId ?? null);
     } catch (err) {
@@ -277,10 +262,6 @@ export function DynamicQrGeneratorPage() {
     }
   };
 
-  const secretItems = activeItems.filter(
-    (item): item is { qrCode: QrCodeDto; oneTimeActivationSecret: string } =>
-      Boolean(item.oneTimeActivationSecret)
-  );
   const selectedBatchTemplate =
     batchTemplates.find((t) => t.id === batchTemplateId) ?? null;
   const previewQr =
@@ -305,20 +286,20 @@ export function DynamicQrGeneratorPage() {
         <section data-animate="panel" className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
           <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-white/[0.10]">
             <div>
-              <h1 className="text-lg font-bold text-white">Dynamic QR Code Generator</h1>
+              <h1 className="text-lg font-bold text-white">Create Many QR Boxes</h1>
               <p className="text-xs text-white/60 mt-1">
-                Enter a quantity to mint unique permanent /q/[code] QR codes, place all codes into a print template, and export them together.
+                Each box gets its own permanent link, assigned automatically. All of them open your shop page. Pick a print template and export them together.
               </p>
             </div>
             <div className="text-xs font-mono text-white/55 tabular-nums">
-              1–100 unique codes per batch
+              1–100 boxes per set
             </div>
           </div>
 
           <form onSubmit={handleGenerate} className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-4">
               <label htmlFor="gen-name" className="block text-xs font-medium text-white/75 mb-1.5">
-                Set / Campaign Name
+                Set Name
               </label>
               <input
                 id="gen-name"
@@ -365,22 +346,7 @@ export function DynamicQrGeneratorPage() {
               </div>
             </div>
 
-              <div className="md:col-span-2">
-    <label htmlFor="gen-biz" className="block text-xs font-medium text-white/75 mb-1.5">
-      Business Label
-    </label>
-    <input
-      id="gen-biz"
-      type="text"
-      value={businessName}
-      onChange={(e) => setBusinessName(e.target.value)}
-      placeholder="Optional"
-      className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-    />
-  </div>
-
-
-            <div className={'md:col-span-6'}>
+            <div className="md:col-span-5">
               <label htmlFor="gen-tpl" className="block text-xs font-medium text-white/75 mb-1.5">
                 Print Template Placement
               </label>
@@ -399,32 +365,7 @@ export function DynamicQrGeneratorPage() {
               </Select>
             </div>
 
-            <div className={'md:col-span-6'}>
-              <label htmlFor="gen-url" className="block text-xs font-medium text-white/75 mb-1.5">
-                Initial Destination URL (optional — leave blank to configure each later)
-              </label>
-              <input
-                id="gen-url"
-                type="url"
-                value={destinationUrl}
-                onChange={(e) => setDestinationUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-              />
-            </div>
-
-            <div className="md:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-2">
-              <label className="inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={hubMode}
-                  onChange={(e) => setHubMode(e.target.checked)}
-                  className="rounded border-white/30 bg-black text-[#68EF3F] focus:ring-[#68EF3F]"
-                />
-                <span>
-                  Smart Hub Mode (multi-link business hub + AI Review Assistant)
-                </span>
-              </label>
+            <div className="md:col-span-12 flex flex-wrap items-center justify-end gap-3 pt-2">
               <button
                 type="submit"
                 disabled={generating}
@@ -436,7 +377,7 @@ export function DynamicQrGeneratorPage() {
                   <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
                 <span>
-                  Generate {Math.min(100, Math.max(1, Math.trunc(Number(quantity) || 1)))} Dynamic QR Codes
+                  Create {Math.min(100, Math.max(1, Math.trunc(Number(quantity) || 1)))} QR Boxes
                 </span>
               </button>
             </div>
@@ -453,7 +394,7 @@ export function DynamicQrGeneratorPage() {
             <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-white/[0.10]">
               <div>
                 <div className="text-xs font-mono text-white/55">
-                  {activeBatch.batchCode} · {CATEGORY_LABELS[activeBatch.category]} ·{' '}
+                  {activeBatch.batchCode} ·{' '}
                   {activeItems.length} codes
                 </div>
                 <h2 className="text-base font-semibold text-white mt-1">
@@ -511,40 +452,6 @@ export function DynamicQrGeneratorPage() {
                   )}
                   <span>Export All (ZIP)</span>
                 </button>
-
-                {secretItems.length > 0 && (
-                  <button
-                    type="button"
-                    disabled={downloadingKey !== null}
-                    onClick={async () => {
-                      setDownloadingKey(`inserts-${activeBatch.id}`);
-                      setError(null);
-                      try {
-                        await postAuthorizedDownload(
-                          '/api/batches/insert-sheet.pdf',
-                          {
-                            batchCode: activeBatch.batchCode,
-                            items: secretItems.map((i) => ({
-                              publicCode: i.qrCode.publicCode,
-                              oneTimeActivationSecret: i.oneTimeActivationSecret,
-                            })),
-                          },
-                          `batch-${activeBatch.batchCode}-activation-inserts.pdf`
-                        );
-                      } catch (err) {
-                        setError(
-                          err instanceof Error ? err.message : 'Unable to export insert PDF.'
-                        );
-                      } finally {
-                        setDownloadingKey(null);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#FFB37A] bg-[#1E140E] border border-[#FFB37A]/35 hover:bg-[#291b12] disabled:opacity-50 rounded-xl whitespace-nowrap"
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>Print Activation Inserts PDF</span>
-                  </button>
-                )}
 
                 <button
                   type="button"
@@ -674,7 +581,6 @@ export function DynamicQrGeneratorPage() {
                       <th className="py-2.5 px-4">Public Code</th>
                       <th className="py-2.5 px-4">Permanent URL</th>
                       <th className="py-2.5 px-4">Status</th>
-                      {secretItems.length > 0 && <th className="py-2.5 px-4">One-Time Activation Code</th>}
                       <th className="py-2.5 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -704,11 +610,6 @@ export function DynamicQrGeneratorPage() {
                           <td className="py-2.5 px-4">
                             <StatusText status={item.qrCode.status} />
                           </td>
-                          {secretItems.length > 0 && (
-                            <td className="py-2.5 px-4 font-mono text-white select-all">
-                              {item.oneTimeActivationSecret ?? '—'}
-                            </td>
-                          )}
                           <td className="py-2.5 px-4 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-3">
                               <Link
@@ -767,7 +668,6 @@ export function DynamicQrGeneratorPage() {
                   <tr className="border-b border-white/[0.10] bg-white/[0.04] text-xs font-medium text-white/55">
                     <th className="py-3 px-4">Batch Code</th>
                     <th className="py-3 px-4">Campaign / Set Name</th>
-                    <th className="py-3 px-4">Category</th>
                     <th className="py-3 px-4 text-right">Quantity</th>
                     <th className="py-3 px-4 text-right">Created</th>
                     <th className="py-3 px-4 text-right">Print & Export</th>
@@ -780,7 +680,6 @@ export function DynamicQrGeneratorPage() {
                         {b.batchCode}
                       </td>
                       <td className="py-3 px-4 font-medium text-white">{b.name}</td>
-                      <td className="py-3 px-4 text-white/75">{CATEGORY_LABELS[b.category]}</td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-white">
                         {b.quantityCreated}
                       </td>

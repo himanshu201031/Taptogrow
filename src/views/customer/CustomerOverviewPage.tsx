@@ -14,7 +14,6 @@ import {
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ActivationSecretBanner } from '../../components/ActivationSecretBanner.tsx';
 import {
   CategoryDistributionChart,
   DailyScanTrendChart,
@@ -42,14 +41,9 @@ export function CustomerOverviewPage() {
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [revealedSecret, setRevealedSecret] = useState<{
-    publicCode: string;
-    secret: string;
-  } | null>(null);
   const [recentCreatedQr, setRecentCreatedQr] = useState<{ id: number; publicCode: string } | null>(
     null
   );
-  const [claimCode, setClaimCode] = useState('');
   const dashboardRef = useRef<HTMLDivElement>(null);
 
   useDashboardEntrance(dashboardRef, [loading, Boolean(data)]);
@@ -81,13 +75,6 @@ export function CustomerOverviewPage() {
     loadAnalytics();
   }, [loadAnalytics]);
 
-  const handleClaimSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const clean = claimCode.trim().toUpperCase();
-    if (!clean) return;
-    router.push(`/activate/${encodeURIComponent(clean)}`);
-  };
-
   const totalCodes = data?.totalCodes ?? 0;
   const activePct = totalCodes > 0 ? Math.round(((data?.activeCount ?? 0) / totalCodes) * 100) : 0;
   const unconfiguredPct =
@@ -106,27 +93,19 @@ export function CustomerOverviewPage() {
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Create QR Code</span>
+          <span>New QR Box</span>
         </button>
       }
     >
       <div ref={dashboardRef} className="space-y-6">
-        {revealedSecret && (
-          <ActivationSecretBanner
-            publicCode={revealedSecret.publicCode}
-            activationSecret={revealedSecret.secret}
-            onDismiss={() => setRevealedSecret(null)}
-          />
-        )}
-
         {recentCreatedQr && (
           <div className="bg-[#0F241B] border border-[#58B58C]/35 rounded-3xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-white/80">
-              Dynamic QR code{' '}
+              QR box{' '}
               <span className="font-mono font-semibold text-[#68EF3F]">
                 {recentCreatedQr.publicCode}
               </span>{' '}
-              is ready for printing on the White and Black cards.
+              is live and ready to print.
             </div>
             <div className="flex items-center gap-2">
               <Link
@@ -199,7 +178,7 @@ export function CustomerOverviewPage() {
           >
             <div className="flex items-center justify-between gap-2">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
-                Unconfigured
+                Not linked
               </div>
               <span className="grid size-8 place-items-center rounded-xl bg-[#B35D33] text-[#FFB37A]">
                 <Clock className="size-4" aria-hidden="true" />
@@ -275,7 +254,7 @@ export function CustomerOverviewPage() {
             <div className="mt-4 flex flex-wrap items-center gap-3 text-xs tabular-nums">
               <span className="font-medium text-[#58B58C]">{data?.activeCount ?? 0} Active</span>
               <span aria-hidden="true" className="text-white/25">·</span>
-              <span className="font-medium text-[#FFB37A]">{data?.unconfiguredCount ?? 0} Unconfigured</span>
+              <span className="font-medium text-[#FFB37A]">{data?.unconfiguredCount ?? 0} Not linked</span>
               <span aria-hidden="true" className="text-white/25">·</span>
               <span className="font-medium text-[#FF77B4]">{data?.disabledCount ?? 0} Disabled</span>
             </div>
@@ -291,8 +270,8 @@ export function CustomerOverviewPage() {
                 <ArrowRight className="size-4 opacity-80 group-hover:translate-x-0.5 transition-transform" />
               </div>
               <div className="mt-4">
-                <div className="text-sm font-semibold">Batch Generator</div>
-                <div className="text-[11px] text-white/75 mt-0.5">Generate N codes &amp; A4 PDF</div>
+                <div className="text-sm font-semibold">Create Many Boxes</div>
+                <div className="text-[11px] text-white/75 mt-0.5">Several boxes &amp; A4 PDF</div>
               </div>
             </Link>
 
@@ -320,39 +299,10 @@ export function CustomerOverviewPage() {
               </div>
               <div className="mt-4">
                 <div className="text-sm font-semibold">QR Inventory</div>
-                <div className="text-[11px] text-white/75 mt-0.5">Print artwork &amp; requests</div>
+                <div className="text-[11px] text-white/75 mt-0.5">Links &amp; print cards</div>
               </div>
             </Link>
           </div>
-        </div>
-
-        {/* Claim Physical QR Panel */}
-        <div
-          data-animate="panel"
-          className="rounded-3xl border border-white/[0.12] bg-[#0D0D10] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div>
-            <h2 className="text-sm font-semibold text-white">Activate a Printed QR Package</h2>
-            <p className="text-xs text-white/55 mt-1">
-              Enter the public code printed below your QR square to claim and configure its destination.
-            </p>
-          </div>
-          <form onSubmit={handleClaimSubmit} className="flex items-center gap-2 shrink-0">
-            <input
-              type="text"
-              value={claimCode}
-              onChange={(e) => setClaimCode(e.target.value.toUpperCase())}
-              placeholder="e.g. A8F2K9M4"
-              aria-label="QR Public Code"
-              className="w-40 px-3 py-2 text-xs font-mono uppercase bg-[#141418] text-white placeholder:text-white/35 border border-white/[0.16] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl whitespace-nowrap transition-colors"
-            >
-              Open Setup
-            </button>
-          </form>
         </div>
 
         {/* Responsive Recharts Analytics Row */}
@@ -397,14 +347,8 @@ export function CustomerOverviewPage() {
         open={createOpen}
         isAdmin={false}
         onClose={() => setCreateOpen(false)}
-        onCreated={({ qrCode, oneTimeActivationSecret }) => {
+        onCreated={({ qrCode }) => {
           setRecentCreatedQr({ id: qrCode.id, publicCode: qrCode.publicCode });
-          if (oneTimeActivationSecret) {
-            setRevealedSecret({
-              publicCode: qrCode.publicCode,
-              secret: oneTimeActivationSecret,
-            });
-          }
           loadOverview();
           loadAnalytics();
         }}

@@ -181,7 +181,7 @@ export function LandingPage() {
     e.preventDefault();
     const clean = lookupCode.trim().toUpperCase();
     if (!clean) return;
-    router.push(`/activate/${encodeURIComponent(clean)}`);
+    router.push(`/q/${encodeURIComponent(clean)}`);
   };
 
   const isSignedIn = Boolean(profile);
@@ -361,7 +361,7 @@ export function LandingPage() {
           {/* GSAP ScrollTrigger Horizontal Storyline Showcase */}
           <StorylineShowcase isSignedIn={isSignedIn} />
 
-          {/* Quick Claim / Activate Code */}
+          {/* Open a QR box by its code */}
           <section
             id="claim-code"
             className="scroll-mt-20 border-t border-white/[0.12] bg-black py-16 lg:py-20"
@@ -379,13 +379,13 @@ export function LandingPage() {
                 className="mx-auto mb-5 size-16"
               />
               <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#68EF3F] uppercase">
-                First-Time Package Claim
+                Look Up a QR Box
               </div>
               <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-white">
-                Have an unconfigured QR code?
+                Have a FolioQR box?
               </h2>
               <p className="text-sm sm:text-base text-white/60 mt-2">
-                Enter the public code printed below your QR square to open its protected activation page and lock your destination.
+                Enter the code printed below the QR square to open the shop page it belongs to.
               </p>
               <form
                 onSubmit={handleLookupSubmit}
@@ -403,7 +403,7 @@ export function LandingPage() {
                   type="submit"
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>Open Setup</span>
+                  <span>Open Page</span>
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
               </form>

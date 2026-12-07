@@ -100,14 +100,32 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
       return {
         found: true,
         publicCode: qr.publicCode,
-        category: qr.category as any,
-        platform: null,
         status: qr.status as any,
-        destinationUrl: qr.status === 'active' ? qr.destinationUrl : null,
         businessName: qr.businessName,
-        destinationLabel: qr.destinationLabel,
-        hubMode: qr.hubMode,
+        businessId: qr.businessId,
       };
+    },
+    // A box is created for a shop: system-assigned code, live immediately, no destination URL
+    createSingleQrCode: async (params: any) => {
+      if (params.actor.role !== 'admin') throw new actual.DomainError('Forbidden', 403);
+      const biz = memDb.businesses.get(params.businessId);
+      if (!biz) throw new actual.DomainError('Selected shop is unavailable.', 403);
+      const id = memDb.nextQrId++;
+      const qr: MemQr = {
+        id,
+        publicCode: `K8F3X9P${id}`,
+        businessId: biz.id,
+        ownerUid: biz.ownerUid,
+        status: 'active',
+        hubMode: true,
+        category: 'custom_url',
+        scanCount: 3,
+        businessName: biz.name,
+        destinationLabel: params.label ?? null,
+        destinationUrl: null,
+      };
+      memDb.qrs.set(qr.publicCode, qr);
+      return { qrCode: qr };
     },
   };
 });
@@ -250,28 +268,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
     },
     replaceBusinessLinksAdmin: async () => [],
     linkQrCodesToBusinessAdmin: async () => [],
-    generateQrForBusinessAdmin: async (admin: any, businessId: number) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      const biz = memDb.businesses.get(businessId);
-      if (!biz) throw new DomainError('Business not found.', 404);
-      const id = memDb.nextQrId++;
-      const publicCode = `K8F3X9P${id}`;
-      const qr: MemQr = {
-        id,
-        publicCode,
-        businessId: biz.id,
-        ownerUid: biz.ownerUid,
-        status: 'active',
-        hubMode: true,
-        category: 'google_review',
-        scanCount: 3,
-        businessName: biz.name,
-        destinationLabel: 'Smart Hub',
-        destinationUrl: null,
-      };
-      memDb.qrs.set(publicCode, qr);
-      return qr;
-    },
     getBusinessAdminPreview: async (admin: any, businessId: number) => {
       if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
       const biz = memDb.businesses.get(businessId);
@@ -533,7 +529,7 @@ describe('Dynamic QR Business Smart Hub Link Manager & Public Resolution', () =>
       createdLinks.push(body.link);
     }
 
-    // 4. Admin generates permanent Smart Hub QR
+    // 4. Admin creates a QR box for the shop; its permanent link is assigned by the system
     const qrRes = await fetch(`${baseUrl}/api/admin/businesses/${business.id}/generate-qr`, {
       method: 'POST',
       headers: {
@@ -545,6 +541,8 @@ describe('Dynamic QR Business Smart Hub Link Manager & Public Resolution', () =>
     expect(qrRes.status).toBe(201);
     const { qrCode, permanentUrl } = await qrRes.json();
     expect(permanentUrl).toContain(`/q/${qrCode.publicCode}`);
+    expect(qrCode.destinationUrl).toBeNull();
+    expect(qrCode.businessId).toBe(business.id);
 
     // 5. Public scanner opens permanent Smart Hub
     const pub1 = await fetch(`${baseUrl}/api/public/business/${qrCode.publicCode}`);

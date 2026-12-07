@@ -11,7 +11,7 @@ const STATUS_META: Record<
     Icon: CheckCircle2,
   },
   unconfigured: {
-    label: 'Unconfigured',
+    label: 'Not linked',
     colorClass: 'text-[#FFB37A]',
     Icon: Clock,
   },

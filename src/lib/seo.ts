@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const SITE_NAME = 'FolioQR';
 export const DEFAULT_TITLE = 'FolioQR — Dynamic QR Code & Commercial Print Platform';
 export const DEFAULT_DESCRIPTION =
-  'Create permanent dynamic QR codes for Google Reviews, social media and custom links. Change destinations anytime without reprinting and export print-ready PDFs.';
+  'Permanent QR and NFC boxes for shops. Every box opens your own page of links and Google reviews. Edit the page anytime without reprinting a single box.';
 
 export const INDEX_ROBOTS: Metadata['robots'] = {
   index: true,
