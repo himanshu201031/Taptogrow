@@ -48,6 +48,30 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Please enter your password.').max(200),
 });
 
+// A small profile picture uploaded from the browser (shrunk there first). Raster only.
+export const AVATAR_MAX_CHARS = 60_000;
+export const profileAvatarSchema = z
+  .string()
+  .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'Only PNG, JPEG or WebP pictures are allowed.')
+  .max(AVATAR_MAX_CHARS, 'That picture is too large. Try a smaller one.');
+
+export const updateProfileSchema = z
+  .object({
+    displayName: z.string().trim().min(1, 'Please enter your name.').max(100).optional(),
+    avatarUrl: profileAvatarSchema.nullable().optional(),
+  })
+  .refine((data) => data.displayName !== undefined || data.avatarUrl !== undefined, 'Nothing to update.');
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(200).optional(),
+  newPassword: passwordSchema,
+});
+
+export const changeEmailSchema = z.object({
+  email: emailSchema,
+  currentPassword: z.string().min(1, 'Enter your current password to confirm.').max(200),
+});
+
 // Login an admin sets up for a business owner: where they sign in from, and a starting password.
 export const ownerLoginSchema = z.object({
   identifier: identifierSchema,

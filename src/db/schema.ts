@@ -1,5 +1,7 @@
 import { relations } from 'drizzle-orm';
+import type { PageDesign } from '../lib/pageDesign.ts';
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -27,6 +29,7 @@ export const users = pgTable('users', {
   email: text('email').unique(), // null for accounts that sign in with a phone number
   phone: text('phone').unique(), // digits only, see parseLoginIdentifier
   displayName: text('display_name'),
+  avatarUrl: text('avatar_url'), // small uploaded profile picture (data URL), see profileAvatarSchema
   role: text('role').notNull().default('customer'), // always 'customer'; admins live in the admins table
   passwordHash: text('password_hash'), // scrypt "salt:hash"; null for Google-only accounts
   googleSub: text('google_sub').unique(), // Google account ID once linked
@@ -94,6 +97,9 @@ export const businessLinks = pgTable(
     businessId: integer('business_id')
       .references(() => businesses.id, { onDelete: 'cascade' })
       .notNull(),
+    // null = a shop-wide link (shown on every box). Set = a link only this box shows, and a box
+    // with any links of its own shows those instead of the shop's.
+    qrCodeId: integer('qr_code_id').references((): AnyPgColumn => qrCodes.id, { onDelete: 'cascade' }),
     linkType: text('link_type').notNull(), // 'google_review' | 'whatsapp' | 'instagram' | 'facebook' | 'website' | 'menu' | 'booking' | 'maps' | 'youtube' | 'linkedin' | 'custom'
     label: text('label').notNull(),
     description: text('description'),
@@ -106,6 +112,7 @@ export const businessLinks = pgTable(
   },
   (table) => [
     index('idx_business_links_business_id').on(table.businessId),
+    index('idx_business_links_qr_code_id').on(table.qrCodeId),
     index('idx_business_links_type').on(table.linkType),
   ]
 );
@@ -197,6 +204,16 @@ export const qrCodes = pgTable(
     index('idx_qr_codes_status').on(table.status),
   ]
 );
+
+// The custom look of one box's scan page. Kept out of qr_codes because it can hold images,
+// and box lists should stay light.
+export const qrPageDesigns = pgTable('qr_page_designs', {
+  qrCodeId: integer('qr_code_id')
+    .primaryKey()
+    .references(() => qrCodes.id, { onDelete: 'cascade' }),
+  design: jsonb('design').$type<PageDesign>().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
 
 export const activationCredentials = pgTable(
   'activation_credentials',

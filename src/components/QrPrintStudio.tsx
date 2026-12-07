@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { animateTemplateSwap, useTemplatePreviewEntrance } from '../lib/animations.ts';
 import { apiFetch, downloadAuthorizedFile, fetchAuthorizedText } from '../lib/api.ts';
 import type { QrCodeDto, QrTemplateDto } from '../types/domain.ts';
+import { CollapsibleSection } from './CollapsibleSection.tsx';
 import { ReviewPrintCardsPanel } from './ReviewPrintCardsPanel.tsx';
 
 export function QrPrintStudio(props: {
@@ -123,8 +124,23 @@ export function QrPrintStudio(props: {
 
   return (
     <div className="space-y-6">
-      <ReviewPrintCardsPanel qrCode={qrCode} />
+      <CollapsibleSection
+        storageKey="print-cards"
+        anchorId="print-cards"
+        title="Print Cards"
+        description="White, Black and Hub cards with this box's QR, ready to customise and print"
+        icon={<Printer className="w-4 h-4" aria-hidden="true" />}
+      >
+        <ReviewPrintCardsPanel qrCode={qrCode} />
+      </CollapsibleSection>
 
+      <CollapsibleSection
+        storageKey="print-templates"
+        title="Ready-to-Print Templates"
+        description="Stickers, tents and posters as exact-size PDF, PNG and SVG"
+        icon={<FileText className="w-4 h-4" aria-hidden="true" />}
+        defaultOpen={false}
+      >
       <section ref={studioRef} className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-white/[0.10]">
           <div>
@@ -324,6 +340,7 @@ export function QrPrintStudio(props: {
           </div>
         </div>
       </section>
+      </CollapsibleSection>
     </div>
   );
 }

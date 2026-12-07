@@ -299,6 +299,26 @@
 
 
 
+/* ---------- Browser autofill ----------
+   Chrome paints saved emails and passwords on a pale blue background. Keep the app's dark
+   field instead (the inset shadow is the only way to cover the browser's own colour). */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+  box-shadow: 0 0 0 1000px #141418 inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+input:-webkit-autofill:focus {
+  box-shadow:
+    0 0 0 1000px #141418 inset,
+    0 0 0 2px #68ef3f;
+}
+
 /* ---------- Confirm dialog ---------- */
 .folio-confirm-backdrop {
   animation: folio-confirm-fade 140ms ease-out;

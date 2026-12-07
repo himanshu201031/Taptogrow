@@ -435,10 +435,6 @@ export const createTemplateSchema = z.object({
 
 export const updateTemplateSchema = createTemplateSchema.partial();
 
-export const updateProfileSchema = z.object({
-  displayName: z.string().trim().min(1).max(100),
-});
-
 export const updateBatchTemplateSchema = z.object({
   templateId: z.number().int().positive(),
 });

@@ -9,6 +9,8 @@ import {
   Layers,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   QrCode,
   ShieldCheck,
   Sparkles,
@@ -18,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -32,7 +34,7 @@ interface NavItem {
 
 const CUSTOMER_NAV: NavItem[] = [
   { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, iconColor: 'text-[#A9B2FF]' },
-  { label: 'Smart Hub', to: '/dashboard/business', icon: Building2, iconColor: 'text-[#68EF3F]' },
+  { label: 'Shop Page', to: '/dashboard/business', icon: Building2, iconColor: 'text-[#68EF3F]' },
   { label: 'My QR Codes', to: '/dashboard/qr-codes', icon: QrCode, iconColor: 'text-[#68EF3F]' },
   { label: 'Analytics', to: '/dashboard/analytics', icon: BarChart3, iconColor: 'text-[#58B58C]' },
   { label: 'Profile', to: '/dashboard/profile', icon: User, iconColor: 'text-white/70' },
@@ -51,6 +53,8 @@ const ADMIN_NAV: NavItem[] = [
   { label: 'Audit Logs', to: '/admin/audit-logs', icon: FileText, iconColor: 'text-white/60' },
 ];
 
+const SIDEBAR_STORAGE_KEY = 'folioqr:sidebar-collapsed';
+
 export function WorkspaceShell(props: {
   mode: 'customer' | 'admin';
   breadcrumb: string;
@@ -65,9 +69,42 @@ export function WorkspaceShell(props: {
 
   const navItems = mode === 'admin' ? ADMIN_NAV : CUSTOMER_NAV;
 
+  // Desktop sidebar can shrink to an icon rail; the choice is remembered.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1');
+    } catch {
+      // Storage unavailable: keep it expanded
+    }
+  }, []);
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
-  const renderNavLinks = (layoutPrefix: string) => (
-    <nav className="space-y-1 px-3 py-4" aria-label="Workspace navigation">
+  const accountName = profile?.displayName || profile?.email || 'Account';
+  const avatar = profile?.avatarUrl ? (
+    <img src={profile.avatarUrl} alt="" className="size-8 rounded-full object-cover shrink-0" />
+  ) : (
+    <span
+      aria-hidden="true"
+      className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.10] text-xs font-semibold text-white"
+    >
+      {accountName.trim().charAt(0).toUpperCase() || '?'}
+    </span>
+  );
+
+
+  const renderNavLinks = (layoutPrefix: string, iconsOnly = false) => (
+    <nav className={`space-y-1 py-4 ${iconsOnly ? 'px-2.5' : 'px-3'}`} aria-label="Workspace navigation">
       {navItems.map((item) => {
         const Icon = item.icon;
         const active =
@@ -79,7 +116,12 @@ export function WorkspaceShell(props: {
             key={item.to}
             href={item.to}
             onClick={() => setMobileMenuOpen(false)}
-            className={`relative flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap ${
+            title={iconsOnly ? item.label : undefined}
+            aria-label={iconsOnly ? item.label : undefined}
+            aria-current={active ? 'page' : undefined}
+            className={`relative flex items-center gap-2.5 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap ${
+              iconsOnly ? 'justify-center px-0' : 'px-3.5'
+            } ${
               active
                 ? 'text-[#0B0B0C] font-semibold'
                 : 'text-white/65 hover:text-white hover:bg-white/[0.06]'
@@ -96,7 +138,7 @@ export function WorkspaceShell(props: {
               className={`relative z-10 w-4 h-4 shrink-0 ${active ? 'text-[#0B0B0C]' : item.iconColor}`}
               aria-hidden="true"
             />
-            <span className="relative z-10">{item.label}</span>
+            {!iconsOnly && <span className="relative z-10">{item.label}</span>}
           </Link>
         );
       })}
@@ -107,47 +149,72 @@ export function WorkspaceShell(props: {
     <LazyMotion features={domAnimation}>
       <div className="min-h-screen flex bg-black text-white">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#070709] border-r border-white/[0.12]">
-          <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.12]">
+        <aside
+          className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-[#070709] border-r border-white/[0.12] transition-[width] duration-200 motion-reduce:transition-none ${
+            collapsed ? 'lg:w-[72px]' : 'lg:w-64'
+          }`}
+        >
+          <div
+            className={`h-16 flex items-center border-b border-white/[0.12] ${
+              collapsed ? 'justify-center px-2' : 'justify-between px-5'
+            }`}
+          >
             <Link
               href="/"
+              aria-label={collapsed ? 'FolioQR home' : undefined}
               className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white whitespace-nowrap"
             >
               <span className="grid size-7 place-items-center rounded-lg bg-[#68EF3F] text-[#0B0B0C]">
                 <QrCode className="size-4" aria-hidden="true" />
               </span>
-              <span>FolioQR</span>
+              {!collapsed && <span>FolioQR</span>}
             </Link>
-            <span className="px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.12] font-mono text-[11px] font-medium text-white/70">
-              {mode === 'admin' ? 'Admin' : 'Studio'}
-            </span>
+            {!collapsed && (
+              <span className="px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.12] font-mono text-[11px] font-medium text-white/70">
+                {mode === 'admin' ? 'Admin' : 'Studio'}
+              </span>
+            )}
           </div>
 
-          <div className="flex-1 overflow-y-auto">{renderNavLinks('desktop')}</div>
+          <div className="flex-1 overflow-y-auto overflow-x-hidden">{renderNavLinks('desktop', collapsed)}</div>
 
-          <div className="p-4 border-t border-white/[0.12] space-y-3 bg-[#0B0B0E]">
+          <div className={`border-t border-white/[0.12] space-y-2 bg-[#0B0B0E] ${collapsed ? 'p-2.5' : 'p-4'}`}>
             {profile?.role === 'admin' && (
               <Link
                 href={mode === 'admin' ? '/dashboard' : '/admin'}
-                className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[#68EF3F] bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] rounded-xl transition-colors whitespace-nowrap"
+                title={collapsed ? (mode === 'admin' ? 'Customer View' : 'Admin Console') : undefined}
+                aria-label={collapsed ? (mode === 'admin' ? 'Customer View' : 'Admin Console') : undefined}
+                className={`flex items-center gap-2 py-2 text-xs font-medium text-[#68EF3F] bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] rounded-xl transition-colors whitespace-nowrap ${
+                  collapsed ? 'justify-center px-0' : 'px-3'
+                }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{mode === 'admin' ? 'Customer View' : 'Admin Console'}</span>
+                {!collapsed && <span>{mode === 'admin' ? 'Customer View' : 'Admin Console'}</span>}
               </Link>
             )}
-            <div className="px-1">
-              <div className="text-xs font-semibold text-white truncate">
-                {profile?.displayName || profile?.email}
-              </div>
-              <div className="text-xs text-white/50 truncate">{profile?.email}</div>
+            <div
+              className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : 'px-1'}`}
+              title={collapsed ? accountName : undefined}
+            >
+              {avatar}
+              {!collapsed && (
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-white truncate">{accountName}</div>
+                  <div className="text-xs text-white/50 truncate">{profile?.email}</div>
+                </div>
+              )}
             </div>
             <button
               type="button"
               onClick={logout}
-              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-white/70 hover:text-[#FF77B4] hover:bg-white/[0.06] rounded-xl transition-colors whitespace-nowrap"
+              title={collapsed ? 'Sign Out' : undefined}
+              aria-label={collapsed ? 'Sign Out' : undefined}
+              className={`w-full flex items-center gap-2 py-2 text-xs font-medium text-white/70 hover:text-[#FF77B4] hover:bg-white/[0.06] rounded-xl transition-colors whitespace-nowrap ${
+                collapsed ? 'justify-center px-0' : 'px-3'
+              }`}
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Sign Out</span>
+              {!collapsed && <span>Sign Out</span>}
             </button>
           </div>
         </aside>
@@ -192,7 +259,11 @@ export function WorkspaceShell(props: {
         )}
 
         {/* Main Content */}
-        <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        <div
+          className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 motion-reduce:transition-none ${
+            collapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
+          }`}
+        >
           <header className="h-16 bg-black/90 backdrop-blur-md border-b border-white/[0.12] px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -202,6 +273,20 @@ export function WorkspaceShell(props: {
                 className="lg:hidden p-2 text-white/70 hover:text-white rounded-lg hover:bg-white/[0.08]"
               >
                 <Menu className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="hidden lg:inline-flex p-2 -ml-2 text-white/70 hover:text-white rounded-lg hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68EF3F]"
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="w-[18px] h-[18px]" aria-hidden="true" />
+                ) : (
+                  <PanelLeftClose className="w-[18px] h-[18px]" aria-hidden="true" />
+                )}
               </button>
               <div className="text-sm font-medium text-white/75 truncate">{breadcrumb}</div>
             </div>

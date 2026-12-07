@@ -9,6 +9,7 @@ import type {
   TagSentiment,
   UserRole,
 } from '../lib/validation/qr.ts';
+import type { PageDesign } from '../lib/pageDesign.ts';
 
 export interface UserProfileDto {
   id: number;
@@ -18,6 +19,10 @@ export interface UserProfileDto {
   role: UserRole;
   createdAt: string;
   updatedAt: string;
+  avatarUrl?: string | null;
+  loginKind?: 'email' | 'phone';
+  hasPassword?: boolean;
+  googleLinked?: boolean;
 }
 
 export interface TemplateThemeConfigDto {
@@ -236,6 +241,7 @@ export interface PublicSmartHubDto {
     displayOrder: number;
     isEnabled?: boolean;
   }>;
+  design?: PageDesign | null;
   googleReviewUrl: string | null;
   tags: Array<{
     id: number;

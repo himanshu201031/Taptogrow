@@ -21,13 +21,24 @@ const URL_PLACEHOLDERS: Partial<Record<HubLinkType, string>> = {
 const INPUT_CLASS =
   'w-full px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]';
 
-// The shop owner's editor for the buttons customers see after scanning any of the shop's boxes.
+// Editor for a list of page buttons: the shop's links (default), or one box's own links
+// when `basePath` points at that box.
 export function ShopLinksEditor(props: {
   links: BusinessLinkDto[];
   disabled?: boolean;
+  basePath?: string;
+  title?: string;
+  hint?: string;
   onChanged: () => void;
 }) {
-  const { links, disabled = false, onChanged } = props;
+  const {
+    links,
+    disabled = false,
+    basePath = '/api/business/links',
+    title = 'Links on Your Shop Page',
+    hint = 'Customers see these buttons after scanning your QR boxes, unless a box has its own links. Changes go live straight away.',
+    onChanged,
+  } = props;
   const confirm = useConfirm();
   const [editingId, setEditingId] = useState<number | 'new' | null>(null);
   const [linkType, setLinkType] = useState<HubLinkType>('google_review');
@@ -80,15 +91,15 @@ export function ShopLinksEditor(props: {
     });
     const saved = await run('form', () =>
       editingId === 'new'
-        ? apiFetch('/api/business/links', { method: 'POST', body })
-        : apiFetch(`/api/business/links/${editingId}`, { method: 'PATCH', body })
+        ? apiFetch(basePath, { method: 'POST', body })
+        : apiFetch(`${basePath}/${editingId}`, { method: 'PATCH', body })
     );
     if (saved) setEditingId(null);
   };
 
   const handleToggle = (link: BusinessLinkDto) =>
     run(link.id, () =>
-      apiFetch(`/api/business/links/${link.id}`, {
+      apiFetch(`${basePath}/${link.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ isEnabled: !link.isEnabled }),
       })
@@ -97,13 +108,13 @@ export function ShopLinksEditor(props: {
   const handleDelete = async (link: BusinessLinkDto) => {
     const ok = await confirm({
       title: `Remove "${link.label}"?`,
-      message: 'Customers will no longer see this button on your shop page.',
+      message: 'Customers will no longer see this button.',
       confirmLabel: 'Remove',
       cancelLabel: 'Keep it',
       tone: 'danger',
     });
     if (!ok) return;
-    void run(link.id, () => apiFetch(`/api/business/links/${link.id}`, { method: 'DELETE' }));
+    void run(link.id, () => apiFetch(`${basePath}/${link.id}`, { method: 'DELETE' }));
   };
 
   const handleMove = (index: number, direction: -1 | 1) => {
@@ -112,7 +123,7 @@ export function ShopLinksEditor(props: {
     if (target < 0 || target >= ids.length) return;
     [ids[index], ids[target]] = [ids[target], ids[index]];
     void run('order', () =>
-      apiFetch('/api/business/links/reorder', {
+      apiFetch(`${basePath}/reorder`, {
         method: 'PUT',
         body: JSON.stringify({ linkIds: ids }),
       })
@@ -124,7 +135,7 @@ export function ShopLinksEditor(props: {
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.10]">
         <div className="flex items-center gap-2">
           <Link2 className="w-4 h-4 text-[#A9B2FF]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-white">Links on Your Shop Page</h2>
+          <h2 className="text-sm font-semibold text-white">{title}</h2>
         </div>
         {editingId === null && (
           <button
@@ -142,7 +153,7 @@ export function ShopLinksEditor(props: {
       <p className="text-xs text-white/55 mt-3 leading-relaxed">
         {disabled
           ? 'Save your shop profile first, then add the links customers should see.'
-          : 'Customers see these buttons after scanning any of your QR boxes. Changes go live straight away.'}
+          : hint}
       </p>
 
       {error && (

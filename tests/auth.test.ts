@@ -32,7 +32,7 @@ vi.mock('../src/server/services/users.ts', async () => {
       return { ...customer, email: input.email };
     },
     upsertGoogleUser: async () => customer,
-    updateUserDisplayName: async () => customer,
+    updateUserProfile: async () => customer,
     updateAdminDisplayName: async () => admin,
     listAllUsers: async () => [customer],
   };

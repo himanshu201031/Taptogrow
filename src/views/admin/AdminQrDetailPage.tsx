@@ -1,9 +1,11 @@
 'use client';
 
-import { ArrowLeft, ExternalLink, Loader2, Lock, Pencil, Store } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, Lock, Pencil, Smartphone, Store } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { BoxLinksPanel } from '../../components/BoxLinksPanel.tsx';
+import { CollapsibleSection } from '../../components/CollapsibleSection.tsx';
 import { QrPrintStudio } from '../../components/QrPrintStudio.tsx';
 import { Select } from '../../components/Select.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
@@ -245,6 +247,22 @@ export function AdminQrDetailPage() {
               )}
             </form>
           </section>
+
+          {qr.businessId && (
+            <CollapsibleSection
+              storageKey="box-page"
+              title="Page This Box Opens"
+              description="Design, links and a live preview of what customers see after scanning"
+              icon={<Smartphone className="w-4 h-4" aria-hidden="true" />}
+            >
+              <BoxLinksPanel
+                key={qr.businessId}
+                qrCodeId={qr.id}
+                publicCode={qr.publicCode}
+                shopLinksHref={`/admin/businesses/${qr.businessId}/links`}
+              />
+            </CollapsibleSection>
+          )}
 
           <QrPrintStudio
             qrCode={qr}

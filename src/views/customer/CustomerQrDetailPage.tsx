@@ -1,9 +1,11 @@
 'use client';
 
-import { ArrowLeft, Check, Copy, ExternalLink, Loader2, Lock, Pencil } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, Loader2, Lock, Pencil, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { BoxLinksPanel } from '../../components/BoxLinksPanel.tsx';
+import { CollapsibleSection } from '../../components/CollapsibleSection.tsx';
 import { QrPrintStudio } from '../../components/QrPrintStudio.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
@@ -124,7 +126,7 @@ export function CustomerQrDetailPage() {
                 <div className="mt-1.5 bg-[#141418] border border-white/[0.12] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs text-white/70 leading-relaxed">
                     {detail.qrCode.businessId
-                      ? 'Scanning this box opens your shop page. Edit its links and details any time.'
+                      ? 'Scanning this box opens your shop page. Its links can be the shop\'s or its own; set that below.'
                       : 'This box is not linked to a shop yet. Ask the administrator to link it.'}
                   </span>
                   {detail.qrCode.businessId && (
@@ -140,6 +142,21 @@ export function CustomerQrDetailPage() {
               </div>
             </div>
           </section>
+
+          {detail.qrCode.businessId && (
+            <CollapsibleSection
+              storageKey="box-page"
+              title="Page This Box Opens"
+              description="Design, links and a live preview of what customers see after scanning"
+              icon={<Smartphone className="w-4 h-4" aria-hidden="true" />}
+            >
+              <BoxLinksPanel
+                qrCodeId={detail.qrCode.id}
+                publicCode={detail.qrCode.publicCode}
+                shopLinksHref="/dashboard/business"
+              />
+            </CollapsibleSection>
+          )}
 
           <QrPrintStudio
             qrCode={detail.qrCode}

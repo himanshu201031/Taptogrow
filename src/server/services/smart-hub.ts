@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import {
   businesses,
@@ -9,8 +9,10 @@ import {
   categoryTags,
   promptTemplates,
   qrCodes,
+  qrPageDesigns,
   qrScanEvents,
 } from '../../db/schema.ts';
+import { isDefaultPageDesign, normalizePageDesign, type PageDesign } from '../../lib/pageDesign.ts';
 import {
   BUSINESS_CATEGORIES,
   BUSINESS_CATEGORY_LABELS,
@@ -281,6 +283,14 @@ export function getCurrentPeriodKey(date = new Date()): string {
   return `${year}-${month}`;
 }
 
+// Links belong either to the whole shop (qrCodeId null) or to one box of that shop.
+function linkScope(businessId: number, qrCodeId: number | null) {
+  return and(
+    eq(businessLinks.businessId, businessId),
+    qrCodeId === null ? isNull(businessLinks.qrCodeId) : eq(businessLinks.qrCodeId, qrCodeId)
+  );
+}
+
 export interface HubLinkInput {
   linkType: HubLinkType;
   label: string;
@@ -494,7 +504,7 @@ export async function getBusinessForOwner(ownerUid: string) {
     db
       .select()
       .from(businessLinks)
-      .where(eq(businessLinks.businessId, business.id))
+      .where(linkScope(business.id, null))
       .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id)),
     db
       .select()
@@ -643,7 +653,7 @@ export async function listAllBusinessesAdmin() {
     db
       .select()
       .from(businessLinks)
-      .where(inArray(businessLinks.businessId, ids))
+      .where(and(inArray(businessLinks.businessId, ids), isNull(businessLinks.qrCodeId)))
       .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id)),
     db
       .select({
@@ -843,7 +853,7 @@ export async function getBusinessAdminDetail(admin: UserProfile, businessId: num
     db
       .select()
       .from(businessLinks)
-      .where(eq(businessLinks.businessId, businessId))
+      .where(linkScope(businessId, null))
       .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id)),
     db
       .select()
@@ -891,7 +901,7 @@ export async function replaceBusinessLinksAdmin(
   });
 
   const saved = await db.transaction(async (tx) => {
-    await tx.delete(businessLinks).where(eq(businessLinks.businessId, businessId));
+    await tx.delete(businessLinks).where(linkScope(businessId, null));
     const inserted =
       normalizedLinks.length === 0
         ? []
@@ -944,7 +954,8 @@ export async function getOwnedBusinessId(ownerUid: string): Promise<number> {
 export async function createBusinessLinkAdmin(
   admin: UserProfile,
   businessId: number,
-  input: HubLinkInput
+  input: HubLinkInput,
+  qrCodeId: number | null = null
 ) {
   await assertCanEditShopLinks(admin, businessId);
   const check = validateHubLinkUrl(input.linkType, input.destinationUrl);
@@ -955,7 +966,7 @@ export async function createBusinessLinkAdmin(
   const existing = await db
     .select({ displayOrder: businessLinks.displayOrder })
     .from(businessLinks)
-    .where(eq(businessLinks.businessId, businessId))
+    .where(linkScope(businessId, qrCodeId))
     .orderBy(desc(businessLinks.displayOrder))
     .limit(1);
 
@@ -969,6 +980,7 @@ export async function createBusinessLinkAdmin(
       .insert(businessLinks)
       .values({
         businessId,
+        qrCodeId,
         linkType: input.linkType,
         label: input.label.trim(),
         description: input.description?.trim() || null,
@@ -1000,13 +1012,14 @@ export async function updateBusinessLinkAdmin(
   admin: UserProfile,
   businessId: number,
   linkId: number,
-  input: Partial<HubLinkInput>
+  input: Partial<HubLinkInput>,
+  qrCodeId: number | null = null
 ) {
   await assertCanEditShopLinks(admin, businessId);
   const [existing] = await db
     .select()
     .from(businessLinks)
-    .where(and(eq(businessLinks.id, linkId), eq(businessLinks.businessId, businessId)))
+    .where(and(eq(businessLinks.id, linkId), linkScope(businessId, qrCodeId)))
     .limit(1);
 
   if (!existing) {
@@ -1033,7 +1046,7 @@ export async function updateBusinessLinkAdmin(
         isEnabled: input.isEnabled ?? existing.isEnabled,
         updatedAt: new Date(),
       })
-      .where(and(eq(businessLinks.id, linkId), eq(businessLinks.businessId, businessId)))
+      .where(and(eq(businessLinks.id, linkId), linkScope(businessId, qrCodeId)))
       .returning();
     await tx
       .update(businesses)
@@ -1061,13 +1074,14 @@ export async function updateBusinessLinkAdmin(
 export async function deleteBusinessLinkAdmin(
   admin: UserProfile,
   businessId: number,
-  linkId: number
+  linkId: number,
+  qrCodeId: number | null = null
 ) {
   await assertCanEditShopLinks(admin, businessId);
   const deleted = await db.transaction(async (tx) => {
     const rows = await tx
       .delete(businessLinks)
-      .where(and(eq(businessLinks.id, linkId), eq(businessLinks.businessId, businessId)))
+      .where(and(eq(businessLinks.id, linkId), linkScope(businessId, qrCodeId)))
       .returning();
     if (rows.length > 0) {
       await tx
@@ -1097,13 +1111,14 @@ export async function deleteBusinessLinkAdmin(
 export async function reorderBusinessLinksAdmin(
   admin: UserProfile,
   businessId: number,
-  linkIds: number[]
+  linkIds: number[],
+  qrCodeId: number | null = null
 ) {
   await assertCanEditShopLinks(admin, businessId);
   const existing = await db
     .select({ id: businessLinks.id })
     .from(businessLinks)
-    .where(eq(businessLinks.businessId, businessId));
+    .where(linkScope(businessId, qrCodeId));
 
   const existingIdSet = new Set(existing.map((r) => r.id));
   const uniqueRequested = Array.from(new Set(linkIds));
@@ -1111,7 +1126,7 @@ export async function reorderBusinessLinksAdmin(
     uniqueRequested.length !== existing.length ||
     !uniqueRequested.every((id) => existingIdSet.has(id))
   ) {
-    throw new DomainError('Reorder list must include every link belonging to this business.', 400);
+    throw new DomainError('Reorder list must include every link in this list.', 400);
   }
 
   await db.transaction(async (tx) => {
@@ -1119,7 +1134,7 @@ export async function reorderBusinessLinksAdmin(
       await tx
         .update(businessLinks)
         .set({ displayOrder: i, updatedAt: new Date() })
-        .where(and(eq(businessLinks.id, uniqueRequested[i]), eq(businessLinks.businessId, businessId)));
+        .where(and(eq(businessLinks.id, uniqueRequested[i]), linkScope(businessId, qrCodeId)));
     }
     await tx
       .update(businesses)
@@ -1139,8 +1154,164 @@ export async function reorderBusinessLinksAdmin(
   return db
     .select()
     .from(businessLinks)
-    .where(eq(businessLinks.businessId, businessId))
+    .where(linkScope(businessId, qrCodeId))
     .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id));
+}
+
+// ---- Links of one box ----
+// A box shows the shop's links until it is given links of its own.
+
+async function resolveBoxForLinks(actor: UserProfile, qrCodeId: number) {
+  const [qr] = await db.select().from(qrCodes).where(eq(qrCodes.id, qrCodeId)).limit(1);
+  if (!qr || (actor.role !== 'admin' && qr.ownerUid !== actor.uid)) {
+    throw new DomainError('QR code not found.', 404);
+  }
+  if (!qr.businessId) {
+    throw new DomainError('Link this QR box to a shop before customising it.', 400);
+  }
+  return { qr, businessId: qr.businessId };
+}
+
+export async function getBoxLinks(actor: UserProfile, qrCodeId: number) {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  const ordered = [asc(businessLinks.displayOrder), asc(businessLinks.id)] as const;
+  const [links, shopLinks] = await Promise.all([
+    db.select().from(businessLinks).where(linkScope(businessId, qr.id)).orderBy(...ordered),
+    db.select().from(businessLinks).where(linkScope(businessId, null)).orderBy(...ordered),
+  ]);
+  return { publicCode: qr.publicCode, usesShopLinks: links.length === 0, links, shopLinks };
+}
+
+// Start a box's own list from a copy of the shop's links, so the owner edits rather than retypes.
+export async function customiseBoxLinks(actor: UserProfile, qrCodeId: number) {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  const copied = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: businessLinks.id })
+      .from(businessLinks)
+      .where(linkScope(businessId, qr.id))
+      .limit(1);
+    if (existing) return 0;
+    const shopLinks = await tx
+      .select()
+      .from(businessLinks)
+      .where(linkScope(businessId, null))
+      .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id));
+    if (shopLinks.length === 0) return 0;
+    await tx.insert(businessLinks).values(
+      shopLinks.map((l, idx) => ({
+        businessId,
+        qrCodeId: qr.id,
+        linkType: l.linkType,
+        label: l.label,
+        description: l.description,
+        destinationUrl: l.destinationUrl,
+        displayOrder: idx,
+        isEnabled: l.isEnabled,
+      }))
+    );
+    return shopLinks.length;
+  });
+
+  await recordAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'qr_links.customise',
+    targetType: 'qr_code',
+    targetId: qr.publicCode,
+    metadata: { businessId, copied },
+  });
+  return getBoxLinks(actor, qrCodeId);
+}
+
+// Drop a box's own links so it shows the shop's again.
+export async function resetBoxLinks(actor: UserProfile, qrCodeId: number) {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  const removed = await db
+    .delete(businessLinks)
+    .where(linkScope(businessId, qr.id))
+    .returning({ id: businessLinks.id });
+
+  await recordAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: 'qr_links.reset',
+    targetType: 'qr_code',
+    targetId: qr.publicCode,
+    metadata: { businessId, removed: removed.length },
+  });
+  return getBoxLinks(actor, qrCodeId);
+}
+
+// ---- Page design of one box ----
+
+export async function getBoxDesign(actor: UserProfile, qrCodeId: number): Promise<PageDesign | null> {
+  const { qr } = await resolveBoxForLinks(actor, qrCodeId);
+  const [row] = await db
+    .select({ design: qrPageDesigns.design })
+    .from(qrPageDesigns)
+    .where(eq(qrPageDesigns.qrCodeId, qr.id))
+    .limit(1);
+  return normalizePageDesign(row?.design);
+}
+
+// Saving the untouched default removes the row, so the box simply follows the shop theme again.
+export async function saveBoxDesign(
+  actor: UserProfile,
+  qrCodeId: number,
+  design: PageDesign | null
+): Promise<PageDesign | null> {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  const next = design && !isDefaultPageDesign(design) ? design : null;
+
+  if (next) {
+    await db
+      .insert(qrPageDesigns)
+      .values({ qrCodeId: qr.id, design: next })
+      .onConflictDoUpdate({
+        target: qrPageDesigns.qrCodeId,
+        set: { design: next, updatedAt: new Date() },
+      });
+  } else {
+    await db.delete(qrPageDesigns).where(eq(qrPageDesigns.qrCodeId, qr.id));
+  }
+
+  await recordAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: next ? 'qr_design.save' : 'qr_design.reset',
+    targetType: 'qr_code',
+    targetId: qr.publicCode,
+    metadata: next
+      ? { businessId, layers: next.layers.length, hasCover: Boolean(next.coverImage) }
+      : { businessId },
+  });
+  return next;
+}
+
+export async function createBoxLink(actor: UserProfile, qrCodeId: number, input: HubLinkInput) {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  return createBusinessLinkAdmin(actor, businessId, input, qr.id);
+}
+
+export async function updateBoxLink(
+  actor: UserProfile,
+  qrCodeId: number,
+  linkId: number,
+  input: Partial<HubLinkInput>
+) {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  return updateBusinessLinkAdmin(actor, businessId, linkId, input, qr.id);
+}
+
+export async function deleteBoxLink(actor: UserProfile, qrCodeId: number, linkId: number) {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  return deleteBusinessLinkAdmin(actor, businessId, linkId, qr.id);
+}
+
+export async function reorderBoxLinks(actor: UserProfile, qrCodeId: number, linkIds: number[]) {
+  const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
+  return reorderBusinessLinksAdmin(actor, businessId, linkIds, qr.id);
 }
 
 export async function linkQrCodesToBusinessAdmin(
@@ -1156,6 +1327,10 @@ export async function linkQrCodesToBusinessAdmin(
     throw new DomainError('Business not found.', 404);
   }
   if (qrCodeIds.length === 0) return [];
+
+  await db
+    .delete(businessLinks)
+    .where(and(inArray(businessLinks.qrCodeId, qrCodeIds), ne(businessLinks.businessId, biz.id)));
 
   const updated = await db
     .update(qrCodes)
@@ -1218,6 +1393,8 @@ export interface PublicSmartHubPayload {
     label: string;
     sentiment: TagSentiment;
   }>;
+  // The box's own page design, when it has one
+  design?: PageDesign | null;
 }
 
 async function assembleBusinessHubPayload(
@@ -1243,7 +1420,7 @@ async function assembleBusinessHubPayload(
         isEnabled: businessLinks.isEnabled,
       })
       .from(businessLinks)
-      .where(eq(businessLinks.businessId, businessRow.id))
+      .where(linkScope(businessRow.id, null))
       .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id)),
     db
       .select({ publicCode: qrCodes.publicCode })
@@ -1387,6 +1564,18 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
         .orderBy(asc(categoryTags.id))
     : [];
 
+  const [designRow] = await db
+    .select({ design: qrPageDesigns.design })
+    .from(qrPageDesigns)
+    .where(eq(qrPageDesigns.qrCodeId, qr.id))
+    .limit(1);
+
+  const [ownLink] = await db
+    .select({ id: businessLinks.id })
+    .from(businessLinks)
+    .where(linkScope(businessRow.id, qr.id))
+    .limit(1);
+
   const rawLinks = await db
     .select({
       id: businessLinks.id,
@@ -1397,7 +1586,7 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
       displayOrder: businessLinks.displayOrder,
     })
     .from(businessLinks)
-    .where(and(eq(businessLinks.businessId, businessRow.id), eq(businessLinks.isEnabled, true)))
+    .where(and(linkScope(businessRow.id, ownLink ? qr.id : null), eq(businessLinks.isEnabled, true)))
     .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id));
 
   return {
@@ -1425,6 +1614,7 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
       linkType: l.linkType as HubLinkType,
     })),
     googleReviewUrl: rawLinks.find((l) => l.linkType === 'google_review')?.destinationUrl ?? null,
+    design: normalizePageDesign(designRow?.design),
     tags: activeTags.map((t) => ({
       ...t,
       sentiment: t.sentiment as TagSentiment,

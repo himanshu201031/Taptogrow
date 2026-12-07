@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
-import { businesses, qrBatches, qrCodes, qrScanEvents, users } from '../../db/schema.ts';
+import { businesses, businessLinks, qrBatches, qrCodes, qrScanEvents, users } from '../../db/schema.ts';
 import type { QrCategory, QrStatus } from '../../lib/validation/qr.ts';
 import { generateBatchCode, generatePublicCode } from '../security/crypto.ts';
 import { recordAuditLog } from './audit.ts';
@@ -380,6 +380,10 @@ export async function adminAssignBusiness(params: {
       throw new DomainError('Shop not found.', 404);
     }
     biz = found;
+  }
+
+  if (existing.businessId !== (biz?.id ?? null)) {
+    await db.delete(businessLinks).where(eq(businessLinks.qrCodeId, existing.id));
   }
 
   const wasLive = existing.status === 'active' || existing.status === 'unconfigured';

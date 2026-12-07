@@ -104,3 +104,5 @@ export function releaseReviewSessionLock(sessionId: string): void {
 // Account sign-in & sign-up brute-force limiters
 export const loginRateLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000);
 export const signupRateLimiter = new SlidingWindowRateLimiter(10, 60 * 60 * 1000);
+// Password and email changes from the profile screen, per account
+export const accountChangeRateLimiter = new SlidingWindowRateLimiter(8, 15 * 60 * 1000);

@@ -7,6 +7,7 @@ import {
   Loader2,
   MousePointerClick,
   Save,
+  Smartphone,
   Sparkles,
   Tag,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { BusinessLogoUploader } from '../../components/BusinessLogoUploader.tsx';
 import { ShopLinksEditor } from '../../components/ShopLinksEditor.tsx';
+import { SmartHubView } from '../../components/SmartHubView.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
@@ -35,6 +37,7 @@ import type {
   BusinessLinkDto,
   BusinessUsageDto,
   CategoryCatalogDto,
+  PublicSmartHubDto,
   QrCodeDto,
 } from '../../types/domain.ts';
 import { Select } from '../../components/Select.tsx';
@@ -145,7 +148,7 @@ export function CustomerBusinessPage() {
           aiAssistantEnabled,
         }),
       });
-      setNotice('Business profile and Smart Hub preferences saved.');
+      setNotice('Shop page saved. Customers see the changes on their next scan.');
       loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save business profile.');
@@ -155,13 +158,41 @@ export function CustomerBusinessPage() {
   };
 
   const activeCategory = data?.categories.find((c) => c.slug === categorySlug) ?? null;
+
+  // The page exactly as a customer would see it, built from the form as it is being edited.
+  const previewLinks = data?.links ?? [];
+  const previewHub: PublicSmartHubDto = {
+    found: true,
+    publicCode: 'PREVIEW01',
+    status: 'active',
+    isPreview: true,
+    business: {
+      name: name.trim(),
+      categorySlug,
+      categoryName: activeCategory?.name ?? BUSINESS_CATEGORY_LABELS[categorySlug],
+      branchName: branchName.trim() || null,
+      publicAddress: publicAddress.trim() || null,
+      openingHours: openingHours.trim() || null,
+      contactPhone: contactPhone.trim() || null,
+      description: description.trim() || null,
+      logoUrl: validateBusinessLogoInput(logoUrl).normalizedUrl,
+      themePreset,
+      isPublished,
+      preferredLanguages,
+      aiAssistantEnabled,
+    },
+    links: previewLinks,
+    googleReviewUrl:
+      previewLinks.find((l) => l.linkType === 'google_review' && l.isEnabled)?.destinationUrl ?? null,
+    tags: [],
+  };
   const usagePct =
     data?.usage && data.usage.limit > 0
       ? Math.min(100, Math.round((data.usage.used / data.usage.limit) * 100))
       : 0;
 
   return (
-    <WorkspaceShell mode="customer" breadcrumb="Dashboard / Smart Hub & Business">
+    <WorkspaceShell mode="customer" breadcrumb="Dashboard / Shop Page">
       {loading ? (
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-12 flex items-center justify-center gap-2 text-sm text-white/60">
           <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
@@ -240,7 +271,7 @@ export function CustomerBusinessPage() {
               <div className="flex items-center gap-2 pb-4 border-b border-white/[0.10]">
                 <Building2 className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
                 <h1 className="text-base font-semibold text-white">
-                  Business Profile &amp; AI Review Settings
+                  Shop Page Details
                 </h1>
               </div>
 
@@ -359,7 +390,7 @@ export function CustomerBusinessPage() {
 
                 <div>
                   <label htmlFor="biz-desc" className="block text-xs font-medium text-white/75 mb-1.5">
-                    Smart Hub Tagline (optional)
+                    Tagline under your shop name (optional)
                   </label>
                   <textarea
                     id="biz-desc"
@@ -436,10 +467,16 @@ export function CustomerBusinessPage() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
                 >
                   {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                  <span>Save Business Profile</span>
+                  <span>Save Shop Page</span>
                 </button>
               </form>
             </section>
+
+              <ShopLinksEditor
+                links={data?.links ?? []}
+                disabled={!data?.business}
+                onChanged={loadData}
+              />
 
             <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
               <div className="px-6 py-4 border-b border-white/[0.10]">
@@ -483,15 +520,6 @@ export function CustomerBusinessPage() {
                 </div>
               )}
             </section>
-            </div>
-
-            {/* Shop page links & tag preview */}
-            <div className="lg:col-span-5 space-y-6">
-              <ShopLinksEditor
-                links={data?.links ?? []}
-                disabled={!data?.business}
-                onChanged={loadData}
-              />
 
               <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
                 <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
@@ -511,8 +539,34 @@ export function CustomerBusinessPage() {
                   ))}
                 </div>
               </section>
-
             </div>
+
+            {/* Live preview of the page customers see */}
+            <aside className="lg:col-span-5 lg:self-start lg:sticky lg:top-24 space-y-3">
+              <div className="flex items-center justify-between gap-3 px-1">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Smartphone className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
+                  <span>What customers see</span>
+                </div>
+                {data?.qrCodes[0] && (
+                  <a
+                    href={`/q/${encodeURIComponent(data.qrCodes[0].publicCode)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#68EF3F] hover:underline"
+                  >
+                    <span>Open live page</span>
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              <SmartHubView hub={previewHub} embeddedPreview showPreviewBanner={false} />
+              <p className="px-1 text-xs text-white/50 leading-relaxed">
+                {isPublished
+                  ? 'The preview follows what you type. Details go live when you save; links go live straight away.'
+                  : 'Your page is hidden right now. Turn on visibility and save to show it to customers.'}
+              </p>
+            </aside>
           </div>
         </div>
       )}
