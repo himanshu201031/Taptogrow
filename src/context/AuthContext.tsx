@@ -14,6 +14,7 @@ import type { UserProfileDto } from '../types/domain.ts';
 
 interface AuthContextValue {
   profile: UserProfileDto | null;
+  impersonating: boolean;
   loading: boolean;
   error: string | null;
   signInWithGoogle: (nextPath?: string | null) => void;
@@ -65,6 +66,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
+  const [impersonating, setImpersonating] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,14 +77,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     try {
-      const data = await apiFetch<{ profile: UserProfileDto }>('/api/me');
+      const data = await apiFetch<{ profile: UserProfileDto; impersonating?: boolean }>('/api/me');
       applyProfile(data.profile);
+      setImpersonating(Boolean(data.impersonating));
       setError(null);
     } catch (err) {
       if (!(err instanceof ApiError && err.status === 401)) {
         setError(err instanceof Error ? err.message : 'Unable to load account profile.');
       }
       applyProfile(null);
+      setImpersonating(false);
     }
   }, [applyProfile]);
 
@@ -140,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       profile,
+      impersonating,
       loading,
       error,
       signInWithGoogle,
@@ -148,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       refreshProfile,
     }),
-    [profile, loading, error, signInWithGoogle, signInWithEmail, signUpWithEmail, logout, refreshProfile]
+    [profile, impersonating, loading, error, signInWithGoogle, signInWithEmail, signUpWithEmail, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

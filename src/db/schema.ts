@@ -31,6 +31,7 @@ export const users = pgTable('users', {
   displayName: text('display_name'),
   avatarUrl: text('avatar_url'), // small uploaded profile picture (data URL), see profileAvatarSchema
   role: text('role').notNull().default('customer'), // always 'customer'; admins live in the admins table
+  status: text('status').notNull().default('active'), // 'active' | 'disabled' — disabled accounts cannot sign in
   passwordHash: text('password_hash'), // scrypt "salt:hash"; null for Google-only accounts
   googleSub: text('google_sub').unique(), // Google account ID once linked
   createdAt: timestamp('created_at').defaultNow().notNull(),

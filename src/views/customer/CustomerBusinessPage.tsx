@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { BusinessLogoUploader } from '../../components/BusinessLogoUploader.tsx';
+import { Checkbox } from '../../components/Checkbox.tsx';
 import { ShopLinksEditor } from '../../components/ShopLinksEditor.tsx';
 import { SmartHubView } from '../../components/SmartHubView.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
@@ -435,11 +436,9 @@ export function CustomerBusinessPage() {
                       Allow customers scanning your QR codes to view your Smart Hub
                     </span>
                   </span>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={isPublished}
                     onChange={(e) => setIsPublished(e.target.checked)}
-                    className="rounded border-white/30 bg-black text-[#68EF3F] focus:ring-[#68EF3F]"
                   />
                 </label>
 
@@ -453,11 +452,9 @@ export function CustomerBusinessPage() {
                       </span>
                     </span>
                   </span>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={aiAssistantEnabled}
                     onChange={(e) => setAiAssistantEnabled(e.target.checked)}
-                    className="rounded border-white/30 bg-black text-[#68EF3F] focus:ring-[#68EF3F]"
                   />
                 </label>
 

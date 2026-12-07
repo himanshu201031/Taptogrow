@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { BusinessLogoUploader } from '../../components/BusinessLogoUploader.tsx';
+import { Checkbox } from '../../components/Checkbox.tsx';
 import { HubLinkTypeIcon, SmartHubView } from '../../components/SmartHubView.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
@@ -217,7 +218,7 @@ export function AdminBusinessLinksPage() {
       setPreviewHub(prevRes);
       setAnalytics(analRes);
       setUnassignedQrs(
-        allQrsRes.qrCodes.filter((q) => q.businessId !== numericBusinessId)
+        allQrsRes.qrCodes.filter((q) => q.businessId === null)
       );
       syncProfileForm(detRes.business);
     } catch (err) {
@@ -867,8 +868,7 @@ export function AdminBusinessLinksPage() {
                           When off, public QR scans display an unavailable message.
                         </span>
                       </span>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={isPublished}
                         onChange={(e) => {
                           setIsPublished(e.target.checked);
@@ -886,8 +886,7 @@ export function AdminBusinessLinksPage() {
                           Allow customers to draft reviews before opening Google.
                         </span>
                       </span>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={aiAssistantEnabled}
                         onChange={(e) => {
                           setAiAssistantEnabled(e.target.checked);
@@ -1003,8 +1002,7 @@ export function AdminBusinessLinksPage() {
 
                       <div className="flex items-center justify-between gap-3">
                         <label className="inline-flex items-center gap-2 text-xs text-white/80 cursor-pointer">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={newEnabled}
                             onChange={(e) => setNewEnabled(e.target.checked)}
                           />

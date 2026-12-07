@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { Checkbox } from '../../components/Checkbox.tsx';
 import { useConfirm } from '../../components/ConfirmDialog.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
@@ -571,8 +572,7 @@ export function AdminBusinessesPage() {
                       })}
                     </div>
                     <label className="inline-flex items-center gap-2 text-xs text-white/80 cursor-pointer">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={aiAssistantEnabled}
                         onChange={(e) => setAiAssistantEnabled(e.target.checked)}
                       />
@@ -659,8 +659,7 @@ export function AdminBusinessesPage() {
                             />
 
                             <label className="inline-flex items-center gap-1.5 text-xs text-white/75 cursor-pointer">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 checked={link.isEnabled}
                                 onChange={(e) =>
                                   setLinks((prev) =>
@@ -744,10 +743,10 @@ export function AdminBusinessesPage() {
                         onChange={(e) => setQrToLinkId(Number(e.target.value) || '')}
                         className="flex-1 min-w-[220px] px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                       >
-                        <option value="">Select an active QR code to bind…</option>
-                        {allQrs.map((q) => (
+                        <option value="">Select an unassigned QR code to bind…</option>
+                        {allQrs.filter((q) => q.businessId === null).map((q) => (
                           <option key={q.id} value={q.id}>
-                            {q.publicCode} ({q.status}) {q.businessName ? `· ${q.businessName}` : ''}
+                            {q.publicCode} ({q.status})
                           </option>
                         ))}
                       </Select>

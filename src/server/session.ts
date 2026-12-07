@@ -6,6 +6,8 @@ import { admins, sessions, users } from '../db/schema.ts';
 import { toAdminProfile, toProfile, type UserProfile } from './services/users.ts';
 
 export const SESSION_COOKIE = 'folioqr_session';
+// Holds the admin's original session token while they browse as a customer.
+export const ADMIN_RETURN_COOKIE = 'folioqr_admin_return';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 export const cookieBaseOptions = {
@@ -39,7 +41,8 @@ export async function getSessionProfile(token: string): Promise<UserProfile | nu
     .limit(1);
   // Read on every request, so removing a row from `admins` revokes console access immediately.
   if (row?.admin) return toAdminProfile(row.admin);
-  return row?.user ? toProfile(row.user) : null;
+  // Disabled customers lose API access on their next request too.
+  return row?.user && row.user.status !== 'disabled' ? toProfile(row.user) : null;
 }
 
 export async function deleteSession(token: string): Promise<void> {

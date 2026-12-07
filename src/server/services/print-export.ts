@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
+import { csvCell } from '../csv.ts';
 import { REVIEW_PRINT_CARDS } from '../../lib/reviewPrintCards.ts';
 import type { QrCodeRow } from './qr-codes.ts';
 import {
@@ -309,20 +310,6 @@ export async function generateA4SheetPdf(params: {
   }
 
   return pdfDoc.save();
-}
-
-function csvCell(value: string | null | undefined): string {
-  const raw = value ?? '';
-  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (
-    neutralized.includes(',') ||
-    neutralized.includes('"') ||
-    neutralized.includes('\n') ||
-    neutralized.includes('\r')
-  ) {
-    return `"${neutralized.replaceAll('"', '""')}"`;
-  }
-  return neutralized;
 }
 
 export function generateBatchInventoryCsv(params: {

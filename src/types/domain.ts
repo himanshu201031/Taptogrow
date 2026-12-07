@@ -17,6 +17,7 @@ export interface UserProfileDto {
   email: string;
   displayName: string | null;
   role: UserRole;
+  status?: 'active' | 'disabled';
   createdAt: string;
   updatedAt: string;
   avatarUrl?: string | null;

@@ -38,6 +38,7 @@
   :where(html[data-app-theme="light"]) .border-\[\#58B58C\]\/35:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(27 117 80 / 0.45); }
   :where(html[data-app-theme="light"]) .border-\[\#58B58C\]\/40:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(27 117 80 / 0.5); }
   :where(html[data-app-theme="light"]) .border-\[\#68EF3F\]:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: #15800E; }
+  :where(html[data-app-theme="light"]) .border-\[\#68EF3F\]\/30:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(21 128 14 / 0.4); }
   :where(html[data-app-theme="light"]) .border-\[\#68EF3F\]\/35:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(21 128 14 / 0.45); }
   :where(html[data-app-theme="light"]) .border-\[\#68EF3F\]\/40:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(21 128 14 / 0.5); }
   :where(html[data-app-theme="light"]) .border-\[\#68EF3F\]\/45:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(21 128 14 / 0.55); }
@@ -58,15 +59,16 @@
   :where(html[data-app-theme="light"]) .border-white\/\[0\.12\]:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.15); }
   :where(html[data-app-theme="light"]) .border-white\/\[0\.14\]:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.17); }
   :where(html[data-app-theme="light"]) .border-white\/\[0\.16\]:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.19); }
+  :where(html[data-app-theme="light"]) .border-white\/\[0\.18\]:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.21); }
   :where(html[data-app-theme="light"]) .border-white\/10:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.13); }
   :where(html[data-app-theme="light"]) .border-white\/20:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.23); }
   :where(html[data-app-theme="light"]) .border-white\/25:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.28); }
-  :where(html[data-app-theme="light"]) .border-white\/30:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.33); }
   :where(html[data-app-theme="light"]) .border-white\/35:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.38); }
   :where(html[data-app-theme="light"]) .divide-white\/\[0\.08\]:where(:not([data-keep-theme], [data-keep-theme] *)) > :not(:last-child) { border-color: rgb(17 24 20 / 0.11); }
   :where(html[data-app-theme="light"]) .fill-\[\#68EF3F\]:where(:not([data-keep-theme], [data-keep-theme] *)) { fill: #15800E; }
   :where(html[data-app-theme="light"]) .focus-visible\:outline-\[\#68EF3F\]:focus-visible:where(:not([data-keep-theme], [data-keep-theme] *)) { outline-color: #15800E; }
   :where(html[data-app-theme="light"]) .focus-visible\:ring-\[\#68EF3F\]:focus-visible:where(:not([data-keep-theme], [data-keep-theme] *)) { --tw-ring-color: #15800E; }
+  :where(html[data-app-theme="light"]) .focus-visible\:ring-\[\#68EF3F\]\/50:focus-visible:where(:not([data-keep-theme], [data-keep-theme] *)) { --tw-ring-color: rgb(21 128 14 / 0.6); }
   :where(html[data-app-theme="light"]) .focus-visible\:ring-\[\#F5B041\]:focus-visible:where(:not([data-keep-theme], [data-keep-theme] *)) { --tw-ring-color: #A8650A; }
   :where(html[data-app-theme="light"]) .focus-visible\:ring-offset-\[\#0D0D10\]:focus-visible:where(:not([data-keep-theme], [data-keep-theme] *)) { --tw-ring-offset-color: #FFFFFF; }
   :where(html[data-app-theme="light"]) .focus-visible\:ring-offset-black:focus-visible:where(:not([data-keep-theme], [data-keep-theme] *)) { --tw-ring-offset-color: #F4F6F2; }
@@ -92,6 +94,7 @@
   :where(html[data-app-theme="light"]) .hover\:border-\[\#68EF3F\]\/60:hover:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(21 128 14 / 0.7); }
   :where(html[data-app-theme="light"]) .hover\:border-white\/25:hover:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.28); }
   :where(html[data-app-theme="light"]) .hover\:border-white\/30:hover:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.33); }
+  :where(html[data-app-theme="light"]) .hover\:border-white\/40:hover:where(:not([data-keep-theme], [data-keep-theme] *)) { border-color: rgb(17 24 20 / 0.43); }
   :where(html[data-app-theme="light"]) .hover\:outline-\[\#68EF3F\]\/60:hover:where(:not([data-keep-theme], [data-keep-theme] *)) { outline-color: rgb(21 128 14 / 0.7); }
   :where(html[data-app-theme="light"]) .hover\:ring-\[\#68EF3F\]\/70:hover:where(:not([data-keep-theme], [data-keep-theme] *)) { --tw-ring-color: rgb(21 128 14 / 0.8); }
   :where(html[data-app-theme="light"]) .hover\:text-\[\#68EF3F\]:hover:where(:not([data-keep-theme], [data-keep-theme] *)) { color: #15800E; }

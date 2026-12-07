@@ -32,6 +32,7 @@ import {
   validateHubLinkUrl,
   type HubLinkType,
 } from '../lib/validation/qr.ts';
+import { Checkbox } from './Checkbox.tsx';
 import { Select } from './Select.tsx';
 
 type StudioTab = 'text' | 'links' | 'colors' | 'images' | 'stickers';
@@ -557,11 +558,9 @@ export function PageStudio(props: {
 
               <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0D0D10] border border-white/[0.12] cursor-pointer self-end">
                 <span className="text-xs font-medium text-white">Show the shop logo</span>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={design.showLogo}
                   onChange={(e) => set({ showLogo: e.target.checked })}
-                  className="rounded border-white/25 bg-[#0D0D10] accent-[#68EF3F]"
                 />
               </label>
             </div>

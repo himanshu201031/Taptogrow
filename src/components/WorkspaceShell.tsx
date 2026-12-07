@@ -7,6 +7,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   Layers,
+  Loader2,
   LogOut,
   Menu,
   Moon,
@@ -17,6 +18,7 @@ import {
   Sparkles,
   Sun,
   Tag,
+  Undo2,
   User,
   Users,
   X,
@@ -26,6 +28,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../context/AuthContext.tsx';
+import { apiFetch } from '../lib/api.ts';
 import { setAppTheme, useAppTheme } from '../lib/appTheme.ts';
 
 interface NavItem {
@@ -66,9 +69,10 @@ export function WorkspaceShell(props: {
   children: ReactNode;
 }) {
   const { mode, breadcrumb, action, children } = props;
-  const { profile, logout } = useAuth();
+  const { profile, logout, impersonating } = useAuth();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [returningToAdmin, setReturningToAdmin] = useState(false);
   const reduceMotion = useReducedMotion() ?? false;
 
   const navItems = mode === 'admin' ? ADMIN_NAV : CUSTOMER_NAV;
@@ -93,6 +97,15 @@ export function WorkspaceShell(props: {
       }
       return next;
     });
+  };
+
+  const stopImpersonating = async () => {
+    setReturningToAdmin(true);
+    try {
+      await apiFetch('/api/admin/impersonation/stop', { method: 'POST' });
+    } finally {
+      window.location.assign('/admin');
+    }
   };
 
   const accountName = profile?.displayName || profile?.email || 'Account';
@@ -328,6 +341,27 @@ export function WorkspaceShell(props: {
               </button>
             </div>
           </header>
+
+          {mode === 'customer' && impersonating && (
+            <div className="bg-[#FFB37A]/10 border-b border-[#FFB37A]/40 px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-[#FFB37A]">
+                Viewing the dashboard as <span className="font-semibold">{profile?.email}</span>. Changes here apply to that account.
+              </p>
+              <button
+                type="button"
+                onClick={stopImpersonating}
+                disabled={returningToAdmin}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0B0B0C] bg-[#FFB37A] hover:bg-[#FF9E5C] disabled:opacity-60 rounded-lg transition-colors shrink-0"
+              >
+                {returningToAdmin ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                Return to admin
+              </button>
+            </div>
+          )}
 
           <main className="flex-1 p-4 sm:p-8 w-full">{children}</main>
         </div>

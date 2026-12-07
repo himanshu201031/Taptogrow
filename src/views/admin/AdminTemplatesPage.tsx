@@ -2,6 +2,7 @@
 
 import { Loader2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Checkbox } from '../../components/Checkbox.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { useDashboardEntrance } from '../../lib/animations.ts';
 import { apiFetch } from '../../lib/api.ts';
@@ -247,11 +248,9 @@ export function AdminTemplatesPage() {
               </div>
               <div className="flex items-end pb-2">
                 <label className="inline-flex items-center gap-2 text-xs text-white/80">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={hasBleedMarks}
                     onChange={(e) => setHasBleedMarks(e.target.checked)}
-                    className="rounded border-white/25 bg-[#141418] accent-[#68EF3F]"
                   />
                   <span>Include 3mm bleed & crop marks</span>
                 </label>

@@ -14,6 +14,7 @@ export interface UserProfile {
   email: string;
   displayName: string | null;
   role: UserRole;
+  status: 'active' | 'disabled';
   createdAt: Date;
   updatedAt: Date;
   // Account details for the profile screen
@@ -30,6 +31,7 @@ export function toProfile(row: typeof users.$inferSelect): UserProfile {
     email: row.email ?? row.phone ?? '',
     displayName: row.displayName,
     role: 'customer',
+    status: row.status === 'disabled' ? 'disabled' : 'active',
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     avatarUrl: row.avatarUrl,
@@ -46,6 +48,7 @@ export function toAdminProfile(row: typeof admins.$inferSelect): UserProfile {
     email: row.email,
     displayName: row.displayName,
     role: 'admin',
+    status: 'active',
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     avatarUrl: null,
@@ -117,6 +120,9 @@ export async function verifyPasswordLogin(
   const storedHash = admin?.passwordHash ?? user?.passwordHash;
   const matches = await verifyPassword(password, storedHash ?? DUMMY_PASSWORD_HASH);
   if (!storedHash || !matches) return null;
+  if (!admin && user?.status === 'disabled') {
+    throw new HttpError('This account has been disabled. Please contact FolioQR for help.', 403);
+  }
   return admin ? toAdminProfile(admin) : toProfile(user!);
 }
 
@@ -200,6 +206,9 @@ export async function upsertGoogleUser(identity: {
 
     return await db.transaction(async (tx) => {
       const [linked] = await tx.select().from(users).where(eq(users.googleSub, identity.sub)).limit(1);
+      if (linked?.status === 'disabled') {
+        throw new HttpError('This account has been disabled. Please contact FolioQR for help.', 403);
+      }
       if (linked) {
         if (linked.displayName || !identity.name) return toProfile(linked);
         const [updated] = await tx
@@ -211,6 +220,9 @@ export async function upsertGoogleUser(identity: {
       }
 
       const [existing] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
+      if (existing?.status === 'disabled') {
+        throw new HttpError('This account has been disabled. Please contact FolioQR for help.', 403);
+      }
       if (existing) {
         // The password on this account was set without proof of email ownership, so drop it and
         // any sessions it opened before handing the account to the verified Google identity.
@@ -235,6 +247,7 @@ export async function upsertGoogleUser(identity: {
       return toProfile(created);
     });
   } catch (error) {
+    if (error instanceof HttpError) throw error;
     console.error('Database query failed in upsertGoogleUser:', error);
     throw new Error('Failed to synchronize user account.', { cause: error });
   }
@@ -250,10 +263,37 @@ export async function getUserByUid(uid: string): Promise<UserProfile | null> {
   }
 }
 
+// An admin turns a customer account off or back on. Disabling signs them out everywhere at once.
+export async function setUserStatus(
+  admin: UserProfile,
+  uid: string,
+  status: 'active' | 'disabled'
+): Promise<UserProfile> {
+  const [row] = await db.select().from(users).where(eq(users.uid, uid)).limit(1);
+  if (!row) throw new HttpError('User not found.', 404);
+  if (status === 'disabled') {
+    await db.delete(sessions).where(eq(sessions.userUid, uid));
+  }
+  const [updated] = await db
+    .update(users)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(users.uid, uid))
+    .returning();
+  await recordAuditLog({
+    actorUid: admin.uid,
+    actorEmail: admin.email,
+    action: status === 'disabled' ? 'admin.user_disable' : 'admin.user_enable',
+    targetType: 'user',
+    targetId: uid,
+    metadata: { targetEmail: row.email },
+  });
+  return toProfile(updated);
+}
+
 export async function listAllUsers(): Promise<UserProfile[]> {
   try {
     const rows = await db.select().from(users).orderBy(desc(users.createdAt));
-    return rows.map((row) => ({ ...toProfile(row), avatarUrl: null }));
+    return rows.map((row) => toProfile(row));
   } catch (error) {
     console.error('Database query failed in listAllUsers:', error);
     throw new Error('Failed to list users.', { cause: error });

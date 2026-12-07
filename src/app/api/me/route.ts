@@ -2,9 +2,14 @@ import { updateProfileSchema } from '@/lib/validation/auth.ts';
 import { HttpError } from '@/server/errors.ts';
 import { authRoute, json, parseBody } from '@/server/http.ts';
 import { updateAdminDisplayName, updateUserProfile } from '@/server/services/users.ts';
+import { ADMIN_RETURN_COOKIE, getSessionProfile } from '@/server/session.ts';
 
 // Current Authenticated Profile
-export const GET = authRoute(({ profile }) => json({ profile }));
+export const GET = authRoute(async ({ request, profile }) => {
+  const returnToken = request.cookies.get(ADMIN_RETURN_COOKIE)?.value;
+  const returnProfile = returnToken ? await getSessionProfile(returnToken) : null;
+  return json({ profile, impersonating: returnProfile?.role === 'admin' });
+});
 
 export const PATCH = authRoute(async ({ request, profile }) => {
   const data = await parseBody(request, updateProfileSchema, 'Invalid profile data.');

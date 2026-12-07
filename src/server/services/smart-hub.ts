@@ -1328,6 +1328,15 @@ export async function linkQrCodesToBusinessAdmin(
   }
   if (qrCodeIds.length === 0) return [];
 
+  const requested = await db.select().from(qrCodes).where(inArray(qrCodes.id, qrCodeIds));
+  const foreign = requested.filter((q) => q.businessId !== null && q.businessId !== biz.id);
+  if (foreign.length > 0) {
+    throw new DomainError(
+      `QR ${foreign.map((q) => q.publicCode).join(', ')} already belongs to another business. Move it from its QR Boxes page first.`,
+      409
+    );
+  }
+
   await db
     .delete(businessLinks)
     .where(and(inArray(businessLinks.qrCodeId, qrCodeIds), ne(businessLinks.businessId, biz.id)));

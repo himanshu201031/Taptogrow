@@ -17,6 +17,7 @@ import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PRODUCTION_URL } from '../lib/app-url.ts';
+import { Checkbox } from './Checkbox.tsx';
 import {
   buildStickerDataUri,
   CARD_STICKERS,
@@ -842,8 +843,7 @@ export function ReviewPrintCardsPanel({
                   {elements.length} custom layer{elements.length === 1 ? '' : 's'}
                 </span>
                 <label className="inline-flex items-center gap-2 text-xs font-medium text-white/80 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={customization.showPublicCode}
                     onChange={(e) =>
                       setCustomization((prev) => ({
@@ -851,7 +851,6 @@ export function ReviewPrintCardsPanel({
                         showPublicCode: e.target.checked,
                       }))
                     }
-                    className="rounded border-white/25 bg-[#0D0D10] accent-[#68EF3F]"
                   />
                   <span>Show /q/{qrCode.publicCode}</span>
                 </label>
