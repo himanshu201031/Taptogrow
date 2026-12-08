@@ -452,7 +452,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
             className="grid grid-cols-2 gap-6 text-sm sm:grid-cols-3 md:col-span-6"
           >
             <div className="space-y-2.5">
-              <div className="text-xs font-semibold tracking-wider text-white/40 uppercase">
+              <div className="text-xs font-semibold tracking-wider text-white/55 uppercase">
                 Platform
               </div>
               <ul className="space-y-2 text-white/65">
@@ -475,7 +475,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-semibold tracking-wider text-white/40 uppercase">
+              <div className="text-xs font-semibold tracking-wider text-white/55 uppercase">
                 Actions
               </div>
               <ul className="space-y-2 text-white/65">
@@ -487,7 +487,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
                 <li>
                   <Link
                     href={isSignedIn ? workspacePath : '/login'}
-                    className="inline-flex items-center gap-1 hover:text-[#68EF3F] transition-colors"
+                    className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-[#68EF3F]"
                   >
                     <span>{isSignedIn ? 'Open Workspace' : 'Account Sign In'}</span>
                     <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -497,7 +497,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
                   <li>
                     <Link
                       href="/signup"
-                      className="inline-flex items-center gap-1 hover:text-[#68EF3F] transition-colors"
+                      className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-[#68EF3F]"
                     >
                       <span>Create Account</span>
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -508,7 +508,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
             </div>
 
             <div className="col-span-2 space-y-2.5 sm:col-span-1">
-              <div className="text-xs font-semibold tracking-wider text-white/40 uppercase">
+              <div className="text-xs font-semibold tracking-wider text-white/55 uppercase">
                 Architecture
               </div>
               <p className="text-xs leading-relaxed text-white/55">
@@ -523,7 +523,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
       <div className="relative h-[300px] w-full overflow-hidden border-t border-white/[0.08] sm:h-[360px] lg:h-[400px]">
         {/* Vertical editorial lead-in hairline */}
         <div className="pointer-events-none absolute top-5 left-1/2 z-10 grid -translate-x-1/2 content-start justify-items-center text-center">
-          <span className="relative text-[11px] font-medium tracking-[0.18em] text-white/50 uppercase after:absolute after:top-full after:left-1/2 after:mt-2 after:h-12 after:w-px after:-translate-x-1/2 after:bg-[#68EF3F] after:content-['']">
+          <span className="relative rounded-full bg-black/80 px-3.5 py-1.5 text-[11px] font-medium tracking-[0.18em] text-white/75 uppercase backdrop-blur-sm after:absolute after:top-full after:left-1/2 after:mt-2 after:h-12 after:w-px after:-translate-x-1/2 after:bg-[#68EF3F] after:content-['']">
             Built for everyday scanners
           </span>
         </div>
@@ -536,6 +536,12 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
         <div className="folio-frame mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 py-4 text-xs text-white/50 sm:flex-row">
           <div>© {new Date().getFullYear()} FolioQR. Dynamic QR Code &amp; Print Platform.</div>
           <div className="flex items-center gap-4">
+            <Link href="/terms" className="transition-colors hover:text-white">
+              Terms &amp; Privacy
+            </Link>
+            <span aria-hidden="true" className="text-white/25">
+              ·
+            </span>
             <a href="#top" className="hover:text-white transition-colors">
               Back to top
             </a>

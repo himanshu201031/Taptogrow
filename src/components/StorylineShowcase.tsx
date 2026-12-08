@@ -73,7 +73,7 @@ const CHAPTERS: readonly StoryChapter[] = [
   {
     number: '03',
     tag: 'Chapter 03 · Millimeter Print Studio',
-    title: 'Six production templates engineered for commercial presses',
+    title: 'Three print-ready card designs engineered for commercial presses',
     summary:
       'Export exact millimeter vector PDFs, SVG artwork, and high-DPI PNGs with enforced 4-module ISO quiet zones, trim boxes, and registration crop marks across stickers, tents, and posters.',
     outcome: 'Pre-press accuracy on stickers, displays & A6 posters',
@@ -99,7 +99,7 @@ const CHAPTERS: readonly StoryChapter[] = [
     badgeText: 'text-[#FFB37A]',
     iconBg: 'bg-[#B35D33] text-white',
     Icon: Layers,
-    specs: ['Dynamic batch generator', 'Multi-up A4 imposition', 'CSV inventory manifest'],
+    specs: ['Batch box generator', 'Multi-up A4 imposition', 'CSV inventory manifest'],
     ctaLabel: 'Open your dashboard',
     ctaTo: '/dashboard',
     visualType: 'batch',
@@ -237,6 +237,7 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
   const progressBarRef = useRef<HTMLDivElement>(null);
   const mobileRailRef = useRef<HTMLDivElement>(null);
   const [activeChapter, setActiveChapter] = useState(0);
+  const activeChapterRef = useRef(0);
   const reduceMotion = useReducedMotion() ?? false;
 
   useEffect(() => {
@@ -268,7 +269,12 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
               CHAPTERS.length - 1,
               Math.floor(self.progress * CHAPTERS.length),
             );
-            setActiveChapter(idx);
+            // onUpdate fires every frame while the section is pinned; only
+            // re-render when the chapter actually changes.
+            if (idx !== activeChapterRef.current) {
+              activeChapterRef.current = idx;
+              setActiveChapter(idx);
+            }
           },
         },
       });
@@ -284,6 +290,7 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
 
   const scrollMobileChapter = (dir: -1 | 1) => {
     const next = Math.min(CHAPTERS.length - 1, Math.max(0, activeChapter + dir));
+    activeChapterRef.current = next;
     setActiveChapter(next);
     const rail = mobileRailRef.current;
     if (!rail) return;
@@ -313,12 +320,12 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
               className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl"
               style={{ textWrap: 'balance' }}
             >
-              From physical press sheet to live dynamic routing
+              From a print sheet to a shop page you can edit live
             </h2>
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="text-right font-mono text-xs text-white/45 tabular-nums">
+            <div className="text-right font-mono text-xs text-white/60 tabular-nums">
               <span className="font-semibold text-white">
                 {String(activeChapter + 1).padStart(2, '0')}
               </span>
@@ -395,7 +402,7 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
                 <div className="mt-6 space-y-4">
                   <ChapterVisual type={chapter.visualType} />
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/45">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/60">
                     {chapter.specs.map((spec, idx) => (
                       <span key={spec} className="inline-flex items-center gap-2">
                         {idx > 0 && <span aria-hidden="true">·</span>}
@@ -434,7 +441,10 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
       {/* Mobile / Reduced Motion Horizontal Snap Carousel */}
       <div
         ref={mobileRailRef}
-        className="folio-frame relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-12 lg:hidden"
+        role="region"
+        aria-label="Architecture chapters"
+        tabIndex={0}
+        className="folio-frame relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-12 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#68EF3F] lg:hidden"
       >
         {CHAPTERS.map((chapter, idx) => {
           const Icon = chapter.Icon;

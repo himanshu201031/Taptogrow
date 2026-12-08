@@ -1,4 +1,3 @@
-import { AnimatePresence as FramerAnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   FileCheck2,
@@ -23,6 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
+  AnimatePresence,
   LazyMotion,
   animate,
   domAnimation,
@@ -1016,7 +1016,7 @@ const StageCardBody = ({ index }: { index: number }) => {
 
   return (
     <div className="grid grid-cols-[1.35em_minmax(0,1fr)_auto] items-start gap-x-[0.5em]">
-      <span className="col-start-1 row-start-1 flex h-[1.64em] items-center font-mono text-[0.8em] font-medium text-white/45 tabular-nums">
+      <span className="col-start-1 row-start-1 flex h-[1.64em] items-center font-mono text-[0.8em] font-medium text-white/60 tabular-nums">
         {String(index + 1).padStart(2, '0')}
       </span>
       <div
@@ -1591,7 +1591,7 @@ const NotchNavLink = ({
 }) => (
   <a
     href={href}
-    className="group inline-flex items-center gap-1.5 py-1.5 text-[13px] font-medium text-white/65 transition-colors hover:text-[#68EF3F] focus-visible:text-[#68EF3F] focus-visible:outline-none whitespace-nowrap shrink-0"
+    className="group inline-flex items-center gap-1.5 rounded-md py-1.5 text-[13px] font-medium text-white/65 transition-colors hover:text-[#68EF3F] focus-visible:text-[#68EF3F] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#68EF3F] whitespace-nowrap shrink-0"
   >
     <Icon
       className="size-3.5 text-white/40 transition-colors group-hover:text-[#68EF3F] shrink-0"
@@ -1614,6 +1614,15 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -1694,7 +1703,7 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
               {/* Mobile Menu Button (Left) */}
               <button
                 type="button"
-                className="md:hidden p-1.5 rounded-md text-white/75 hover:text-white hover:bg-white/[0.08] transition-colors"
+                className="md:hidden rounded-md p-1.5 text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F]"
                 onClick={() => setMobileMenuOpen((v) => !v)}
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={mobileMenuOpen}
@@ -1783,9 +1792,9 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
       </header>
 
       {/* Mobile Dropdown Navigation */}
-      <FramerAnimatePresence>
+      <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
+          <m.div
             id="folio-notch-mobile-menu"
             initial={reduce ? false : { opacity: 0, y: -14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1801,7 +1810,7 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
                     key={item.label}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/75 hover:bg-white/[0.06] hover:text-[#68EF3F] transition-colors"
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 transition-colors hover:bg-white/[0.06] hover:text-[#68EF3F] focus-visible:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F]"
                   >
                     <Icon className="w-4 h-4 text-white/45" aria-hidden="true" />
                     <span>{item.label}</span>
@@ -1818,9 +1827,9 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </nav>
-          </motion.div>
+          </m.div>
         )}
-      </FramerAnimatePresence>
+      </AnimatePresence>
     </>
   );
 }
@@ -1891,9 +1900,9 @@ const HeroCopy = ({
       </a>
     </div>
 
-    <dl {...riseDelay(0.5)} className="folio-rise mt-10 grid grid-cols-3 sm:flex sm:items-stretch lg:mt-14">
+    <ul {...riseDelay(0.5)} className="folio-rise m-0 mt-10 grid list-none grid-cols-3 gap-0 p-0 sm:flex sm:items-stretch lg:mt-14">
       {ARCHITECTURE_PILLARS.map(({ value, label, Icon }, i) => (
-        <div
+        <li
           key={label}
           className={cn(
             'flex flex-col items-start gap-2 pr-3 sm:flex-row sm:items-center sm:gap-3 sm:pr-7',
@@ -1901,13 +1910,13 @@ const HeroCopy = ({
           )}
         >
           <Icon className="size-7 shrink-0 text-[#68EF3F]" strokeWidth={1.5} aria-hidden />
-          <div>
-            <dd className="text-[13.5px] leading-5 font-semibold text-white tabular-nums">{value}</dd>
-            <dt className="text-[12.5px] leading-5 text-white/55">{label}</dt>
-          </div>
-        </div>
+          <span>
+            <span className="block text-[13.5px] leading-5 font-semibold text-white tabular-nums">{value}</span>
+            <span className="block text-[12.5px] leading-5 text-white/55">{label}</span>
+          </span>
+        </li>
       ))}
-    </dl>
+    </ul>
   </div>
 );
 

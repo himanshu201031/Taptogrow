@@ -58,6 +58,12 @@
   padding-right: var(--fqr-gutter);
 }
 
+/* One visible focus treatment for every landing-page control. */
+.folio-root :where(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-fqr-accent);
+  outline-offset: 3px;
+}
+
 .folio-hero {
   min-height: calc(100dvh - var(--fqr-nav-space));
 }
@@ -182,9 +188,10 @@
   animation: folio-enter 1000ms cubic-bezier(0.22, 1, 0.36, 1) 220ms backwards;
 }
 
+/* Translate-only: the hero copy must be readable at first paint. Fading it in
+   hides the LCP text until the animation ends. */
 @keyframes folio-rise {
   from {
-    opacity: 0;
     translate: 0 18px;
   }
 }
@@ -227,6 +234,9 @@
 
 .folio-seam-pulse {
   animation: folio-seam 4.8s ease-in-out infinite alternate;
+  /* Keep the blurred glow on its own composited layer instead of re-running
+     the Gaussian blur every frame. */
+  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

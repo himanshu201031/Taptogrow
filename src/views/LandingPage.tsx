@@ -13,7 +13,6 @@ import {
   useScroll,
   useSpring,
 } from 'motion/react';
-import QRCode from 'qrcode';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FolioFooter } from '../components/FolioFooter.tsx';
@@ -137,7 +136,20 @@ export function LandingPage() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    // The nav measures itself into --fqr-nav-space, so anchors land just
+    // below it at every breakpoint instead of using a hardcoded offset.
+    const anchorOffset = () => {
+      const root = document.querySelector<HTMLElement>('.folio-root');
+      const navSpace = root
+        ? getComputedStyle(root).getPropertyValue('--fqr-nav-space').trim()
+        : '';
+      const parsed = Number.parseFloat(navSpace);
+      return Number.isFinite(parsed) ? -(parsed + 8) : -76;
+    };
+
     const handleAnchorClick = (e: globalThis.MouseEvent) => {
+      // Keyboard activation (detail === 0) keeps the native jump so focus moves.
+      if (e.detail === 0) return;
       const target = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
       if (!target) return;
       const hash = target.getAttribute('href');
@@ -145,15 +157,28 @@ export function LandingPage() {
       const dest = document.querySelector(hash);
       if (dest instanceof HTMLElement) {
         e.preventDefault();
-        lenis.scrollTo(dest, { offset: -76, duration: 1.05 });
+        lenis.scrollTo(dest, { offset: anchorOffset(), duration: 1.05 });
       }
     };
 
     document.addEventListener('click', handleAnchorClick);
 
+    let refreshTimer: number | undefined;
+    const refreshAfterFonts = () => {
+      document.fonts?.ready
+        .then(() => {
+          refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+        })
+        .catch(() => undefined);
+    };
+    refreshAfterFonts();
+
     return () => {
       document.removeEventListener('click', handleAnchorClick);
+      if (refreshTimer) window.clearTimeout(refreshTimer);
       gsap.ticker.remove(tick);
+      // Restore GSAP's defaults for the rest of the app.
+      gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();
     };
   }, [reduceMotion]);
@@ -162,19 +187,33 @@ export function LandingPage() {
     SPECIMENS.find((s) => s.category === selectedCategory) ?? SPECIMENS[0];
 
   useEffect(() => {
+    let cancelled = false;
     const origin = window.location.origin;
     const url = `${origin}/q/${activeSpecimen.sampleCode}`;
-    QRCode.toDataURL(url, {
-      width: 280,
-      margin: 4,
-      errorCorrectionLevel: 'H',
-      color: { dark: '#0B0B0C', light: '#FFFFFF' },
-    })
+
+    // qrcode is only needed for this preview, so keep it out of the
+    // landing page's initial bundle.
+    void import('qrcode')
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(url, {
+          width: 280,
+          margin: 4,
+          errorCorrectionLevel: 'H',
+          color: { dark: '#0B0B0C', light: '#FFFFFF' },
+        }),
+      )
       .then((dataUrl) => {
+        if (cancelled) return;
         setSpecimenDataUrl(dataUrl);
         animateTemplateSwap(specimenCardRef.current);
       })
-      .catch(() => setSpecimenDataUrl(''));
+      .catch(() => {
+        if (!cancelled) setSpecimenDataUrl('');
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [activeSpecimen.sampleCode]);
 
   const handleLookupSubmit = (e: FormEvent) => {
@@ -189,7 +228,13 @@ export function LandingPage() {
 
   return (
     <LazyMotion features={domAnimation}>
-      <div className="folio-root min-h-screen flex flex-col bg-black text-white antialiased">
+      <div className="folio-root flex min-h-screen flex-col bg-black text-white antialiased">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[70] focus:rounded-lg focus:bg-[#68EF3F] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#0B0B0C]"
+        >
+          Skip to content
+        </a>
         {/* Global Top Scroll Progress Ribbon */}
         <m.div
           aria-hidden="true"
@@ -199,7 +244,7 @@ export function LandingPage() {
 
         <FolioNavbar isSignedIn={isSignedIn} workspacePath={workspacePath} />
 
-        <main className="flex-1">
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           <FolioHero isSignedIn={isSignedIn} workspacePath={workspacePath} />
 
           {/* Interactive Three Categories + Synchronized Print Specimen */}
@@ -225,10 +270,10 @@ export function LandingPage() {
                       className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white"
                       style={{ textWrap: 'balance' }}
                     >
-                      One shared QR engine, three print-ready layouts
+                      One shared QR engine, three print formats
                     </h2>
                     <p className="text-sm sm:text-base text-white/60 mt-2.5 leading-relaxed">
-                      Pick a layout to inspect its print dimensions and live specimen. Every layout opens the same permanent shop page and runs through the same millimeter print pipeline.
+                      Pick a format to inspect its print dimensions and live specimen. Every format opens the same permanent shop page and runs through the same millimeter print pipeline.
                     </p>
                   </div>
 
@@ -241,12 +286,14 @@ export function LandingPage() {
                           key={spec.category}
                           type="button"
                           onClick={() => setSelectedCategory(spec.category)}
+                          aria-pressed={active}
                           initial={reduceMotion ? false : { opacity: 0, x: -16 }}
                           whileInView={{ opacity: 1, x: 0 }}
                           viewport={{ once: true, amount: 0.2 }}
                           transition={{ duration: 0.4, delay: index * 0.08 }}
                           whileHover={reduceMotion ? undefined : { x: 4 }}
-                          className={`w-full text-left border rounded-3xl p-5 transition-all cursor-pointer ${
+                          whileTap={reduceMotion ? undefined : { scale: 0.99 }}
+                          className={`w-full cursor-pointer rounded-3xl border p-5 text-left transition-[background-color,border-color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#68EF3F] ${
                             active
                               ? `${spec.accentCard} ${spec.accentRing}`
                               : 'border-white/[0.12] bg-[#0D0D10] hover:border-white/25 hover:bg-white/[0.06]'
@@ -330,7 +377,7 @@ export function LandingPage() {
                         <div className={`mt-3 text-xs font-semibold ${activeSpecimen.accentText}`}>
                           {activeSpecimen.cta}
                         </div>
-                        <div className="mt-2 text-[11px] font-mono text-white/45 tabular-nums">
+                        <div className="mt-2 text-[11px] font-mono text-white/65 tabular-nums">
                           /q/{activeSpecimen.sampleCode}
                         </div>
                       </m.div>
@@ -343,10 +390,11 @@ export function LandingPage() {
                         key={spec.category}
                         type="button"
                         onClick={() => setSelectedCategory(spec.category)}
-                        className={`px-2 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap truncate ${
+                        aria-pressed={selectedCategory === spec.category}
+                        className={`truncate rounded-lg px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F] ${
                           selectedCategory === spec.category
                             ? 'bg-white text-[#0B0B0C]'
-                            : 'text-white/60 hover:text-white'
+                            : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
                         }`}
                       >
                         {spec.label}
@@ -397,11 +445,11 @@ export function LandingPage() {
                   onChange={(e) => setLookupCode(e.target.value.toUpperCase())}
                   placeholder="e.g. A8F2K9M4"
                   aria-label="Public QR code"
-                  className="flex-1 px-4 py-3 text-sm font-mono uppercase border border-white/[0.16] bg-[#0D0D10] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
+                  className="flex-1 rounded-xl border border-white/[0.16] bg-[#0D0D10] px-4 py-3 font-mono text-sm uppercase text-white placeholder:text-white/50 focus:border-[#68EF3F] focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#68EF3F] px-5 py-3 text-sm font-semibold whitespace-nowrap text-[#0B0B0C] transition-[background-color,transform] duration-150 hover:bg-[#56DC2E] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F]"
                 >
                   <span>Open Page</span>
                   <ArrowRight className="size-4" aria-hidden="true" />
