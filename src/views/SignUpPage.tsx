@@ -221,10 +221,10 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
             {/* Password Strength Bar */}
             <div className="mt-2 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-200 ${
+                className={`h-full origin-left rounded-full transition-transform duration-200 ${
                   password.length < 4 ? 'bg-[#FFB37A]' : 'bg-[#22C55E]'
                 }`}
-                style={{ width: `${passwordStrengthPct}%` }}
+                style={{ transform: `scaleX(${passwordStrengthPct / 100})` }}
               />
             </div>
           </div>
@@ -262,6 +262,17 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
           )}
           <span>{googleLoading ? 'Connecting Google…' : 'Continue with Google'}</span>
         </button>
+
+        <p className="mt-5 text-center text-xs leading-5 text-white/55">
+          By creating an account you agree to our{' '}
+          <Link
+            href="/terms"
+            className="font-medium text-[#68EF3F] underline-offset-2 hover:underline"
+          >
+            Terms &amp; Privacy Policy
+          </Link>
+          .
+        </p>
 
         <p className="mt-6 text-center text-sm text-white/60">
           Already a member?{' '}

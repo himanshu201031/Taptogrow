@@ -32,7 +32,11 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: '/signin', destination: '/login', permanent: true }];
+    return [
+      { source: '/signin', destination: '/login', permanent: true },
+      // One policy page, two familiar entry points.
+      { source: '/privacy', destination: '/terms#privacy', permanent: true },
+    ];
   },
 };
 
