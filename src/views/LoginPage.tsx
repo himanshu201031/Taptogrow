@@ -197,6 +197,17 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
           <span>{googleLoading ? 'Connecting Google…' : 'Continue with Google'}</span>
         </button>
 
+        <p className="mt-5 text-center text-xs leading-5 text-white/55">
+          By signing in you agree to our{' '}
+          <Link
+            href="/terms"
+            className="font-medium text-[#68EF3F] underline-offset-2 hover:underline"
+          >
+            Terms &amp; Privacy Policy
+          </Link>
+          .
+        </p>
+
         {!isAdminPath(nextPath) && (
           <p className="mt-6 text-center text-sm text-white/60">
             New to FolioQR?{' '}
