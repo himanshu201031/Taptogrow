@@ -9,7 +9,7 @@ import { createSession, sessionResponse } from '@/server/session.ts';
 export const POST = publicRoute(async ({ request }) => {
   assertSameOrigin(request);
   const data = await parseBody(request, loginSchema, 'Invalid sign-in details.');
-  const limit = loginRateLimiter.consume(`${clientIp(request)}:${data.identifier.value}`);
+  const limit = await loginRateLimiter.consume(`${clientIp(request)}:${data.identifier.value}`);
   if (!limit.allowed) {
     throw new HttpError('Too many attempts. Please wait a moment and try again.', 429, {
       'Retry-After': String(limit.retryAfterSeconds),

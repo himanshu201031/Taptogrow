@@ -56,7 +56,7 @@ async function resolveBoxBusiness(
   businessId?: number | null
 ): Promise<BusinessRow | null> {
   if (actor.role !== 'admin') {
-    throw new DomainError('QR boxes are created by the FolioQR admin.', 403);
+    throw new DomainError('QR boxes are created by the Taptogrow admin.', 403);
   }
   if (businessId == null) return null;
   const [biz] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);

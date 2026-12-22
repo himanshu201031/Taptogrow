@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle, ArrowLeft, ExternalLink, Loader2, PenLine, Sparkles, Star } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ExternalLink, Loader2, PenLine, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -56,7 +56,7 @@ export function ReviewChoicePage() {
             href="/"
             className="mt-6 inline-flex items-center justify-center px-5 py-3 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl"
           >
-            Back to FolioQR
+            Back to Taptogrow
           </Link>
         </div>
       </div>
@@ -117,25 +117,6 @@ export function ReviewChoicePage() {
             </div>
           )}
 
-          {business.aiAssistantEnabled && (
-            <Link
-              href={`/review/${encodeURIComponent(hub.publicCode)}/assistant`}
-              className="flex items-center justify-between gap-3 w-full min-h-[64px] px-5 py-4 rounded-2xl bg-[#68EF3F] hover:bg-[#56DC2E] text-[#0B0B0C] transition-colors"
-            >
-              <span className="flex items-center gap-3.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#0B0B0C]/15 text-[#0B0B0C]">
-                  <Sparkles className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <span className="text-left">
-                  <span className="block text-sm font-bold">Help me write with AI</span>
-                  <span className="block text-xs text-[#0B0B0C]/75 font-medium mt-0.5">
-                    Pick your rating &amp; quick tags, edit freely before posting
-                  </span>
-                </span>
-              </span>
-              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </Link>
-          )}
         </div>
 
         <p className="text-[11px] text-white/45 text-center leading-relaxed">

@@ -6,7 +6,7 @@ import { changeOwnEmail } from '@/server/services/users.ts';
 
 // Change the email a shop owner signs in with (confirmed with the current password)
 export const POST = authRoute(async ({ request, profile }) => {
-  const limit = accountChangeRateLimiter.consume(profile.uid);
+  const limit = await accountChangeRateLimiter.consume(profile.uid);
   if (!limit.allowed) {
     throw new HttpError(`Too many attempts. Try again in ${limit.retryAfterSeconds}s.`, 429);
   }

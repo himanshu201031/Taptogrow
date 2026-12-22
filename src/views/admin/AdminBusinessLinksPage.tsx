@@ -118,7 +118,6 @@ export function AdminBusinessLinksPage() {
   const [logoUrl, setLogoUrl] = useState('');
   const [themePreset, setThemePreset] = useState<SmartHubThemePreset>('obsidian_neon');
   const [isPublished, setIsPublished] = useState(true);
-  const [aiAssistantEnabled, setAiAssistantEnabled] = useState(true);
   const [monthlyAiQuota, setMonthlyAiQuota] = useState(250);
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
   const [profileDirty, setProfileDirty] = useState(false);
@@ -178,7 +177,6 @@ export function AdminBusinessLinksPage() {
     setLogoUrl(biz.logoUrl ?? '');
     setThemePreset(biz.themePreset ?? 'obsidian_neon');
     setIsPublished(biz.isPublished ?? true);
-    setAiAssistantEnabled(biz.aiAssistantEnabled);
     setMonthlyAiQuota(biz.monthlyAiQuota);
     setPreferredLanguages(
       biz.preferredLanguages?.length ? biz.preferredLanguages : ['en', 'hi', 'hinglish']
@@ -261,7 +259,6 @@ export function AdminBusinessLinksPage() {
             logoUrl: logoCheck.normalizedUrl,
             themePreset,
             isPublished,
-            aiAssistantEnabled,
             monthlyAiQuota: Number(monthlyAiQuota) || 250,
             preferredLanguages,
           }),
@@ -893,23 +890,6 @@ export function AdminBusinessLinksPage() {
                       />
                     </label>
 
-                    <label className="flex items-center justify-between p-3 rounded-2xl bg-[#141418] border border-white/[0.12] cursor-pointer">
-                      <span className="text-xs">
-                        <span className="font-semibold text-white block">
-                          AI Review Assistant Enabled
-                        </span>
-                        <span className="text-white/55">
-                          Allow customers to draft reviews before opening Google.
-                        </span>
-                      </span>
-                      <Checkbox
-                        checked={aiAssistantEnabled}
-                        onChange={(e) => {
-                          setAiAssistantEnabled(e.target.checked);
-                          setProfileDirty(true);
-                        }}
-                      />
-                    </label>
                   </div>
 
                   <button

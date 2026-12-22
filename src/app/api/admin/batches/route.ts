@@ -7,7 +7,7 @@ import { createQrBatch, listBatchesForAdmin } from '@/server/services/qr-codes.t
 export const GET = adminRoute(async () => json({ batches: await listBatchesForAdmin() }));
 
 export const POST = adminRoute(async ({ request, profile }) => {
-  const limit = batchCreationRateLimiter.consume(profile.uid);
+  const limit = await batchCreationRateLimiter.consume(profile.uid);
   if (!limit.allowed) {
     throw new HttpError(`Batch generation rate limit reached. Retry in ${limit.retryAfterSeconds}s.`, 429);
   }

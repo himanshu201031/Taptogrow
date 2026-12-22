@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publicRoute } from '@/server/http.ts';
-import { assertSameOrigin } from '@/server/origin.ts';
+import { assertTrustedOrigin } from '@/server/origin.ts';
 import { recordAuditLog } from '@/server/services/audit.ts';
 import {
   ADMIN_RETURN_COOKIE,
@@ -12,7 +12,7 @@ import {
 
 // Ends an impersonated session and puts the admin's original session back.
 export const POST = publicRoute(async ({ request }) => {
-  assertSameOrigin(request);
+  assertTrustedOrigin(request);
   const returnToken = request.cookies.get(ADMIN_RETURN_COOKIE)?.value;
   const impersonatedToken = request.cookies.get(SESSION_COOKIE)?.value;
 

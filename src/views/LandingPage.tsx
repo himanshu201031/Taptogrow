@@ -3,151 +3,69 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { ArrowRight, Link2, QrCode, Share2, Star } from 'lucide-react';
-import {
-  AnimatePresence,
-  LazyMotion,
-  domAnimation,
-  m,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-} from 'motion/react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import { FolioFooter } from '../components/FolioFooter.tsx';
-import { FolioHero, FolioNavbar } from '../components/FolioHero.tsx';
-import { QrScannerLottie } from '../components/QrScannerLottie.tsx';
-import { StorylineShowcase } from '../components/StorylineShowcase.tsx';
+import { useEffect, useRef, useState } from 'react';
+import { TrustCare, TrustFaq } from '../components/trust/TrustCare.tsx';
+import { TrustFooter, TrustLookup } from '../components/trust/TrustFooter.tsx';
+import { TrustHero } from '../components/trust/TrustHero.tsx';
+import { TrustHow } from '../components/trust/TrustHow.tsx';
+import { TrustNav } from '../components/trust/TrustNav.tsx';
+import { TrustProcess } from '../components/trust/TrustProcess.tsx';
+import { TrustBestsellers, TrustGallery, TrustProfessions } from '../components/trust/TrustWork.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { animateTemplateSwap, useTemplatePreviewEntrance } from '../lib/animations.ts';
-import type { QrCategory } from '../lib/validation/qr.ts';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface SpecimenSpec {
-  category: QrCategory;
-  indexLabel: string;
-  label: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  cta: string;
-  dimensions: string;
-  sampleCode: string;
-  accentCard: string;
-  accentRing: string;
-  accentText: string;
-  accentIconBg: string;
-  accentHex: string;
-  Icon: typeof Star;
-}
-
-const SPECIMENS: SpecimenSpec[] = [
-  {
-    category: 'google_review',
-    indexLabel: '01 · Google Reviews',
-    label: 'Google Reviews',
-    title: 'Review us on Google',
-    subtitle: 'Share your experience with our team',
-    description:
-      'One tap opens your shop page, with a direct Google review button beside WhatsApp, menu, maps and socials. Print it once and keep every link editable.',
-    cta: 'Scan to leave a review',
-    dimensions: '80 × 80 mm · Square Sticker',
-    sampleCode: 'GR84K2M9',
-    accentCard: 'border-[#FFB37A]/50 bg-[#1B130E]',
-    accentRing: 'ring-1 ring-[#FFB37A]/35',
-    accentText: 'text-[#FFB37A]',
-    accentIconBg: 'bg-[#B35D33] text-white',
-    accentHex: '#FFB37A',
-    Icon: Star,
-  },
-  {
-    category: 'social_media',
-    indexLabel: '02 · Social Media',
-    label: 'Social Media',
-    title: 'Follow us online',
-    subtitle: 'Instagram · YouTube · LinkedIn · WhatsApp',
-    description:
-      'Show every channel you own — Instagram, Facebook, YouTube, LinkedIn and WhatsApp — on one page behind a single permanent code.',
-    cta: 'Scan to open profile',
-    dimensions: '90 × 120 mm · Counter Display',
-    sampleCode: 'SM39P7V2',
-    accentCard: 'border-[#A9B2FF]/50 bg-[#101324]',
-    accentRing: 'ring-1 ring-[#A9B2FF]/35',
-    accentText: 'text-[#A9B2FF]',
-    accentIconBg: 'bg-[#2E43FF] text-white',
-    accentHex: '#2E43FF',
-    Icon: Share2,
-  },
-  {
-    category: 'custom_url',
-    indexLabel: '03 · Custom URL',
-    label: 'Custom URL',
-    title: 'Scan to view',
-    subtitle: 'Digital menus, bookings & product catalogues',
-    description:
-      'Share digital menus, booking pages, catalogues and offers from the same shop page, and change the content without touching the printed code.',
-    cta: 'Scan to open shop page',
-    dimensions: '105 × 148 mm · A6 Poster',
-    sampleCode: 'CU51N8X4',
-    accentCard: 'border-[#68EF3F]/55 bg-[#0B1A09]',
-    accentRing: 'ring-1 ring-[#68EF3F]/35',
-    accentText: 'text-[#68EF3F]',
-    accentIconBg: 'bg-[#68EF3F] text-[#0B0B0C]',
-    accentHex: '#68EF3F',
-    Icon: Link2,
-  },
-];
-
-export function LandingPage() {
+export function LandingPage({ supportEmail }: { supportEmail: string }) {
   const { profile } = useAuth();
-  const router = useRouter();
-  const [selectedCategory, setSelectedCategory] = useState<QrCategory>('google_review');
-  const [specimenDataUrl, setSpecimenDataUrl] = useState<string>('');
-  const [lookupCode, setLookupCode] = useState('');
-  const categoriesRef = useRef<HTMLElement>(null);
-  const specimenCardRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion() ?? false;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [motionOn, setMotionOn] = useState(false);
+  const isSignedIn = Boolean(profile);
+  const workspacePath = profile?.role === 'admin' ? '/admin' : '/dashboard';
 
-  useTemplatePreviewEntrance(categoriesRef, []);
-
-  const { scrollYProgress } = useScroll();
-  const progressScale = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 28,
-    restDelta: 0.001,
-  });
-
-  // Lenis smooth scroll synced cleanly with GSAP ScrollTrigger
   useEffect(() => {
-    if (reduceMotion) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setMotionOn(true);
 
-    const lenis = new Lenis({
-      lerp: 0.085,
-      smoothWheel: true,
-    });
-
+    // Lenis smooth scroll, synced with GSAP ScrollTrigger.
+    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
     lenis.on('scroll', ScrollTrigger.update);
-
     const tick = (time: number) => {
       lenis.raf(time * 1000);
     };
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    // The nav measures itself into --fqr-nav-space, so anchors land just
-    // below it at every breakpoint instead of using a hardcoded offset.
-    const anchorOffset = () => {
-      const root = document.querySelector<HTMLElement>('.folio-root');
-      const navSpace = root
-        ? getComputedStyle(root).getPropertyValue('--fqr-nav-space').trim()
-        : '';
-      const parsed = Number.parseFloat(navSpace);
-      return Number.isFinite(parsed) ? -(parsed + 8) : -76;
+    const mm = gsap.matchMedia(rootRef);
+    const revealSections = (mobile: boolean) => {
+      gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+        gsap.from(el, {
+          y: mobile ? 22 : 32,
+          autoAlpha: 0,
+          duration: mobile ? 0.65 : 0.8,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: el, start: mobile ? 'top 92%' : 'top 90%', once: true },
+        });
+      });
     };
+    // Phone: shorter travel and an earlier trigger, so sections do not sit empty while you scroll.
+    mm.add('(max-width: 639px)', () => revealSections(true));
+    mm.add('(min-width: 640px)', () => revealSections(false));
 
-    const handleAnchorClick = (e: globalThis.MouseEvent) => {
+    const ctx = gsap.context(() => {
+      const statusCard = rootRef.current?.querySelector<HTMLElement>('[data-status-card]');
+      if (statusCard) {
+        gsap.from(statusCard.querySelectorAll('[data-status-row]'), {
+          x: -14,
+          autoAlpha: 0,
+          duration: 0.5,
+          stagger: 0.07,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: statusCard, start: 'top 80%', once: true },
+        });
+      }
+    }, rootRef);
+
+    const handleAnchorClick = (e: MouseEvent) => {
       // Keyboard activation (detail === 0) keeps the native jump so focus moves.
       if (e.detail === 0) return;
       const target = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
@@ -157,310 +75,57 @@ export function LandingPage() {
       const dest = document.querySelector(hash);
       if (dest instanceof HTMLElement) {
         e.preventDefault();
-        lenis.scrollTo(dest, { offset: anchorOffset(), duration: 1.05 });
+        lenis.scrollTo(dest, { offset: -96, duration: 1.05 });
       }
     };
-
     document.addEventListener('click', handleAnchorClick);
 
     let refreshTimer: number | undefined;
-    const refreshAfterFonts = () => {
-      document.fonts?.ready
-        .then(() => {
-          refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
-        })
-        .catch(() => undefined);
-    };
-    refreshAfterFonts();
+    document.fonts?.ready
+      .then(() => {
+        refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+      })
+      .catch(() => undefined);
 
     return () => {
       document.removeEventListener('click', handleAnchorClick);
       if (refreshTimer) window.clearTimeout(refreshTimer);
       gsap.ticker.remove(tick);
-      // Restore GSAP's defaults for the rest of the app.
       gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();
+      mm.revert();
+      ctx.revert();
     };
-  }, [reduceMotion]);
-
-  const activeSpecimen =
-    SPECIMENS.find((s) => s.category === selectedCategory) ?? SPECIMENS[0];
-
-  useEffect(() => {
-    let cancelled = false;
-    const origin = window.location.origin;
-    const url = `${origin}/q/${activeSpecimen.sampleCode}`;
-
-    // qrcode is only needed for this preview, so keep it out of the
-    // landing page's initial bundle.
-    void import('qrcode')
-      .then(({ default: QRCode }) =>
-        QRCode.toDataURL(url, {
-          width: 280,
-          margin: 4,
-          errorCorrectionLevel: 'H',
-          color: { dark: '#0B0B0C', light: '#FFFFFF' },
-        }),
-      )
-      .then((dataUrl) => {
-        if (cancelled) return;
-        setSpecimenDataUrl(dataUrl);
-        animateTemplateSwap(specimenCardRef.current);
-      })
-      .catch(() => {
-        if (!cancelled) setSpecimenDataUrl('');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeSpecimen.sampleCode]);
-
-  const handleLookupSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const clean = lookupCode.trim().toUpperCase();
-    if (!clean) return;
-    router.push(`/q/${encodeURIComponent(clean)}`);
-  };
-
-  const isSignedIn = Boolean(profile);
-  const workspacePath = profile?.role === 'admin' ? '/admin' : '/dashboard';
+  }, []);
 
   return (
-    <LazyMotion features={domAnimation}>
-      <div className="folio-root flex min-h-screen flex-col bg-black text-white antialiased">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[70] focus:rounded-lg focus:bg-[#68EF3F] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#0B0B0C]"
-        >
-          Skip to content
-        </a>
-        {/* Global Top Scroll Progress Ribbon */}
-        <m.div
-          aria-hidden="true"
-          style={{ scaleX: reduceMotion ? 0 : progressScale }}
-          className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2.5px] origin-left bg-[#68EF3F]"
-        />
+    <div
+      ref={rootRef}
+      data-keep-theme
+      className={`trust-root relative flex min-h-screen flex-col bg-[#F9F9F9] text-[#1C1C1C] antialiased ${motionOn ? 'trust-motion' : ''}`}
+    >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-full focus:bg-[#005840] focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-[#F9F9F9]"
+      >
+        Skip to content
+      </a>
 
-        <FolioNavbar isSignedIn={isSignedIn} workspacePath={workspacePath} />
+      <TrustNav isSignedIn={isSignedIn} workspacePath={workspacePath} />
 
-        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-          <FolioHero isSignedIn={isSignedIn} workspacePath={workspacePath} />
+      <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+        <TrustHero isSignedIn={isSignedIn} workspacePath={workspacePath} />
+        <TrustBestsellers supportEmail={supportEmail} />
+        <TrustProfessions isSignedIn={isSignedIn} workspacePath={workspacePath} />
+        <TrustHow />
+        <TrustProcess />
+        <TrustCare isSignedIn={isSignedIn} workspacePath={workspacePath} supportEmail={supportEmail} />
+        <TrustFaq supportEmail={supportEmail} />
+        <TrustGallery />
+        <TrustLookup />
+      </main>
 
-          {/* Interactive Three Categories + Synchronized Print Specimen */}
-          <section
-            id="categories"
-            ref={categoriesRef}
-            className="scroll-mt-20 border-t border-white/[0.12] bg-[#070709] py-16 lg:py-24"
-          >
-            <div className="folio-frame max-w-7xl mx-auto">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-                <m.div
-                  initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.55 }}
-                  className="lg:col-span-7"
-                >
-                  <div className="max-w-2xl">
-                    <div className="text-xs font-semibold tracking-[0.14em] text-[#68EF3F] uppercase">
-                      Shared Engine · Distinct Outcomes
-                    </div>
-                    <h2
-                      className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white"
-                      style={{ textWrap: 'balance' }}
-                    >
-                      One shared QR engine, three print formats
-                    </h2>
-                    <p className="text-sm sm:text-base text-white/60 mt-2.5 leading-relaxed">
-                      Pick a format to inspect its print dimensions and live specimen. Every format opens the same permanent shop page and runs through the same millimeter print pipeline.
-                    </p>
-                  </div>
-
-                  <div className="mt-8 grid grid-cols-1 gap-4">
-                    {SPECIMENS.map((spec, index) => {
-                      const active = selectedCategory === spec.category;
-                      const Icon = spec.Icon;
-                      return (
-                        <m.button
-                          key={spec.category}
-                          type="button"
-                          onClick={() => setSelectedCategory(spec.category)}
-                          aria-pressed={active}
-                          initial={reduceMotion ? false : { opacity: 0, x: -16 }}
-                          whileInView={{ opacity: 1, x: 0 }}
-                          viewport={{ once: true, amount: 0.2 }}
-                          transition={{ duration: 0.4, delay: index * 0.08 }}
-                          whileHover={reduceMotion ? undefined : { x: 4 }}
-                          whileTap={reduceMotion ? undefined : { scale: 0.99 }}
-                          className={`w-full cursor-pointer rounded-3xl border p-5 text-left transition-[background-color,border-color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#68EF3F] ${
-                            active
-                              ? `${spec.accentCard} ${spec.accentRing}`
-                              : 'border-white/[0.12] bg-[#0D0D10] hover:border-white/25 hover:bg-white/[0.06]'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-4">
-                            <div>
-                              <div className={`text-xs font-mono font-semibold ${spec.accentText}`}>
-                                {spec.indexLabel}
-                              </div>
-                              <h3 className="text-base font-semibold text-white mt-1.5">
-                                {spec.label} QR Codes
-                              </h3>
-                              <p className="text-sm text-white/60 mt-1.5 leading-relaxed">
-                                {spec.description}
-                              </p>
-                            </div>
-                            <span
-                              className={`grid size-9 shrink-0 place-items-center rounded-xl transition-colors ${
-                                active ? spec.accentIconBg : 'bg-white/[0.06] border border-white/[0.12] text-white/60'
-                              }`}
-                            >
-                              <Icon className="size-4" aria-hidden="true" />
-                            </span>
-                          </div>
-                        </m.button>
-                      );
-                    })}
-                  </div>
-                </m.div>
-
-                {/* Animated Interactive Print Specimen Panel */}
-                <div
-                  data-animate="template-preview"
-                  className="lg:col-span-5 bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 flex flex-col justify-between"
-                >
-                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/[0.12]">
-                    <span className="text-xs font-semibold text-white">
-                      Live Print Template Preview
-                    </span>
-                    <span className="text-xs font-mono text-white/50 tabular-nums">
-                      {activeSpecimen.dimensions}
-                    </span>
-                  </div>
-
-                  <div ref={specimenCardRef} className="my-6 flex flex-col items-center">
-                    <AnimatePresence mode="wait">
-                      <m.div
-                        key={activeSpecimen.category}
-                        initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: -8 }}
-                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        className="bg-[#141418] border border-white/[0.14] rounded-2xl p-6 w-full max-w-[285px] flex flex-col items-center text-center"
-                      >
-                        <div className={`text-[11px] font-mono font-semibold ${activeSpecimen.accentText}`}>
-                          {activeSpecimen.indexLabel}
-                        </div>
-                        <div className="text-sm font-bold text-white mt-1">{activeSpecimen.title}</div>
-                        <div className="text-xs text-white/55 mt-1">{activeSpecimen.subtitle}</div>
-                        <div className="relative mt-4 bg-white border border-white/20 p-2.5 rounded-xl overflow-hidden">
-                          {specimenDataUrl ? (
-                            <img
-                              src={specimenDataUrl}
-                              alt={`Specimen QR encoding /q/${activeSpecimen.sampleCode}`}
-                              referrerPolicy="no-referrer"
-                              width={144}
-                              height={144}
-                              className="w-36 h-36 block"
-                            />
-                          ) : (
-                            <div className="w-36 h-36 bg-white/90 flex items-center justify-center">
-                              <QrCode className="w-10 h-10 text-black/40" />
-                            </div>
-                          )}
-                          <QrScannerLottie
-                            mode="overlay"
-                            accentColor={activeSpecimen.accentHex}
-                          />
-                        </div>
-                        <div className={`mt-3 text-xs font-semibold ${activeSpecimen.accentText}`}>
-                          {activeSpecimen.cta}
-                        </div>
-                        <div className="mt-2 text-[11px] font-mono text-white/65 tabular-nums">
-                          /q/{activeSpecimen.sampleCode}
-                        </div>
-                      </m.div>
-                    </AnimatePresence>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-1.5 bg-white/[0.08] border border-white/[0.1] p-1 rounded-xl">
-                    {SPECIMENS.map((spec) => (
-                      <button
-                        key={spec.category}
-                        type="button"
-                        onClick={() => setSelectedCategory(spec.category)}
-                        aria-pressed={selectedCategory === spec.category}
-                        className={`truncate rounded-lg px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F] ${
-                          selectedCategory === spec.category
-                            ? 'bg-white text-[#0B0B0C]'
-                            : 'text-white/70 hover:bg-white/[0.08] hover:text-white'
-                        }`}
-                      >
-                        {spec.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* GSAP ScrollTrigger Horizontal Storyline Showcase */}
-          <StorylineShowcase isSignedIn={isSignedIn} />
-
-          {/* Open a QR box by its code */}
-          <section
-            id="claim-code"
-            className="scroll-mt-20 border-t border-white/[0.12] bg-black py-16 lg:py-20"
-          >
-            <m.div
-              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.5 }}
-              className="folio-frame max-w-3xl mx-auto text-center"
-            >
-              <QrScannerLottie
-                mode="emblem"
-                accentColor="#68EF3F"
-                className="mx-auto mb-5 size-16"
-              />
-              <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#68EF3F] uppercase">
-                Look Up a QR Box
-              </div>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-white">
-                Have a FolioQR box?
-              </h2>
-              <p className="text-sm sm:text-base text-white/60 mt-2">
-                Enter the code printed below the QR square to open the shop page it belongs to.
-              </p>
-              <form
-                onSubmit={handleLookupSubmit}
-                className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-md mx-auto"
-              >
-                <input
-                  type="text"
-                  value={lookupCode}
-                  onChange={(e) => setLookupCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. A8F2K9M4"
-                  aria-label="Public QR code"
-                  className="flex-1 rounded-xl border border-white/[0.16] bg-[#0D0D10] px-4 py-3 font-mono text-sm uppercase text-white placeholder:text-white/50 focus:border-[#68EF3F] focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#68EF3F] px-5 py-3 text-sm font-semibold whitespace-nowrap text-[#0B0B0C] transition-[background-color,transform] duration-150 hover:bg-[#56DC2E] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F]"
-                >
-                  <span>Open Page</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </button>
-              </form>
-            </m.div>
-          </section>
-        </main>
-
-        <FolioFooter isSignedIn={isSignedIn} workspacePath={workspacePath} />
-      </div>
-    </LazyMotion>
+      <TrustFooter isSignedIn={isSignedIn} workspacePath={workspacePath} supportEmail={supportEmail} />
+    </div>
   );
 }

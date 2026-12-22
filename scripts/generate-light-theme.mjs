@@ -14,37 +14,40 @@ import path from 'node:path';
 const SRC = path.resolve('src');
 const OUT = path.resolve('src/app/light-theme.css');
 
-// ---- palette ----
-const INK = '17 24 20'; // near-black with a green cast, as "r g b"
+// ---- palette (Taptogrow: paper, ink, green, lime) ----
+const INK = '28 28 28'; // Taptogrow ink, as "r g b"
 const SURFACES = {
-  '#000000': '#F4F6F2',
+  '#000000': '#F9F9F9',
   '#070709': '#FFFFFF',
-  '#0B0B0E': '#F7F8F5',
+  '#0B0B0E': '#F4F6F2',
   '#0D0D10': '#FFFFFF',
-  '#101014': '#F7F8F5',
+  '#101014': '#F4F6F2',
   '#111115': '#FFFFFF',
   '#121216': '#FFFFFF',
-  '#141418': '#F1F3EE',
-  '#1A1A20': '#E7EAE3',
-  '#1C1C22': '#E7EAE3',
-  '#121412': '#F7F8F5',
-  '#0B1712': '#E4F5EB',
-  '#24190E': '#FFEFDD',
+  '#141418': '#EDEFEC',
+  '#1A1A20': '#E3E6E1',
+  '#1C1C22': '#E3E6E1',
+  '#121412': '#F4F6F2',
+  '#0B1712': '#E3EFE8',
+  '#24190E': '#F5EDE2',
+  // brand accents as solid fills
+  '#68EF3F': '#E7FF25',
+  '#56DC2E': '#D6EE1B',
   // status tints
-  '#0F241B': '#E4F5EB',
-  '#0B1A09': '#E6F8DF',
-  '#230E18': '#FCE6EF',
+  '#0F241B': '#E3EFE8',
+  '#0B1A09': '#EDF5DB',
+  '#230E18': '#FCE8EF',
   '#331323': '#F8D3E3',
-  '#1E140E': '#FFEFDD',
-  '#2B1D14': '#FFE3C4',
-  '#291B12': '#FFE3C4',
+  '#1E140E': '#F5EDE2',
+  '#2B1D14': '#F0E2CC',
+  '#291B12': '#F0E2CC',
 };
 // Light accent colours used for text and icons on dark; these are their readable-on-white versions
 const INKS = {
-  '#68EF3F': '#15800E',
-  '#56DC2E': '#116B0B',
-  '#58B58C': '#1B7550',
-  '#8FE8A8': '#1B7550',
+  '#68EF3F': '#005840',
+  '#56DC2E': '#00412F',
+  '#58B58C': '#005840',
+  '#8FE8A8': '#005840',
   '#FF77B4': '#BE185D',
   '#FF6AA8': '#BE185D',
   '#FFB37A': '#B4530A',

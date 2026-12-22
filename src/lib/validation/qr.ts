@@ -511,7 +511,6 @@ export const upsertBusinessSchema = z.object({
   themePreset: z.enum(SMART_HUB_THEME_PRESETS).optional(),
   isPublished: z.boolean().optional(),
   preferredLanguages: z.array(z.enum(REVIEW_LANGUAGES)).min(1).max(5).optional(),
-  aiAssistantEnabled: z.boolean().optional(),
   monthlyAiQuota: z.number().int().min(0).max(50000).optional(),
   ownerUid: z.string().trim().min(1).optional(),
 });
@@ -606,31 +605,3 @@ export const generateReviewSchema = z.object({
   language: z.enum(REVIEW_LANGUAGES).default('en'),
 });
 
-export const aiAssistantOutputSchema = z
-  .object({
-    status: z.enum(['ready', 'needs_more_detail']),
-    reviewDraft: z.string().max(1200),
-    followUpQuestion: z.string().max(300),
-  })
-  .strict()
-  .superRefine((val, ctx) => {
-    if (val.status === 'ready' && val.reviewDraft.trim().length < 5) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Ready review draft must not be empty.',
-      });
-    }
-    if (val.status === 'needs_more_detail' && val.followUpQuestion.trim().length < 5) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Clarification status must include a follow-up question.',
-      });
-    }
-  });
-
-export const n8nReviewCallbackSchema = z.object({
-  jobUuid: z.string().trim().min(8).max(120),
-  status: z.enum(['completed', 'failed']),
-  result: aiAssistantOutputSchema.optional(),
-  errorCode: z.string().trim().max(80).optional(),
-});

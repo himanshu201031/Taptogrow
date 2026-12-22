@@ -7,7 +7,7 @@ import './globals.css';
 import { Providers } from './providers.tsx';
 
 const GOOGLE_FONTS_URL =
-  'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
+  themeColor: '#F9F9F9',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Loaded by family name (not next/font) because the canvas renderers reference "Outfit" etc. literally. */}
         <link href={GOOGLE_FONTS_URL} rel="stylesheet" />
       </head>
-      <body className="bg-black text-white antialiased selection:bg-[#68EF3F] selection:text-[#0B0B0C]">
+      <body className="bg-[#F9F9F9] text-[#1C1C1C] antialiased selection:bg-[#E7FF25] selection:text-[#1C1C1C]">
         <Providers>{children}</Providers>
       </body>
     </html>

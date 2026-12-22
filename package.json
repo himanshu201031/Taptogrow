@@ -11,6 +11,8 @@
     "clean": "rm -rf .next",
     "lint": "tsc --noEmit",
     "test": "vitest run",
+    "db:generate": "drizzle-kit generate --config src/db/drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config src/db/drizzle.config.ts",
     "admin:create": "node scripts/create-admin.ts"
   },
   "dependencies": {

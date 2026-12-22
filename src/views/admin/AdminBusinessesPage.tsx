@@ -76,7 +76,6 @@ export function AdminBusinessesPage() {
   const [ownerLoginId, setOwnerLoginId] = useState('');
   const [ownerLoginPassword, setOwnerLoginPassword] = useState('');
   const [monthlyAiQuota, setMonthlyAiQuota] = useState(250);
-  const [aiAssistantEnabled, setAiAssistantEnabled] = useState(true);
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
   const [savingBiz, setSavingBiz] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -98,7 +97,6 @@ export function AdminBusinessesPage() {
       setDescription('');
       setOwnerUid('');
       setMonthlyAiQuota(250);
-      setAiAssistantEnabled(true);
       setPreferredLanguages(['en', 'hi', 'hinglish']);
       setLinks([
         {
@@ -118,7 +116,6 @@ export function AdminBusinessesPage() {
     setDescription(biz.description ?? '');
     setOwnerUid(biz.ownerUid);
     setMonthlyAiQuota(biz.monthlyAiQuota);
-    setAiAssistantEnabled(biz.aiAssistantEnabled);
     setPreferredLanguages(
       biz.preferredLanguages?.length ? biz.preferredLanguages : ['en', 'hi', 'hinglish']
     );
@@ -185,7 +182,6 @@ export function AdminBusinessesPage() {
         ownerUid: ownerUid || undefined,
         ownerLogin: loginId ? { identifier: loginId, password: ownerLoginPassword } : undefined,
         monthlyAiQuota: Number(monthlyAiQuota) || 250,
-        aiAssistantEnabled,
         preferredLanguages,
       };
       const res =
@@ -595,13 +591,6 @@ export function AdminBusinessesPage() {
                         );
                       })}
                     </div>
-                    <label className="inline-flex items-center gap-2 text-xs text-white/80 cursor-pointer">
-                      <Checkbox
-                        checked={aiAssistantEnabled}
-                        onChange={(e) => setAiAssistantEnabled(e.target.checked)}
-                      />
-                      <span>AI Assistant Enabled</span>
-                    </label>
                   </div>
 
                   <button

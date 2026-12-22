@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { HttpError } from '@/server/errors.ts';
 import { adminRoute } from '@/server/http.ts';
-import { assertSameOrigin } from '@/server/origin.ts';
+import { assertTrustedOrigin } from '@/server/origin.ts';
 import { recordAuditLog } from '@/server/services/audit.ts';
 import { getUserByUid } from '@/server/services/users.ts';
 import {
@@ -16,7 +16,7 @@ import {
 // The admin's own session token is kept in a separate httpOnly cookie so
 // /api/admin/impersonation/stop can restore it later.
 export const POST = adminRoute<{ uid: string }>(async ({ request, params, profile }) => {
-  assertSameOrigin(request);
+  assertTrustedOrigin(request);
   const target = await getUserByUid(params.uid);
   if (!target) throw new HttpError('User not found.', 404);
   if (target.status === 'disabled') throw new HttpError('That account is disabled.', 409);

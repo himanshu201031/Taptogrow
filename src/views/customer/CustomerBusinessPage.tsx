@@ -8,7 +8,6 @@ import {
   MousePointerClick,
   Save,
   Smartphone,
-  Sparkles,
   Tag,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -71,7 +70,6 @@ export function CustomerBusinessPage() {
   const [themePreset, setThemePreset] = useState<SmartHubThemePreset>('obsidian_neon');
   const [isPublished, setIsPublished] = useState(true);
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
-  const [aiAssistantEnabled, setAiAssistantEnabled] = useState(true);
 
   const loadData = useCallback(() => {
     setLoading(true);
@@ -102,7 +100,6 @@ export function CustomerBusinessPage() {
               ? res.business.preferredLanguages
               : ['en', 'hi', 'hinglish']
           );
-          setAiAssistantEnabled(res.business.aiAssistantEnabled);
         }
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load business profile.'))
@@ -149,7 +146,6 @@ export function CustomerBusinessPage() {
           themePreset,
           isPublished,
           preferredLanguages,
-          aiAssistantEnabled,
         }),
       });
       setNotice('Shop page saved. Customers see the changes on their next scan.');
@@ -184,7 +180,6 @@ export function CustomerBusinessPage() {
       themePreset,
       isPublished,
       preferredLanguages,
-      aiAssistantEnabled,
     },
     links: previewLinks,
     googleReviewUrl:
@@ -455,22 +450,6 @@ export function CustomerBusinessPage() {
                   />
                 </label>
 
-                <label className="flex items-center justify-between p-3.5 rounded-2xl bg-[#141418] border border-white/[0.12] cursor-pointer">
-                  <span className="flex items-center gap-2.5 text-xs">
-                    <Sparkles className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
-                    <span>
-                      <span className="font-semibold text-white block">AI Review Assistant</span>
-                      <span className="text-white/55">
-                        Offer optional AI drafting alongside direct Google reviews
-                      </span>
-                    </span>
-                  </span>
-                  <Checkbox
-                    checked={aiAssistantEnabled}
-                    onChange={(e) => setAiAssistantEnabled(e.target.checked)}
-                  />
-                </label>
-
                 <button
                   type="submit"
                   disabled={saving}
@@ -493,7 +472,7 @@ export function CustomerBusinessPage() {
                 <h2 className="text-sm font-semibold text-white">Your QR Boxes</h2>
               </div>
               {!data?.qrCodes.length ? (
-                <div className="p-6 text-xs text-white/55">No QR boxes yet. FolioQR sets them up for your shop.</div>
+                <div className="p-6 text-xs text-white/55">No QR boxes yet. Taptogrow sets them up for your shop.</div>
               ) : (
                 <div className="divide-y divide-white/[0.08]">
                   {data.qrCodes.map((qr) => (

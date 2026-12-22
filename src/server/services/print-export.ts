@@ -239,8 +239,8 @@ export async function generateSingleTemplatePdf(params: {
   template: QrTemplateRecord;
 }): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle(`FolioQR-${params.qr.publicCode}`);
-  pdfDoc.setCreator('FolioQR Dynamic QR Platform');
+  pdfDoc.setTitle(`Taptogrow-${params.qr.publicCode}`);
+  pdfDoc.setCreator('Taptogrow Dynamic QR Platform');
 
   const bleedMm = params.template.hasBleedMarks ? 3 : 0;
   const pageWidthPt = (params.template.widthMm + bleedMm * 2) * MM_TO_PT;
@@ -272,7 +272,7 @@ export async function generateA4SheetPdf(params: {
   template: QrTemplateRecord;
 }): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle('FolioQR A4 Print Sheet');
+  pdfDoc.setTitle('Taptogrow A4 Print Sheet');
   const a4WidthPt = 210 * MM_TO_PT;
   const a4HeightPt = 297 * MM_TO_PT;
   const marginMm = 10;

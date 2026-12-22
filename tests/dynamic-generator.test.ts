@@ -41,12 +41,12 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
   return {
     ...actual,
     createSingleQrCode: async (params: any) => {
-      if (params.actor.role !== 'admin') throw new actual.DomainError('QR boxes are created by the FolioQR admin.', 403);
+      if (params.actor.role !== 'admin') throw new actual.DomainError('QR boxes are created by the Taptogrow admin.', 403);
       created.boxes += 1;
       return { qrCode: box(100 + created.boxes, 'customer-1') };
     },
     createQrBatch: async (params: any) => {
-      if (params.actor.role !== 'admin') throw new actual.DomainError('QR boxes are created by the FolioQR admin.', 403);
+      if (params.actor.role !== 'admin') throw new actual.DomainError('QR boxes are created by the Taptogrow admin.', 403);
       created.batches += 1;
       return {
         batch: { id: created.batches, batchCode: 'B-TEST01', name: params.name, quantityCreated: params.quantity },

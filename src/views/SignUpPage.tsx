@@ -102,17 +102,17 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
   return (
     <AuthLayout mode="signup" nextPath={nextPath}>
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1C1C]">
           Create your account
         </h1>
-        <p className="text-sm text-white/60 mt-2 leading-relaxed">
-          Start generating dynamic QR codes, manage live HTTPS destinations, and customize print-ready review cards.
+        <p className="text-sm text-[#1C1C1C]/60 mt-2 leading-relaxed">
+          Set up your shop page, edit its links and design, and follow every scan of your QR boxes.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-5 text-sm text-[#FF77B4] bg-[#230E18] border border-[#FF77B4]/35 rounded-xl px-4 py-3"
+            className="mt-5 text-sm text-[#B0185A] bg-[#FCE6EF] border border-[#B0185A]/35 rounded-xl px-4 py-3"
           >
             {error}
           </div>
@@ -122,7 +122,7 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
           <div>
             <label
               htmlFor="signup-name"
-              className="block text-xs font-semibold tracking-wide text-white/70 mb-1.5"
+              className="block text-xs font-semibold tracking-wide text-[#1C1C1C]/70 mb-1.5"
             >
               Name
             </label>
@@ -133,14 +133,14 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="w-full h-12 px-4 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border border-white/[0.14] transition-colors focus:outline-none focus:border-[#68EF3F]"
+              className="w-full h-12 px-4 rounded-xl bg-[#EDEFEC] text-sm text-[#1C1C1C] placeholder:text-[#1C1C1C]/35 border border-[#1C1C1C]/[0.14] transition-colors focus:outline-none focus:border-[#005840]"
             />
           </div>
 
           <div>
             <label
               htmlFor="signup-email"
-              className="block text-xs font-semibold tracking-wide text-white/70 mb-1.5"
+              className="block text-xs font-semibold tracking-wide text-[#1C1C1C]/70 mb-1.5"
             >
               Email
             </label>
@@ -155,23 +155,23 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
                 }}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
-                className={`w-full h-12 pl-4 pr-11 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border transition-colors focus:outline-none ${
+                className={`w-full h-12 pl-4 pr-11 rounded-xl bg-[#EDEFEC] text-sm text-[#1C1C1C] placeholder:text-[#1C1C1C]/35 border transition-colors focus:outline-none ${
                   emailFormatError
-                    ? 'border-[#FF77B4] focus:border-[#FF77B4]'
-                    : 'border-white/[0.14] focus:border-[#68EF3F]'
+                    ? 'border-[#B0185A] focus:border-[#B0185A]'
+                    : 'border-[#1C1C1C]/[0.14] focus:border-[#005840]'
                 }`}
               />
               {emailValid && (
                 <span
                   aria-label="Valid email"
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 size-6 rounded-full bg-[#22C55E] text-[#0B0B0C] grid place-items-center"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 size-6 rounded-full bg-[#005840] text-[#1C1C1C] grid place-items-center"
                 >
                   <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
                 </span>
               )}
             </div>
             {emailFormatError && (
-              <p className="mt-1.5 text-xs font-medium text-[#FF77B4]">{emailFormatError}</p>
+              <p className="mt-1.5 text-xs font-medium text-[#B0185A]">{emailFormatError}</p>
             )}
           </div>
 
@@ -179,17 +179,17 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="signup-password"
-                className="block text-xs font-semibold tracking-wide text-white/70"
+                className="block text-xs font-semibold tracking-wide text-[#1C1C1C]/70"
               >
                 Password
               </label>
               <span
                 className={`text-[11px] font-medium ${
                   password.length === 0
-                    ? 'text-white/45'
+                    ? 'text-[#1C1C1C]/45'
                     : password.length < 4
                       ? 'text-[#FFB37A]'
-                      : 'text-[#58B58C]'
+                      : 'text-[#005840]'
                 }`}
               >
                 {passwordStrengthLabel}
@@ -203,13 +203,13 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="8+ characters"
-                className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border border-white/[0.14] transition-colors focus:outline-none focus:border-[#68EF3F]"
+                className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#EDEFEC] text-sm text-[#1C1C1C] placeholder:text-[#1C1C1C]/35 border border-[#1C1C1C]/[0.14] transition-colors focus:outline-none focus:border-[#005840]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-white/50 hover:text-white transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#1C1C1C]/50 hover:text-[#1C1C1C] transition-colors"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -222,7 +222,7 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
             <div className="mt-2 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
               <div
                 className={`h-full origin-left rounded-full transition-transform duration-200 ${
-                  password.length < 4 ? 'bg-[#FFB37A]' : 'bg-[#22C55E]'
+                  password.length < 4 ? 'bg-[#FFB37A]' : 'bg-[#005840]'
                 }`}
                 style={{ transform: `scaleX(${passwordStrengthPct / 100})` }}
               />
@@ -232,7 +232,7 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
           <button
             type="submit"
             disabled={signingUp || googleLoading || loading}
-            className="w-full h-12 inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl transition-colors"
+            className="w-full h-12 inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold text-[#1C1C1C] bg-[#E7FF25] hover:bg-[#D6EE1B] disabled:opacity-50 rounded-xl transition-colors"
           >
             {signingUp ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -245,7 +245,7 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
 
         <div className="relative my-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-white/[0.12]" />
-          <span className="text-xs font-medium text-white/45">or</span>
+          <span className="text-xs font-medium text-[#1C1C1C]/45">or</span>
           <div className="h-px flex-1 bg-white/[0.12]" />
         </div>
 
@@ -253,32 +253,32 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
           type="button"
           disabled={signingUp || googleLoading || loading}
           onClick={handleGoogleSignUp}
-          className="w-full h-12 inline-flex items-center justify-center gap-2.5 px-4 text-sm font-semibold text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.14] disabled:opacity-50 rounded-xl transition-colors"
+          className="w-full h-12 inline-flex items-center justify-center gap-2.5 px-4 text-sm font-semibold text-[#1C1C1C] bg-white/[0.06] hover:bg-white/[0.12] border border-[#1C1C1C]/[0.14] disabled:opacity-50 rounded-xl transition-colors"
         >
           {googleLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" aria-hidden="true" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#005840]" aria-hidden="true" />
           ) : (
-            <ShieldCheck className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
+            <ShieldCheck className="w-4 h-4 text-[#005840]" aria-hidden="true" />
           )}
           <span>{googleLoading ? 'Connecting Google…' : 'Continue with Google'}</span>
         </button>
 
-        <p className="mt-5 text-center text-xs leading-5 text-white/55">
+        <p className="mt-5 text-center text-xs leading-5 text-[#1C1C1C]/55">
           By creating an account you agree to our{' '}
           <Link
             href="/terms"
-            className="font-medium text-[#68EF3F] underline-offset-2 hover:underline"
+            className="font-medium text-[#005840] underline-offset-2 hover:underline"
           >
             Terms &amp; Privacy Policy
           </Link>
           .
         </p>
 
-        <p className="mt-6 text-center text-sm text-white/60">
+        <p className="mt-6 text-center text-sm text-[#1C1C1C]/60">
           Already a member?{' '}
           <Link
             href={`/login${nextQuery}`}
-            className="font-semibold text-[#68EF3F] hover:underline"
+            className="font-semibold text-[#005840] hover:underline"
           >
             Log in
           </Link>

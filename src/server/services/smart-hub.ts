@@ -812,7 +812,6 @@ export async function upsertBusinessForOwner(
     themePreset?: SmartHubThemePreset;
     isPublished?: boolean;
     preferredLanguages?: ReviewLanguage[];
-    aiAssistantEnabled?: boolean;
   }
 ) {
   await ensureCatalogSeeded();
@@ -849,10 +848,6 @@ export async function upsertBusinessForOwner(
         themePreset: input.themePreset ?? normalizeThemePreset(existing.themePreset),
         isPublished: input.isPublished !== undefined ? input.isPublished : existing.isPublished,
         preferredLanguages,
-        aiAssistantEnabled:
-          input.aiAssistantEnabled !== undefined
-            ? input.aiAssistantEnabled
-            : existing.aiAssistantEnabled,
         updatedAt: new Date(),
       })
       .where(eq(businesses.id, existing.id))
@@ -890,7 +885,6 @@ export async function upsertBusinessForOwner(
       themePreset: input.themePreset ?? 'obsidian_neon',
       isPublished: input.isPublished ?? true,
       preferredLanguages,
-      aiAssistantEnabled: input.aiAssistantEnabled ?? true,
       monthlyAiQuota: 250,
     })
     .returning();
@@ -969,7 +963,6 @@ export async function adminCreateOrUpdateBusiness(
     themePreset?: SmartHubThemePreset;
     isPublished?: boolean;
     preferredLanguages?: ReviewLanguage[];
-    aiAssistantEnabled?: boolean;
     monthlyAiQuota?: number;
     ownerUid?: string;
   }
@@ -1009,7 +1002,6 @@ export async function adminCreateOrUpdateBusiness(
         themePreset: input.themePreset ?? normalizeThemePreset(existing.themePreset),
         isPublished: input.isPublished !== undefined ? input.isPublished : existing.isPublished,
         preferredLanguages: input.preferredLanguages ?? existing.preferredLanguages,
-        aiAssistantEnabled: input.aiAssistantEnabled ?? existing.aiAssistantEnabled,
         monthlyAiQuota: input.monthlyAiQuota ?? existing.monthlyAiQuota,
         ownerUid: input.ownerUid ?? existing.ownerUid,
         updatedAt: new Date(),
@@ -1026,7 +1018,6 @@ export async function adminCreateOrUpdateBusiness(
       metadata: {
         categorySlug: updated.categorySlug,
         monthlyAiQuota: updated.monthlyAiQuota,
-        aiAssistantEnabled: updated.aiAssistantEnabled,
         isPublished: updated.isPublished,
         themePreset: updated.themePreset,
       },
@@ -1054,7 +1045,6 @@ export async function adminCreateOrUpdateBusiness(
       themePreset: input.themePreset ?? 'obsidian_neon',
       isPublished: input.isPublished ?? true,
       preferredLanguages: input.preferredLanguages ?? [...REVIEW_LANGUAGES],
-      aiAssistantEnabled: input.aiAssistantEnabled ?? true,
       monthlyAiQuota: input.monthlyAiQuota ?? 250,
     })
     .returning();
@@ -1657,7 +1647,6 @@ export interface PublicSmartHubPayload {
     themePreset: SmartHubThemePreset;
     isPublished?: boolean;
     preferredLanguages: ReviewLanguage[];
-    aiAssistantEnabled: boolean;
   } | null;
   links: Array<{
     id: number;
@@ -1746,7 +1735,6 @@ async function assembleBusinessHubPayload(
       preferredLanguages: (businessRow.preferredLanguages?.filter((l) =>
         (REVIEW_LANGUAGES as readonly string[]).includes(l)
       ) as ReviewLanguage[]) ?? ['en', 'hi', 'hinglish'],
-      aiAssistantEnabled: businessRow.aiAssistantEnabled,
     },
     links: rawLinks.map((l) => ({
       ...l,
@@ -1889,7 +1877,6 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
       preferredLanguages: (businessRow.preferredLanguages?.filter((l) =>
         (REVIEW_LANGUAGES as readonly string[]).includes(l)
       ) as ReviewLanguage[]) ?? ['en', 'hi', 'hinglish'],
-      aiAssistantEnabled: businessRow.aiAssistantEnabled,
     },
     links: rawLinks.map((l) => ({
       ...l,
@@ -1924,7 +1911,7 @@ export async function recordPublicHubLinkClick(params: {
   clientIp: string;
 }) {
   const normalized = params.code.trim().toUpperCase();
-  const limit = hubClickRateLimiter.consume(`${params.clientIp}:${normalized}`);
+  const limit = await hubClickRateLimiter.consume(`${params.clientIp}:${normalized}`);
   if (!limit.allowed) {
     throw new DomainError('Click tracking rate limit exceeded.', 429);
   }

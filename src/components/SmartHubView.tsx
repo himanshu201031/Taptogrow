@@ -146,7 +146,7 @@ export function SmartHubView({
               href="/"
               className="mt-6 inline-flex items-center justify-center px-5 py-3 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors motion-reduce:transition-none"
             >
-              Back to FolioQR
+              Back to Taptogrow
             </Link>
           )}
         </div>
@@ -459,7 +459,7 @@ export function SmartHubView({
               style={mutedStyle}
             >
               <span>
-                Powered by <span className="font-semibold">FolioQR</span>
+                Powered by <span className="font-semibold">Taptogrow</span>
               </span>
             </Link>
           </footer>

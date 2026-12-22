@@ -1,8 +1,11 @@
+import crypto from 'node:crypto';
+import { isIP } from 'node:net';
 import type { NextRequest } from 'next/server';
 import type { z } from 'zod';
 import { QR_CATEGORIES, type QrCategory } from '../lib/validation/qr.ts';
 import { requireAdmin, requireAuth } from './auth.ts';
 import { HttpError } from './errors.ts';
+import { logError } from './observability.ts';
 export { resolvePublicOrigin } from './origin.ts';
 import { DomainError } from './services/qr-codes.ts';
 import type { UserProfile } from './services/users.ts';
@@ -17,23 +20,54 @@ export function json(data: unknown, status = 200, headers?: HeadersInit): Respon
   return Response.json(data, { status, headers });
 }
 
-export function errorResponse(error: unknown): Response {
+type ErrorContext = {
+  requestId?: string;
+  method?: string;
+  path?: string;
+};
+
+export function errorResponse(error: unknown, context: ErrorContext = {}): Response {
+  const headers = new Headers();
+  if (context.requestId) headers.set('x-request-id', context.requestId);
+
   if (error instanceof DomainError) {
-    return json({ error: error.message }, error.statusCode);
+    return json({ error: error.message }, error.statusCode, headers);
   }
   if (error instanceof HttpError) {
-    return json({ error: error.message }, error.statusCode, error.headers);
+    const merged = new Headers(error.headers);
+    if (context.requestId) merged.set('x-request-id', context.requestId);
+    return json({ error: error.message }, error.statusCode, merged);
   }
-  console.error('Unhandled API error:', error);
-  return json({ error: 'An unexpected server error occurred.' }, 500);
+
+  logError('api.unhandled', error, {
+    requestId: context.requestId,
+    method: context.method,
+    path: context.path,
+  });
+  return json(
+    { error: 'An unexpected server error occurred.', requestId: context.requestId },
+    500,
+    headers
+  );
 }
 
 export function publicRoute<P = object>(handler: RouteHandler<P>) {
   return async (request: NextRequest, context: RouteContext<P>): Promise<Response> => {
+    const requestId = crypto.randomUUID();
     try {
-      return await handler({ request, params: await context.params });
+      const response = await handler({ request, params: await context.params });
+      try {
+        response.headers.set('x-request-id', requestId);
+      } catch {
+        // A response with immutable headers still reaches the client; the ID stays in the logs.
+      }
+      return response;
     } catch (error) {
-      return errorResponse(error);
+      return errorResponse(error, {
+        requestId,
+        method: request.method,
+        path: request.nextUrl?.pathname ?? new URL(request.url).pathname,
+      });
     }
   };
 }
@@ -115,11 +149,42 @@ export function categoryParam(request: NextRequest): QrCategory | undefined {
   return raw && (QR_CATEGORIES as readonly string[]).includes(raw) ? (raw as QrCategory) : undefined;
 }
 
-// Mirrors Express `trust proxy: 1`: the last X-Forwarded-For hop is the one added by our own proxy.
+// Accepts a bare IP, an IPv4 address with a port, or a bracketed IPv6 address. Returns null for
+// anything else, so a spoofed header value becomes "unknown" instead of a fake identity.
+function normalizeIp(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let value = raw.trim().replace(/^"|"$/g, '');
+  if (!value) return null;
+  if (value.startsWith('[')) {
+    const end = value.indexOf(']');
+    if (end > 1) value = value.slice(1, end);
+  } else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(value)) {
+    value = value.slice(0, value.lastIndexOf(':'));
+  }
+  return isIP(value) !== 0 ? value.toLowerCase() : null;
+}
+
+// Trusted client IP for rate limits.
+// 1. TRUSTED_PROXY_IP_HEADER names the header your edge or reverse proxy overwrites with the peer
+//    address (for example "x-real-ip" behind Nginx, "cf-connecting-ip" behind Cloudflare, or
+//    "x-vercel-forwarded-for" on Vercel). Only that header is read when it is set.
+// 2. Without it, X-Forwarded-For is read at TRUSTED_PROXY_HOPS from the right (default 1). That hop is
+//    the one your own proxy appended; values a client put to its left are ignored.
+// Values that are not valid IP addresses are rejected, so the request falls back to "unknown".
 export function clientIp(request: Request): string {
+  const trustedHeader = process.env.TRUSTED_PROXY_IP_HEADER?.trim().toLowerCase();
+  if (trustedHeader) {
+    return normalizeIp(request.headers.get(trustedHeader)?.split(',')[0]) ?? 'unknown';
+  }
+  const rawHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? '1', 10);
+  const hops = Number.isFinite(rawHops) ? Math.min(10, Math.max(1, rawHops)) : 1;
   const forwarded = request.headers.get('x-forwarded-for');
-  const lastHop = forwarded?.split(',').pop()?.trim();
-  return lastHop || request.headers.get('x-real-ip')?.trim() || 'unknown';
+  if (forwarded) {
+    const parts = forwarded.split(',').map((part) => part.trim()).filter(Boolean);
+    const ip = normalizeIp(parts[parts.length - hops]);
+    if (ip) return ip;
+  }
+  return 'unknown';
 }
 
 export function safeDownloadFilename(raw: string): string {
@@ -143,7 +208,7 @@ export function ndjsonResponse(events: AsyncIterable<unknown>): Response {
         else controller.enqueue(line(value));
       } catch (error) {
         const known = error instanceof DomainError || error instanceof HttpError;
-        if (!known) console.error('Unhandled API stream error:', error);
+        if (!known) logError('api.stream.unhandled', error);
         controller.enqueue(line({ type: 'error', error: known ? error.message : 'An unexpected server error occurred.' }));
         controller.close();
       }

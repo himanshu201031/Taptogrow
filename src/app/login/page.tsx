@@ -8,7 +8,7 @@ const single = (value: string | string[] | undefined) => (typeof value === 'stri
 export const metadata = publicPageMetadata({
   title: 'Sign In',
   description:
-    'Sign in to FolioQR to manage your dynamic QR codes, change where they point without reprinting, track scans, and export print-ready review cards.',
+    'Sign in to Taptogrow to edit your shop page, its links and each box page design, and track scans for every QR and NFC box.',
   path: '/login',
 });
 

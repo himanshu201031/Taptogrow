@@ -18,6 +18,6 @@ export const GET = adminRoute<{ id: string }>(async ({ request, params, profile 
     template: tpl,
   });
   return fileResponse(pdfBytes, 'application/pdf', {
-    filename: `folioqr-${detail.qrCode.publicCode}-${tpl.slug}.pdf`,
+    filename: `trusttap-${detail.qrCode.publicCode}-${tpl.slug}.pdf`,
   });
 });

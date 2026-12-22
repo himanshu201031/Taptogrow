@@ -33,7 +33,7 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
       />
-      <LandingPage />
+      <LandingPage supportEmail={process.env.SUPPORT_EMAIL?.trim() || 'support@premdivyan.dev'} />
     </>
   );
 }

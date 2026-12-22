@@ -121,7 +121,7 @@ export async function verifyPasswordLogin(
   const matches = await verifyPassword(password, storedHash ?? DUMMY_PASSWORD_HASH);
   if (!storedHash || !matches) return null;
   if (!admin && user?.status === 'disabled') {
-    throw new HttpError('This account has been disabled. Please contact FolioQR for help.', 403);
+    throw new HttpError('This account has been disabled. Please contact Taptogrow for help.', 403);
   }
   return admin ? toAdminProfile(admin) : toProfile(user!);
 }
@@ -207,7 +207,7 @@ export async function upsertGoogleUser(identity: {
     return await db.transaction(async (tx) => {
       const [linked] = await tx.select().from(users).where(eq(users.googleSub, identity.sub)).limit(1);
       if (linked?.status === 'disabled') {
-        throw new HttpError('This account has been disabled. Please contact FolioQR for help.', 403);
+        throw new HttpError('This account has been disabled. Please contact Taptogrow for help.', 403);
       }
       if (linked) {
         if (linked.displayName || !identity.name) return toProfile(linked);
@@ -221,7 +221,7 @@ export async function upsertGoogleUser(identity: {
 
       const [existing] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
       if (existing?.status === 'disabled') {
-        throw new HttpError('This account has been disabled. Please contact FolioQR for help.', 403);
+        throw new HttpError('This account has been disabled. Please contact Taptogrow for help.', 403);
       }
       if (existing) {
         // The password on this account was set without proof of email ownership, so drop it and

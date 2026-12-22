@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { HttpError } from './errors.ts';
-import { assertSameOrigin } from './origin.ts';
+import { assertTrustedOrigin } from './origin.ts';
 import type { UserProfile } from './services/users.ts';
 import { getSessionProfile, SESSION_COOKIE } from './session.ts';
 
@@ -9,7 +9,7 @@ async function resolveProfileFromSession(request: NextRequest): Promise<UserProf
   if (!token) {
     return null;
   }
-  assertSameOrigin(request);
+  assertTrustedOrigin(request);
   return getSessionProfile(token);
 }
 

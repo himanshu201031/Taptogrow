@@ -49,5 +49,5 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
 }
 
 export const config = {
-  matcher: ['/q/:code', '/hub/:code', '/review/:code', '/review/:code/assistant'],
+  matcher: ['/q/:code', '/hub/:code', '/review/:code'],
 };

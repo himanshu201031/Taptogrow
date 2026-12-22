@@ -7,7 +7,7 @@ import { createSession, sessionResponse } from '@/server/session.ts';
 
 // Change the signed-in account's password. Other devices are signed out; this one stays in.
 export const POST = authRoute(async ({ request, profile }) => {
-  const limit = accountChangeRateLimiter.consume(profile.uid);
+  const limit = await accountChangeRateLimiter.consume(profile.uid);
   if (!limit.allowed) {
     throw new HttpError(
       `Too many attempts. Try again in ${limit.retryAfterSeconds}s.`,

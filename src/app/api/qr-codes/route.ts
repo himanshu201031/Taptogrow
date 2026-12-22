@@ -27,7 +27,7 @@ export const GET = authRoute(async ({ request, profile }) => {
 
 // New boxes are created by the admin only; shop owners customise the boxes they are given.
 export const POST = adminRoute(async ({ request, profile }) => {
-  const limit = qrCreationRateLimiter.consume(profile.uid);
+  const limit = await qrCreationRateLimiter.consume(profile.uid);
   if (!limit.allowed) {
     throw new HttpError(`QR creation rate limit reached. Retry in ${limit.retryAfterSeconds}s.`, 429);
   }

@@ -15,9 +15,7 @@ import {
   PanelLeftOpen,
   QrCode,
   ShieldCheck,
-  Sparkles,
   Sun,
-  Tag,
   Undo2,
   User,
   Users,
@@ -49,8 +47,6 @@ const CUSTOMER_NAV: NavItem[] = [
 const ADMIN_NAV: NavItem[] = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, iconColor: 'text-[#68EF3F]' },
   { label: 'Businesses', to: '/admin/businesses', icon: Building2, iconColor: 'text-[#68EF3F]' },
-  { label: 'Categories & Tags', to: '/admin/categories', icon: Tag, iconColor: 'text-[#FFB37A]' },
-  { label: 'AI Operations', to: '/admin/ai-ops', icon: Sparkles, iconColor: 'text-[#68EF3F]' },
   { label: 'QR Boxes', to: '/admin/qr-codes', icon: QrCode, iconColor: 'text-[#68EF3F]' },
   { label: 'Batches & Export', to: '/admin/batches', icon: Layers, iconColor: 'text-[#A9B2FF]' },
   { label: 'Analytics', to: '/admin/analytics', icon: BarChart3, iconColor: 'text-[#58B58C]' },
@@ -179,13 +175,13 @@ export function WorkspaceShell(props: {
           >
             <Link
               href="/"
-              aria-label={collapsed ? 'FolioQR home' : undefined}
+              aria-label={collapsed ? 'Taptogrow home' : undefined}
               className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white whitespace-nowrap"
             >
-              <span className="grid size-7 place-items-center rounded-lg bg-[#68EF3F] text-[#0B0B0C]">
-                <QrCode className="size-4" aria-hidden="true" />
+              <span className="grid size-7 place-items-center overflow-hidden rounded-lg border border-[#1C1C1C]/10 bg-white">
+                <img src="/logo-mark.png" alt="" width={28} height={28} className="size-6 object-contain" />
               </span>
-              {!collapsed && <span>FolioQR</span>}
+              {!collapsed && <span>Taptogrow</span>}
             </Link>
             {!collapsed && (
               <span className="px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.12] font-mono text-[11px] font-medium text-white/70">
@@ -261,10 +257,10 @@ export function WorkspaceShell(props: {
             >
               <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.12]">
                 <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-white">
-                  <span className="grid size-7 place-items-center rounded-lg bg-[#68EF3F] text-[#0B0B0C]">
-                    <QrCode className="size-4" aria-hidden="true" />
+                  <span className="grid size-7 place-items-center overflow-hidden rounded-lg border border-[#1C1C1C]/10 bg-white">
+                    <img src="/logo-mark.png" alt="" width={28} height={28} className="size-6 object-contain" />
                   </span>
-                  <span>FolioQR</span>
+                  <span>Taptogrow</span>
                 </Link>
                 <button
                   type="button"

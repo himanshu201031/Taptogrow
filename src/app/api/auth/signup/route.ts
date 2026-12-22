@@ -8,7 +8,7 @@ import { createSession, sessionResponse } from '@/server/session.ts';
 
 export const POST = publicRoute(async ({ request }) => {
   assertSameOrigin(request);
-  const limit = signupRateLimiter.consume(clientIp(request));
+  const limit = await signupRateLimiter.consume(clientIp(request));
   if (!limit.allowed) {
     throw new HttpError('Too many sign-up attempts. Please try again later.', 429, {
       'Retry-After': String(limit.retryAfterSeconds),

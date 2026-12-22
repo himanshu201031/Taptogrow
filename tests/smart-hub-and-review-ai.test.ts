@@ -1,18 +1,11 @@
 import http from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  aiAssistantOutputSchema,
   BUSINESS_CATEGORIES,
   CATEGORY_PROMPT_KEY_MAP,
   getPromptKeyForCategory,
   validateHubLinkUrl,
 } from '../src/lib/validation/qr.ts';
-import {
-  acquireReviewSessionLock,
-  checkAndStartSessionCooldown,
-  releaseReviewSessionLock,
-} from '../src/server/security/rate-limit.ts';
-import { buildReviewAssistantPrompt } from '../src/server/services/review-ai.ts';
 
 const hubTestState = {
   qrs: new Map<
@@ -92,7 +85,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
         description: 'Specialty coffee bar',
         logoUrl: null,
         preferredLanguages: ['en', 'hi', 'hinglish'],
-        aiAssistantEnabled: true,
         monthlyAiQuota: 250,
       },
       links: [
@@ -120,7 +112,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
         ownerUid: 'customer-1',
         name: 'Roast & Co Cafe',
         categorySlug: 'cafe',
-        aiAssistantEnabled: true,
         monthlyAiQuota: 250,
         links: [],
         qrCodes: [],
@@ -229,7 +220,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
           description: 'Specialty coffee',
           logoUrl: null,
           preferredLanguages: ['en', 'hi', 'hinglish'],
-          aiAssistantEnabled: true,
         },
         links: [
           {
@@ -256,97 +246,10 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
   };
 });
 
-vi.mock('../src/server/services/review-ai.ts', async () => {
-  const actual = await vi.importActual<typeof import('../src/server/services/review-ai.ts')>(
-    '../src/server/services/review-ai.ts'
-  );
-  const { DomainError } = await import('../src/server/services/qr-codes.ts');
-  return {
-    ...actual,
-    createAndDispatchReviewJob: async (params: any) => {
-      const qr = hubTestState.qrs.get(params.publicCode.toUpperCase());
-      if (!qr) throw new DomainError('QR code not found.', 404);
-      if (qr.status !== 'active') throw new DomainError('This QR code is not currently active.', 410);
-      // Enforce category tag mismatch rejection
-      if (params.tagIds.some((id: number) => id !== 101)) {
-        throw new DomainError(
-          'One or more selected experience tags do not belong to this business category.',
-          400
-        );
-      }
-      const job = {
-        jobUuid: '11111111-2222-3333-4444-555555555555',
-        status: 'queued',
-        assistantStatus: null,
-        reviewDraft: null,
-        followUpQuestion: null,
-        errorCode: null,
-        promptTemplateKey: 'cafe_review_v1',
-        promptTemplateVersion: 1,
-      };
-      hubTestState.jobs.set(job.jobUuid, job);
-      return job;
-    },
-    getReviewJobStatus: async (jobUuid: string) => {
-      const job = hubTestState.jobs.get(jobUuid);
-      if (!job) throw new DomainError('Review generation job not found.', 404);
-      return job;
-    },
-    completeReviewJobFromCallback: async (authHeader: string | undefined, payload: any) => {
-      const secret = process.env.N8N_REVIEW_WEBHOOK_SECRET || 'test-n8n-secret';
-      if (authHeader !== `Bearer ${secret}`) {
-        throw new DomainError('Unauthorized callback signature.', 401);
-      }
-      const existing = hubTestState.jobs.get(payload.jobUuid);
-      if (!existing) throw new DomainError('Job not found.', 404);
-      const updated = {
-        ...existing,
-        status: payload.status,
-        assistantStatus: payload.result?.status ?? null,
-        reviewDraft: payload.result?.reviewDraft ?? null,
-        followUpQuestion: payload.result?.followUpQuestion ?? null,
-        errorCode: payload.errorCode ?? null,
-      };
-      hubTestState.jobs.set(payload.jobUuid, updated);
-      return updated;
-    },
-    listPromptTemplatesAdmin: async () => [],
-    createPromptTemplateVersionAdmin: async (admin: any, input: any) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      return { id: 1, ...input, version: 2 };
-    },
-    activatePromptTemplateVersionAdmin: async (admin: any, id: number) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      return { id, isActive: true };
-    },
-    startPromptTemplateTestAdmin: async (admin: any, input: any) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      return {
-        templateKey: 'cafe_review_v1',
-        version: 1,
-        events: (async function* () {
-          yield { type: 'partial', output: { status: 'ready', reviewDraft: 'Sample', followUpQuestion: '' } };
-          if (input.businessName === 'Overloaded Cafe') throw new DomainError('The AI assistant is busy right now.', 503);
-          yield { type: 'done', output: { status: 'ready', reviewDraft: 'Sample review', followUpQuestion: '' } };
-        })(),
-      };
-    },
-    getAdminAiOperationsOverview: async (admin: any) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      return {
-        counts: { total: 0, completed: 0, processing: 0, failed: 0 },
-        jobs: [],
-        outbox: [],
-        webhookConfigured: false,
-        geminiConfigured: true,
-      };
-    },
-  };
-});
 
 import { startAppServer } from './helpers/app-server.ts';
 
-describe('Smart Hub, Category Tags, and Star-Rating AI Review Assistant', () => {
+describe('Smart Hub', () => {
   let server: http.Server;
   let baseUrl: string;
   const originalN8nSecret = process.env.N8N_REVIEW_WEBHOOK_SECRET;
@@ -458,85 +361,7 @@ describe('Smart Hub, Category Tags, and Star-Rating AI Review Assistant', () => 
     expect(getPromptKeyForCategory('other')).toBe('general_business_review_v1');
   });
 
-  it('strictly validates AI assistant structured JSON output contract', () => {
-    expect(
-      aiAssistantOutputSchema.safeParse({
-        status: 'ready',
-        reviewDraft: 'Stopped by Roast & Co Cafe for espresso and pastries—loved the cozy ambiance!',
-        followUpQuestion: '',
-      }).success
-    ).toBe(true);
 
-    expect(
-      aiAssistantOutputSchema.safeParse({
-        status: 'needs_more_detail',
-        reviewDraft: '',
-        followUpQuestion: 'What stood out most during your visit?',
-      }).success
-    ).toBe(true);
-
-    // Rejects empty draft on ready
-    expect(
-      aiAssistantOutputSchema.safeParse({
-        status: 'ready',
-        reviewDraft: '',
-        followUpQuestion: '',
-      }).success
-    ).toBe(false);
-
-    // Rejects empty followUpQuestion on needs_more_detail
-    expect(
-      aiAssistantOutputSchema.safeParse({
-        status: 'needs_more_detail',
-        reviewDraft: '',
-        followUpQuestion: '',
-      }).success
-    ).toBe(false);
-
-    // Rejects unknown extra fields (.strict())
-    expect(
-      aiAssistantOutputSchema.safeParse({
-        status: 'ready',
-        reviewDraft: 'Great coffee and friendly baristas.',
-        followUpQuestion: '',
-        extraField: 'unexpected',
-      }).success
-    ).toBe(false);
-  });
-
-  it('builds grounded AI review prompts with server-verified category and selected language', () => {
-    const prompt = buildReviewAssistantPrompt({
-      businessName: 'Urban Salon',
-      categorySlug: 'salon',
-      rating: 5,
-      selectedTags: [{ label: 'Skilled stylist', sentiment: 'positive' }],
-      otherDetail: 'Quiet studio',
-      comments: 'Felt listened to during consultation.',
-      language: 'hinglish',
-    });
-
-    expect(prompt).toContain('Business Name: Urban Salon');
-    expect(prompt).toContain('Verified Business Category: Salon (salon)');
-    expect(prompt).toContain('Star Rating Selected by Customer: 5 / 5');
-    expect(prompt).toContain('Requested Output Language: Hinglish (hinglish)');
-    expect(prompt).toContain('Skilled stylist (positive)');
-    expect(prompt).toContain('Other Highlight: Quiet studio');
-  });
-
-  it('enforces session cooldown and concurrency locks for AI draft requests', () => {
-    const sid = 'sess-lock-test-1';
-    expect(acquireReviewSessionLock(sid).allowed).toBe(true);
-    expect(acquireReviewSessionLock(sid).allowed).toBe(false);
-    releaseReviewSessionLock(sid);
-    expect(acquireReviewSessionLock(sid).allowed).toBe(true);
-    releaseReviewSessionLock(sid);
-
-    const cd1 = checkAndStartSessionCooldown('sess-cd-1', 10_000);
-    expect(cd1.allowed).toBe(true);
-    const cd2 = checkAndStartSessionCooldown('sess-cd-1', 10_000);
-    expect(cd2.allowed).toBe(false);
-    expect(cd2.retryAfterSeconds).toBeGreaterThan(0);
-  });
 
   it('serves the shop page with 200 on /q/:code for every live box, never a redirect, and 410 for revoked/expired boxes', async () => {
     const hubRes = await fetch(`${baseUrl}/q/HUB00001`, { redirect: 'manual' });
@@ -572,97 +397,6 @@ describe('Smart Hub, Category Tags, and Star-Rating AI Review Assistant', () => 
     expect(missingRes.status).toBe(404);
   });
 
-  it('rejects invalid AI review payloads and cross-category tags, accepts valid job & callback', async () => {
-    // Comment > 500 chars rejected
-    const longCommentRes = await fetch(`${baseUrl}/api/reviews/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        publicCode: 'HUB00001',
-        sessionId: 'session-12345678',
-        idempotencyKey: 'idem-key-12345678',
-        rating: 5,
-        tagIds: [101],
-        comments: 'x'.repeat(501),
-        language: 'en',
-      }),
-    });
-    expect(longCommentRes.status).toBe(400);
-
-    // Cross-category tag rejected
-    const badTagRes = await fetch(`${baseUrl}/api/reviews/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        publicCode: 'HUB00001',
-        sessionId: 'session-12345678',
-        idempotencyKey: 'idem-key-12345679',
-        rating: 5,
-        tagIds: [999],
-        language: 'en',
-      }),
-    });
-    expect(badTagRes.status).toBe(400);
-
-    // Valid generation request returns 202
-    const validRes = await fetch(`${baseUrl}/api/reviews/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        publicCode: 'HUB00001',
-        sessionId: 'session-12345678',
-        idempotencyKey: 'idem-key-12345680',
-        rating: 5,
-        tagIds: [101],
-        comments: 'Loved the espresso.',
-        language: 'en',
-      }),
-    });
-    expect(validRes.status).toBe(202);
-    const validData = await validRes.json();
-    expect(validData.job.jobUuid).toBe('11111111-2222-3333-4444-555555555555');
-
-    // Unauthorized n8n callback rejected with 401
-    const unauthCb = await fetch(`${baseUrl}/api/internal/reviews/complete`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer wrong-secret',
-      },
-      body: JSON.stringify({
-        jobUuid: '11111111-2222-3333-4444-555555555555',
-        status: 'completed',
-        result: {
-          status: 'ready',
-          reviewDraft: 'Loved the espresso and service at Roast & Co Cafe!',
-          followUpQuestion: '',
-        },
-      }),
-    });
-    expect(unauthCb.status).toBe(401);
-
-    // Valid n8n callback completes job
-    const okCb = await fetch(`${baseUrl}/api/internal/reviews/complete`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer test-n8n-secret',
-      },
-      body: JSON.stringify({
-        jobUuid: '11111111-2222-3333-4444-555555555555',
-        status: 'completed',
-        result: {
-          status: 'ready',
-          reviewDraft: 'Loved the espresso and service at Roast & Co Cafe!',
-          followUpQuestion: '',
-        },
-      }),
-    });
-    expect(okCb.status).toBe(200);
-    const cbData = await okCb.json();
-    expect(cbData.job.status).toBe('completed');
-    expect(cbData.job.reviewDraft).toContain('Roast & Co Cafe');
-  });
 
   it('enforces Business Owner vs. Super Admin RBAC boundaries', async () => {
     const ownerProfile = await fetch(`${baseUrl}/api/business/profile`, {
@@ -674,9 +408,6 @@ describe('Smart Hub, Category Tags, and Star-Rating AI Review Assistant', () => 
 
     for (const adminPath of [
       '/api/admin/businesses',
-      '/api/admin/categories',
-      '/api/admin/prompts',
-      '/api/admin/operations/jobs',
     ]) {
       const custRes = await fetch(`${baseUrl}${adminPath}`, {
         headers: { Authorization: 'Bearer customer-token' },
@@ -690,33 +421,4 @@ describe('Smart Hub, Category Tags, and Star-Rating AI Review Assistant', () => 
     }
   });
 
-  it('streams the admin prompt test and keeps it admin-only', async () => {
-    const run = (token: string, businessName: string) =>
-      fetch(`${baseUrl}/api/admin/prompts/test`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ categorySlug: 'cafe', businessName, rating: 5, tagLabels: ['Great coffee'], language: 'en' }),
-      });
-    const events = async (res: Response) =>
-      (await res.text()).trim().split('\n').map((line) => JSON.parse(line));
-
-    expect((await run('customer-token', 'Roast & Co Cafe')).status).toBe(403);
-    expect((await run('admin-token', 'X')).status).toBe(400);
-
-    const ok = await run('admin-token', 'Roast & Co Cafe');
-    expect(ok.status).toBe(200);
-    expect(ok.headers.get('content-type')).toContain('application/x-ndjson');
-    expect(await events(ok)).toEqual([
-      { type: 'partial', output: { status: 'ready', reviewDraft: 'Sample', followUpQuestion: '' } },
-      {
-        type: 'done',
-        output: { status: 'ready', reviewDraft: 'Sample review', followUpQuestion: '' },
-        templateKey: 'cafe_review_v1',
-        version: 1,
-      },
-    ]);
-
-    const failed = await events(await run('admin-token', 'Overloaded Cafe'));
-    expect(failed.at(-1)).toEqual({ type: 'error', error: 'The AI assistant is busy right now.' });
-  });
 });

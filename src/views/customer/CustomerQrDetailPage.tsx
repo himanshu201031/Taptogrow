@@ -116,7 +116,7 @@ export function CustomerQrDetailPage() {
                 </div>
                 <div className="mt-1.5 flex items-center gap-1.5 text-xs text-white/55">
                   <Lock className="w-3.5 h-3.5 text-white/45 shrink-0" aria-hidden="true" />
-                  <span>Assigned and printed by FolioQR. It never changes, so your box stays valid.</span>
+                  <span>Assigned and printed by Taptogrow. It never changes, so your box stays valid.</span>
                 </div>
               </div>
 

@@ -162,7 +162,6 @@ export interface BusinessDto {
   themePreset: SmartHubThemePreset;
   isPublished: boolean;
   preferredLanguages: ReviewLanguage[];
-  aiAssistantEnabled: boolean;
   monthlyAiQuota: number;
   createdAt: string;
   updatedAt: string;
@@ -232,8 +231,7 @@ export interface PublicSmartHubDto {
     themePreset: SmartHubThemePreset;
     isPublished?: boolean;
     preferredLanguages: ReviewLanguage[];
-    aiAssistantEnabled: boolean;
-  } | null;
+    } | null;
   links: Array<{
     id: number;
     linkType: HubLinkType;

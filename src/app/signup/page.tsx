@@ -9,7 +9,7 @@ const single = (value: string | string[] | undefined) => (typeof value === 'stri
 export const metadata = publicPageMetadata({
   title: 'Create Account',
   description:
-    'Create a FolioQR account to generate dynamic QR codes, customise print-ready review cards, and track every scan in real time from one dashboard.',
+    'Create a Taptogrow account to set up your shop page, edit its links and design, and track every scan from one dashboard.',
   path: '/signup',
 });
 

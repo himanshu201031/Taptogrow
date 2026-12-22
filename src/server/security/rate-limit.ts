@@ -1,6 +1,42 @@
+import { logWarn } from '../observability.ts';
+import { getRedis } from './redis.ts';
+
+export interface RateLimitResult {
+  allowed: boolean;
+  retryAfterSeconds: number;
+  remaining: number;
+}
+
 interface BucketEntry {
   count: number;
   resetAt: number;
+}
+
+// Fixed-window counter shared by every server instance through Redis. INCR and the first PEXPIRE run
+// in one Lua script so two instances cannot both start a fresh window on the same key.
+const INCREMENT_SCRIPT = [
+  "local count = redis.call('INCR', KEYS[1])",
+  "if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end",
+  "local ttl = redis.call('PTTL', KEYS[1])",
+  'return {count, ttl}',
+].join('\n');
+
+// Returns the remaining block time in ms, or 0 when the caller may start a new cooldown window.
+const COOLDOWN_SCRIPT = [
+  "local ttl = redis.call('PTTL', KEYS[1])",
+  'if ttl > 0 then return ttl end',
+  "redis.call('SET', KEYS[1], '1', 'PX', ARGV[1])",
+  'return 0',
+].join('\n');
+
+const REVIEW_LOCK_TTL_MS = 120_000;
+
+function redisWarn(event: string, fields: Record<string, unknown>): void {
+  logWarn(event, fields);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 export class SlidingWindowRateLimiter {
@@ -8,10 +44,46 @@ export class SlidingWindowRateLimiter {
 
   constructor(
     private readonly maxRequests: number,
-    private readonly windowMs: number
+    private readonly windowMs: number,
+    private readonly namespace = 'default'
   ) {}
 
-  consume(key: string): { allowed: boolean; retryAfterSeconds: number; remaining: number } {
+  // Uses the shared Redis counter when REDIS_URL is configured, and the in-memory window otherwise
+  // (or if Redis cannot be reached, so a Redis outage does not lock everyone out).
+  async consume(key: string): Promise<RateLimitResult> {
+    const redis = getRedis();
+    if (redis) {
+      try {
+        const reply = await redis.eval(
+          INCREMENT_SCRIPT,
+          [`folioqr:rl:${this.namespace}:${key}`],
+          [String(this.windowMs)]
+        );
+        if (Array.isArray(reply) && reply.length === 2) {
+          const count = Number(reply[0]);
+          const ttlMs = Number(reply[1]);
+          if (Number.isFinite(count) && Number.isFinite(ttlMs)) {
+            if (count <= this.maxRequests) {
+              return { allowed: true, retryAfterSeconds: 0, remaining: Math.max(0, this.maxRequests - count) };
+            }
+            return {
+              allowed: false,
+              retryAfterSeconds: Math.max(1, Math.ceil((ttlMs > 0 ? ttlMs : this.windowMs) / 1000)),
+              remaining: 0,
+            };
+          }
+        }
+      } catch (error) {
+        redisWarn('rate_limit.redis_failed', {
+          namespace: this.namespace,
+          message: errorMessage(error),
+        });
+      }
+    }
+    return this.consumeInMemory(key);
+  }
+
+  private consumeInMemory(key: string): RateLimitResult {
     const now = Date.now();
     const existing = this.buckets.get(key);
 
@@ -52,23 +124,41 @@ export class SlidingWindowRateLimiter {
   }
 }
 
-export const activationRateLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000);
-export const qrCreationRateLimiter = new SlidingWindowRateLimiter(60, 10 * 60 * 1000);
-export const batchCreationRateLimiter = new SlidingWindowRateLimiter(15, 10 * 60 * 1000);
+export const activationRateLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000, 'activation');
+export const qrCreationRateLimiter = new SlidingWindowRateLimiter(60, 10 * 60 * 1000, 'qr_create');
+export const batchCreationRateLimiter = new SlidingWindowRateLimiter(15, 10 * 60 * 1000, 'batch_create');
 
 // AI Review Assistant & Smart Hub click burst rate limiters
-export const reviewIpRateLimiter = new SlidingWindowRateLimiter(18, 15 * 60 * 1000);
-export const reviewSessionWindowLimiter = new SlidingWindowRateLimiter(3, 30 * 60 * 1000);
-export const hubClickRateLimiter = new SlidingWindowRateLimiter(120, 5 * 60 * 1000);
+export const reviewIpRateLimiter = new SlidingWindowRateLimiter(18, 15 * 60 * 1000, 'review_ip');
+export const reviewSessionWindowLimiter = new SlidingWindowRateLimiter(3, 30 * 60 * 1000, 'review_session');
+export const hubClickRateLimiter = new SlidingWindowRateLimiter(120, 5 * 60 * 1000, 'hub_click');
 
 const sessionCooldowns = new Map<string, number>();
 const activeSessionJobs = new Set<string>();
 const globalConcurrentLimit = 25;
 
-export function checkAndStartSessionCooldown(
+// One draft per session per cooldown, shared across instances through Redis when configured.
+export async function checkAndStartSessionCooldown(
   sessionId: string,
   cooldownMs = 10_000
-): { allowed: boolean; retryAfterSeconds: number } {
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const redis = getRedis();
+  if (redis) {
+    try {
+      const remainingMs = Number(
+        await redis.eval(COOLDOWN_SCRIPT, [`folioqr:cooldown:${sessionId}`], [String(cooldownMs)])
+      );
+      if (Number.isFinite(remainingMs)) {
+        if (remainingMs > 0) {
+          return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil(remainingMs / 1000)) };
+        }
+        return { allowed: true, retryAfterSeconds: 0 };
+      }
+    } catch (error) {
+      redisWarn('rate_limit.redis_failed', { namespace: 'cooldown', message: errorMessage(error) });
+    }
+  }
+
   const now = Date.now();
   const nextAllowed = sessionCooldowns.get(sessionId) ?? 0;
   if (nextAllowed > now) {
@@ -86,23 +176,49 @@ export function checkAndStartSessionCooldown(
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
-export function acquireReviewSessionLock(sessionId: string): { allowed: boolean; reason?: string } {
+export async function acquireReviewSessionLock(sessionId: string): Promise<{ allowed: boolean; reason?: string }> {
   if (activeSessionJobs.has(sessionId)) {
     return { allowed: false, reason: 'A review draft is already being generated for this session.' };
   }
   if (activeSessionJobs.size >= globalConcurrentLimit) {
     return { allowed: false, reason: 'Review assistant is busy. Please try again in a few seconds.' };
   }
+  const redis = getRedis();
+  if (redis) {
+    try {
+      const acquired = await redis.command([
+        'SET',
+        `folioqr:review_lock:${sessionId}`,
+        '1',
+        'NX',
+        'PX',
+        String(REVIEW_LOCK_TTL_MS),
+      ]);
+      if (acquired !== 'OK') {
+        return { allowed: false, reason: 'A review draft is already being generated for this session.' };
+      }
+    } catch (error) {
+      redisWarn('rate_limit.redis_failed', { namespace: 'review_lock', message: errorMessage(error) });
+    }
+  }
   activeSessionJobs.add(sessionId);
   return { allowed: true };
 }
 
-export function releaseReviewSessionLock(sessionId: string): void {
+export async function releaseReviewSessionLock(sessionId: string): Promise<void> {
   activeSessionJobs.delete(sessionId);
+  const redis = getRedis();
+  if (redis) {
+    try {
+      await redis.command(['DEL', `folioqr:review_lock:${sessionId}`]);
+    } catch (error) {
+      redisWarn('rate_limit.redis_failed', { namespace: 'review_lock', message: errorMessage(error) });
+    }
+  }
 }
 
 // Account sign-in & sign-up brute-force limiters
-export const loginRateLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000);
-export const signupRateLimiter = new SlidingWindowRateLimiter(10, 60 * 60 * 1000);
+export const loginRateLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000, 'login');
+export const signupRateLimiter = new SlidingWindowRateLimiter(10, 60 * 60 * 1000, 'signup');
 // Password and email changes from the profile screen, per account
-export const accountChangeRateLimiter = new SlidingWindowRateLimiter(8, 15 * 60 * 1000);
+export const accountChangeRateLimiter = new SlidingWindowRateLimiter(8, 15 * 60 * 1000, 'account_change');

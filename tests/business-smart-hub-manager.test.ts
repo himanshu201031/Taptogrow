@@ -21,7 +21,6 @@ interface MemBusiness {
   themePreset: string;
   isPublished: boolean;
   preferredLanguages: string[];
-  aiAssistantEnabled: boolean;
   monthlyAiQuota: number;
 }
 
@@ -177,7 +176,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
         themePreset: input.themePreset ?? 'obsidian_neon',
         isPublished: input.isPublished ?? true,
         preferredLanguages: input.preferredLanguages ?? ['en', 'hi', 'hinglish'],
-        aiAssistantEnabled: input.aiAssistantEnabled ?? true,
         monthlyAiQuota: input.monthlyAiQuota ?? 250,
       };
       memDb.businesses.set(id, created);
@@ -294,7 +292,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
           themePreset: biz.themePreset,
           isPublished: biz.isPublished,
           preferredLanguages: biz.preferredLanguages,
-          aiAssistantEnabled: biz.aiAssistantEnabled,
         },
         links,
         googleReviewUrl: links.find((l) => l.linkType === 'google_review' && l.isEnabled)?.destinationUrl ?? null,
@@ -363,7 +360,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
               logoUrl: biz.logoUrl,
               themePreset: biz.themePreset,
               preferredLanguages: biz.preferredLanguages,
-              aiAssistantEnabled: biz.aiAssistantEnabled,
             }
           : null,
         links,

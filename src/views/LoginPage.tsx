@@ -83,17 +83,17 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
   return (
     <AuthLayout mode="signin" nextPath={nextPath}>
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1C1C]">
           Welcome back
         </h1>
-        <p className="text-sm text-white/60 mt-2 leading-relaxed">
-          Sign in to manage your dynamic QR codes, update destination links, and export print templates.
+        <p className="text-sm text-[#1C1C1C]/60 mt-2 leading-relaxed">
+          Sign in to edit your shop page, its links, and the design of each QR box.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-5 text-sm text-[#FF77B4] bg-[#230E18] border border-[#FF77B4]/35 rounded-xl px-4 py-3"
+            className="mt-5 text-sm text-[#B0185A] bg-[#FCE6EF] border border-[#B0185A]/35 rounded-xl px-4 py-3"
           >
             {error}
           </div>
@@ -103,7 +103,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
           <div>
             <label
               htmlFor="signin-email"
-              className="block text-xs font-semibold tracking-wide text-white/70 mb-1.5"
+              className="block text-xs font-semibold tracking-wide text-[#1C1C1C]/70 mb-1.5"
             >
               Email or phone
             </label>
@@ -118,14 +118,14 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
               }}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com or 98765 43210"
-              className={`w-full h-12 px-4 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border transition-colors focus:outline-none ${
+              className={`w-full h-12 px-4 rounded-xl bg-[#EDEFEC] text-sm text-[#1C1C1C] placeholder:text-[#1C1C1C]/35 border transition-colors focus:outline-none ${
                 emailFormatError
-                  ? 'border-[#FF77B4] focus:border-[#FF77B4]'
-                  : 'border-white/[0.14] focus:border-[#68EF3F]'
+                  ? 'border-[#B0185A] focus:border-[#B0185A]'
+                  : 'border-[#1C1C1C]/[0.14] focus:border-[#005840]'
               }`}
             />
             {emailFormatError && (
-              <p className="mt-1.5 text-xs font-medium text-[#FF77B4]">{emailFormatError}</p>
+              <p className="mt-1.5 text-xs font-medium text-[#B0185A]">{emailFormatError}</p>
             )}
           </div>
 
@@ -133,7 +133,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="signin-password"
-                className="block text-xs font-semibold tracking-wide text-white/70"
+                className="block text-xs font-semibold tracking-wide text-[#1C1C1C]/70"
               >
                 Password
               </label>
@@ -146,13 +146,13 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#141418] text-sm text-white placeholder:text-white/35 border border-white/[0.14] transition-colors focus:outline-none focus:border-[#68EF3F]"
+                className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#EDEFEC] text-sm text-[#1C1C1C] placeholder:text-[#1C1C1C]/35 border border-[#1C1C1C]/[0.14] transition-colors focus:outline-none focus:border-[#005840]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-white/50 hover:text-white transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#1C1C1C]/50 hover:text-[#1C1C1C] transition-colors"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -166,7 +166,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
           <button
             type="submit"
             disabled={signingIn || googleLoading || loading}
-            className="w-full h-12 inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl transition-colors"
+            className="w-full h-12 inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold text-[#1C1C1C] bg-[#E7FF25] hover:bg-[#D6EE1B] disabled:opacity-50 rounded-xl transition-colors"
           >
             {signingIn ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -179,7 +179,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
 
         <div className="relative my-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-white/[0.12]" />
-          <span className="text-xs font-medium text-white/45">or</span>
+          <span className="text-xs font-medium text-[#1C1C1C]/45">or</span>
           <div className="h-px flex-1 bg-white/[0.12]" />
         </div>
 
@@ -187,21 +187,21 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
           type="button"
           disabled={signingIn || googleLoading || loading}
           onClick={handleGoogleSignIn}
-          className="w-full h-12 inline-flex items-center justify-center gap-2.5 px-4 text-sm font-semibold text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.14] disabled:opacity-50 rounded-xl transition-colors"
+          className="w-full h-12 inline-flex items-center justify-center gap-2.5 px-4 text-sm font-semibold text-[#1C1C1C] bg-white/[0.06] hover:bg-white/[0.12] border border-[#1C1C1C]/[0.14] disabled:opacity-50 rounded-xl transition-colors"
         >
           {googleLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" aria-hidden="true" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#005840]" aria-hidden="true" />
           ) : (
-            <ShieldCheck className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
+            <ShieldCheck className="w-4 h-4 text-[#005840]" aria-hidden="true" />
           )}
           <span>{googleLoading ? 'Connecting Google…' : 'Continue with Google'}</span>
         </button>
 
-        <p className="mt-5 text-center text-xs leading-5 text-white/55">
+        <p className="mt-5 text-center text-xs leading-5 text-[#1C1C1C]/55">
           By signing in you agree to our{' '}
           <Link
             href="/terms"
-            className="font-medium text-[#68EF3F] underline-offset-2 hover:underline"
+            className="font-medium text-[#005840] underline-offset-2 hover:underline"
           >
             Terms &amp; Privacy Policy
           </Link>
@@ -209,11 +209,11 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
         </p>
 
         {!isAdminPath(nextPath) && (
-          <p className="mt-6 text-center text-sm text-white/60">
-            New to FolioQR?{' '}
+          <p className="mt-6 text-center text-sm text-[#1C1C1C]/60">
+            New to Taptogrow?{' '}
             <Link
               href={`/signup${nextQuery}`}
-              className="font-semibold text-[#68EF3F] hover:underline"
+              className="font-semibold text-[#005840] hover:underline"
             >
               Create an account
             </Link>

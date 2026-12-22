@@ -234,7 +234,7 @@ export function QrPrintStudio(props: {
                     handleDownload(
                       'pdf',
                       `/api/qr-codes/${qrCode.id}/export.pdf${templateQuery}`,
-                      `folioqr-${qrCode.publicCode}.pdf`
+                      `trusttap-${qrCode.publicCode}.pdf`
                     )
                   }
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl transition-colors whitespace-nowrap"
@@ -254,7 +254,7 @@ export function QrPrintStudio(props: {
                     handleDownload(
                       'a4',
                       `/api/qr-codes/${qrCode.id}/export-a4.pdf${templateQuery}`,
-                      `folioqr-${qrCode.publicCode}-a4-sheet.pdf`
+                      `trusttap-${qrCode.publicCode}-a4-sheet.pdf`
                     )
                   }
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-[#2E43FF] hover:bg-[#3d50ff] disabled:opacity-50 rounded-xl transition-colors whitespace-nowrap"

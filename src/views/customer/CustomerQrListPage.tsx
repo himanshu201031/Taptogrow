@@ -66,7 +66,7 @@ export function CustomerQrListPage() {
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-white/65 leading-relaxed">
             These are the QR boxes set up for your shop. You can customise what each one shows.
-            New boxes and printing are handled by FolioQR; contact us if you need more.
+            New boxes and printing are handled by Taptogrow; contact us if you need more.
           </p>
           <Link
             href="/dashboard/business"
@@ -126,7 +126,7 @@ export function CustomerQrListPage() {
               <p className="text-xs text-white/55 mt-1">
                 {hasActiveFilters
                   ? 'No boxes match the selected status or search.'
-                  : 'Boxes appear here once FolioQR has set them up for your shop.'}
+                  : 'Boxes appear here once Taptogrow has set them up for your shop.'}
               </p>
               {hasActiveFilters && (
                 <button

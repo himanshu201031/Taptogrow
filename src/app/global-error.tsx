@@ -26,17 +26,17 @@ export default function GlobalError({
           justifyContent: 'center',
           gap: '14px',
           padding: '24px',
-          background: '#000000',
-          color: '#ffffff',
+          background: '#F9F9F9',
+          color: '#1C1C1C',
           fontFamily: 'system-ui, sans-serif',
           textAlign: 'center',
         }}
       >
-        <p style={{ margin: 0, color: '#68EF3F', fontFamily: 'monospace', fontSize: '14px' }}>
-          FolioQR
+        <p style={{ margin: 0, color: '#005840', fontFamily: 'monospace', fontSize: '14px' }}>
+          Taptogrow
         </p>
         <h1 style={{ margin: 0, fontSize: '22px' }}>The app could not start</h1>
-        <p style={{ margin: 0, maxWidth: '24rem', color: 'rgba(255,255,255,0.6)', fontSize: '14px' }}>
+        <p style={{ margin: 0, maxWidth: '24rem', color: 'rgba(28,28,28,0.65)', fontSize: '14px' }}>
           Reload the page. If the problem continues, try again in a moment.
         </p>
         <button
@@ -48,8 +48,8 @@ export default function GlobalError({
             padding: '0 20px',
             border: 0,
             borderRadius: '12px',
-            background: '#68EF3F',
-            color: '#0B0B0C',
+            background: '#E7FF25',
+            color: '#1C1C1C',
             fontSize: '14px',
             fontWeight: 600,
             cursor: 'pointer',

@@ -457,7 +457,7 @@ async function downloadCompositeCardPng(
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `folioqr-${publicCode}-${spec.theme}-card.png`;
+  link.download = `trusttap-${publicCode}-${spec.theme}-card.png`;
   document.body.appendChild(link);
   link.click();
   link.remove();

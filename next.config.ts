@@ -1,8 +1,29 @@
 import type { NextConfig } from 'next';
 
 const isProduction = process.env.NODE_ENV === 'production';
+const isDevelopment = process.env.NODE_ENV === 'development';
+
+// Baseline CSP for statically rendered pages. Next's inline bootstrap needs either a nonce
+// (which forces every page to render dynamically) or 'unsafe-inline'; the rest of the policy
+// still blocks third-party scripts, plugins, base-tag injection and form hijacking.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https://cdn.21st.dev",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self'",
+  "media-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isProduction ? ['upgrade-insecure-requests'] : []),
+].join('; ');
 
 const securityHeaders = [
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   // Nothing on FolioQR is meant to be embedded, so refusing frames blocks clickjacking outright.
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -24,6 +45,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   trailingSlash: false,
+  // The preview browser opens the dev server at 127.0.0.1; allow it for HMR and dev assets.
+  allowedDevOrigins: ['127.0.0.1'],
   async headers() {
     return [
       { source: '/:path*', headers: [...securityHeaders, ...noindexHeaders] },
