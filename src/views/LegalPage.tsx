@@ -95,7 +95,7 @@ function Logo() {
         <img src="/logo-mark.png" alt="" width={24} height={24} className="size-6 object-contain" />
       </span>
       <span>
-        Trust<span className="text-[#005840]">Tapper</span>
+        Trust <span className="text-[#005840]">to Grow</span>
       </span>
     </Link>
   );

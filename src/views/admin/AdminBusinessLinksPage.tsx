@@ -21,15 +21,34 @@ import {
   Save,
   Trash2,
   X,
+  AlignLeft,
+  Clock,
+  Globe2,
+  Image as ImageIcon,
+  Languages,
+  LayoutGrid,
+  MapPin,
+  Palette,
+  Phone,
+  Store,
+  Tag,
+  type LucideIcon,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { BusinessLogoUploader } from '../../components/BusinessLogoUploader.tsx';
+import { BusinessLogoUploader } from '../../components/shop/BusinessLogoUploader.tsx';
 import { Checkbox } from '../../components/Checkbox.tsx';
-import { HubLinkTypeIcon, SmartHubView } from '../../components/SmartHubView.tsx';
+import { HubLinkTypeIcon, SmartHubView } from '../../components/shop/SmartHubView.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
-import { ThemePresetPicker } from '../../components/ThemePresetPicker.tsx';
+import { ThemePresetPicker } from '../../components/shop/ThemePresetPicker.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch, downloadAuthorizedFile } from '../../lib/api.ts';
 import {
@@ -39,6 +58,7 @@ import {
   HUB_LINK_TYPES,
   REVIEW_LANGUAGES,
   REVIEW_LANGUAGE_LABELS,
+  validateBusinessBannerInput,
   validateBusinessLogoInput,
   validateHubLinkUrl,
   type BusinessCategorySlug,
@@ -91,6 +111,41 @@ function getDestinationPlaceholder(type: HubLinkType): string {
   }
 }
 
+const FIELD =
+  'w-full px-3.5 py-2.5 text-sm bg-[#141418] border border-white/[0.14] rounded-xl text-white placeholder:text-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-colors hover:border-white/[0.24] focus:outline-none focus:border-[#68EF3F] focus:ring-2 focus:ring-[#68EF3F]/25';
+const FIELD_WITH_ICON = `${FIELD} pl-10`;
+const LABEL = 'mb-1.5 flex items-center gap-1.5 text-xs font-medium text-white/80';
+
+function FieldIcon({ icon: Icon, active = false }: { icon: LucideIcon; active?: boolean }) {
+  return (
+    <span
+      className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${
+        active ? 'text-[#68EF3F]' : 'text-white/40'
+      }`}
+      aria-hidden="true"
+    >
+      <Icon className="h-4 w-4" />
+    </span>
+  );
+}
+
+function SectionTitle({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#68EF3F]">
+      <span className="grid size-5 place-items-center rounded-md bg-[#68EF3F]/12">
+        <Icon className="h-3 w-3" aria-hidden="true" />
+      </span>
+      <span>{children}</span>
+    </div>
+  );
+}
+
 export function AdminBusinessLinksPage() {
   const { businessId = '' } = useParams<{ businessId: string }>();
   const numericBusinessId = Number(businessId);
@@ -116,9 +171,9 @@ export function AdminBusinessLinksPage() {
   const [contactPhone, setContactPhone] = useState('');
   const [description, setDescription] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
-  const [themePreset, setThemePreset] = useState<SmartHubThemePreset>('obsidian_neon');
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [themePreset, setThemePreset] = useState<SmartHubThemePreset>('black');
   const [isPublished, setIsPublished] = useState(true);
-  const [monthlyAiQuota, setMonthlyAiQuota] = useState(250);
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
   const [profileDirty, setProfileDirty] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -175,9 +230,9 @@ export function AdminBusinessLinksPage() {
     setContactPhone(biz.contactPhone ?? '');
     setDescription(biz.description ?? '');
     setLogoUrl(biz.logoUrl ?? '');
-    setThemePreset(biz.themePreset ?? 'obsidian_neon');
+    setBannerUrl(biz.bannerUrl ?? '');
+    setThemePreset(biz.themePreset ?? 'black');
     setIsPublished(biz.isPublished ?? true);
-    setMonthlyAiQuota(biz.monthlyAiQuota);
     setPreferredLanguages(
       biz.preferredLanguages?.length ? biz.preferredLanguages : ['en', 'hi', 'hinglish']
     );
@@ -238,6 +293,11 @@ export function AdminBusinessLinksPage() {
       setError(logoCheck.error ?? 'Invalid logo.');
       return;
     }
+    const bannerCheck = validateBusinessBannerInput(bannerUrl);
+    if (!bannerCheck.valid) {
+      setError(bannerCheck.error ?? 'Invalid banner.');
+      return;
+    }
 
     setSavingProfile(true);
     setError(null);
@@ -257,9 +317,9 @@ export function AdminBusinessLinksPage() {
             contactPhone: contactPhone.trim() || null,
             description: description.trim() || null,
             logoUrl: logoCheck.normalizedUrl,
+            bannerUrl: bannerCheck.normalizedUrl,
             themePreset,
             isPublished,
-            monthlyAiQuota: Number(monthlyAiQuota) || 250,
             preferredLanguages,
           }),
         }
@@ -569,12 +629,18 @@ export function AdminBusinessLinksPage() {
                 <h1 className="text-xl font-bold text-white">{detail.business.name}</h1>
                 <span
                   className={`px-2.5 py-0.5 text-[11px] font-semibold rounded-md ${
-                    detail.business.isPublished
-                      ? 'bg-[#0F241B] text-[#58B58C] border border-[#58B58C]/30'
-                      : 'bg-[#230E18] text-[#FF77B4] border border-[#FF77B4]/30'
+                    detail.business.isActive === false
+                      ? 'bg-[#230E18] text-[#FF77B4] border border-[#FF77B4]/30'
+                      : detail.business.isPublished
+                        ? 'bg-[#0F241B] text-[#58B58C] border border-[#58B58C]/30'
+                        : 'bg-[#2A2110] text-[#FFB37A] border border-[#FFB37A]/30'
                   }`}
                 >
-                  {detail.business.isPublished ? 'Published Live' : 'Draft / Unpublished'}
+                  {detail.business.isActive === false
+                    ? 'Disabled by Admin'
+                    : detail.business.isPublished
+                      ? 'Published Live'
+                      : 'Draft / Unpublished'}
                 </span>
                 <span className="text-xs font-mono text-white/50">
                   {enabledCount} enabled · {detail.qrCodes.length} QRs
@@ -646,155 +712,230 @@ export function AdminBusinessLinksPage() {
           {activeTab === 'manager' && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
               {/* Left Column: Business Profile Settings */}
-              <section className="xl:col-span-5 bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 h-fit">
-                <div className="flex items-center gap-2 pb-4 border-b border-white/[0.10]">
-                  <Building2 className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
-                  <h2 className="text-base font-semibold text-white">Business Profile Settings</h2>
+              <section className="xl:col-span-5 h-fit overflow-hidden rounded-3xl border border-white/[0.12] bg-[#0D0D10] shadow-[0_24px_60px_-38px_rgba(104,239,63,0.35)]">
+                <div className="relative flex items-center gap-3 border-b border-white/[0.10] px-6 py-4">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#68EF3F]/45 to-transparent"
+                  />
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#12301F] to-[#0B1712] text-[#68EF3F] ring-1 ring-[#68EF3F]/25">
+                    <Building2 className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-semibold text-white">Business Profile Settings</h2>
+                    <p className="text-[11px] text-white/50">
+                      This is the Smart Hub page customers see after scanning this business&apos;s QR
+                      boxes.
+                    </p>
+                  </div>
                 </div>
 
-                <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
-                  <BusinessLogoUploader
-                    value={logoUrl}
-                    onChange={(next) => {
-                      setLogoUrl(next);
-                      setProfileDirty(true);
-                    }}
-                  />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">
-                        Business Name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={120}
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value);
+                <form onSubmit={handleSaveProfile} className="space-y-5 p-5 sm:p-6">
+                  <div className="rounded-2xl border border-white/[0.10] bg-white/[0.02] p-4">
+                    <SectionTitle icon={ImageIcon}>Branding</SectionTitle>
+                    <div className="mt-3 space-y-4">
+                      <BusinessLogoUploader
+                        value={bannerUrl}
+                        onChange={(next) => {
+                          setBannerUrl(next);
                           setProfileDirty(true);
                         }}
-                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
+                        label="Business Banner (optional)"
+                        kind="banner"
+                        hint="Shown across the top of the Smart Hub page."
+                      />
+
+                      <BusinessLogoUploader
+                        value={logoUrl}
+                        onChange={(next) => {
+                          setLogoUrl(next);
+                          setProfileDirty(true);
+                        }}
+                        hint="Shown in the center of the page."
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">
+                      <label htmlFor="admin-biz-name" className={LABEL}>
+                        <Store className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
+                        Business Name
+                      </label>
+                      <div className="relative">
+                        <FieldIcon icon={Store} active={name.trim().length > 0} />
+                        <input
+                          id="admin-biz-name"
+                          type="text"
+                          required
+                          maxLength={120}
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            setProfileDirty(true);
+                          }}
+                          className={FIELD_WITH_ICON}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="admin-biz-cat" className={LABEL}>
+                        <LayoutGrid className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
                         Business Category
                       </label>
-                      <Select
-                        value={categorySlug}
-                        onChange={(e) => {
-                          setCategorySlug(e.target.value as BusinessCategorySlug);
-                          setProfileDirty(true);
-                        }}
-                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      >
-                        {BUSINESS_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {BUSINESS_CATEGORY_OPTION_LABELS[c]}
-                          </option>
-                        ))}
-                      </Select>
+                      <div className="relative">
+                        <FieldIcon icon={LayoutGrid} active />
+                        <Select
+                          id="admin-biz-cat"
+                          value={categorySlug}
+                          onChange={(e) => {
+                            setCategorySlug(e.target.value as BusinessCategorySlug);
+                            setProfileDirty(true);
+                          }}
+                          className={FIELD_WITH_ICON}
+                        >
+                          {BUSINESS_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                              {BUSINESS_CATEGORY_OPTION_LABELS[c]}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
                     </div>
                   </div>
 
                   {categorySlug === 'other' && (
                     <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">
+                      <label htmlFor="admin-biz-cat-custom" className={LABEL}>
+                        <Tag className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
                         Custom Business Category
                       </label>
-                      <input
-                        type="text"
-                        maxLength={60}
-                        value={categoryCustomName}
-                        onChange={(e) => {
-                          setCategoryCustomName(e.target.value);
-                          setProfileDirty(true);
-                        }}
-                        placeholder="e.g., Photography Studio, Yoga Studio, Event Planner"
-                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      />
+                      <div className="relative">
+                        <FieldIcon icon={Tag} active={categoryCustomName.trim().length > 0} />
+                        <input
+                          id="admin-biz-cat-custom"
+                          type="text"
+                          maxLength={60}
+                          value={categoryCustomName}
+                          onChange={(e) => {
+                            setCategoryCustomName(e.target.value);
+                            setProfileDirty(true);
+                          }}
+                          placeholder="e.g., Photography Studio, Yoga Studio, Event Planner"
+                          className={FIELD_WITH_ICON}
+                        />
+                      </div>
                       <p className="mt-1.5 text-[11px] text-white/45">
-                        Shown on the page instead of “General Business”. Leave blank to keep the default.
+                        Shown on the page instead of “General Business”. Leave blank to keep the
+                        default.
                       </p>
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">
-                        Branch / Area (optional)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={100}
-                        value={branchName}
-                        onChange={(e) => {
-                          setBranchName(e.target.value);
-                          setProfileDirty(true);
-                        }}
-                        placeholder="e.g., Indiranagar"
-                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      />
+                  <div className="rounded-2xl border border-white/[0.10] bg-white/[0.02] p-4">
+                    <SectionTitle icon={MapPin}>Contact &amp; Location</SectionTitle>
+                    <div className="mt-3 grid grid-cols-1 gap-4">
+                      <div>
+                        <label htmlFor="admin-biz-phone" className={LABEL}>
+                          <Phone className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
+                          Public Contact Phone (optional)
+                        </label>
+                        <div className="relative">
+                          <FieldIcon icon={Phone} active={contactPhone.trim().length > 0} />
+                          <input
+                            id="admin-biz-phone"
+                            type="tel"
+                            inputMode="tel"
+                            maxLength={32}
+                            value={contactPhone}
+                            onChange={(e) => {
+                              setContactPhone(e.target.value);
+                              setProfileDirty(true);
+                            }}
+                            placeholder="+91 98765 43210"
+                            className={FIELD_WITH_ICON}
+                          />
+                        </div>
+                        <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-white/45">
+                          <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          {contactPhone.trim().length > 0
+                            ? 'A phone icon and tap-to-call link will show on the page.'
+                            : 'Add a number to show a phone icon and tap-to-call link.'}
+                        </p>
+                      </div>
+                      <div>
+                        <label htmlFor="admin-biz-branch" className={LABEL}>
+                          <MapPin className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
+                          Branch / Area (optional)
+                        </label>
+                        <div className="relative">
+                          <FieldIcon icon={MapPin} active={branchName.trim().length > 0} />
+                          <input
+                            id="admin-biz-branch"
+                            type="text"
+                            maxLength={100}
+                            value={branchName}
+                            onChange={(e) => {
+                              setBranchName(e.target.value);
+                              setProfileDirty(true);
+                            }}
+                            placeholder="e.g., Indiranagar"
+                            className={FIELD_WITH_ICON}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="admin-biz-address" className={LABEL}>
+                          <MapPin className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
+                          Public Address (optional)
+                        </label>
+                        <div className="relative">
+                          <FieldIcon icon={MapPin} active={publicAddress.trim().length > 0} />
+                          <input
+                            id="admin-biz-address"
+                            type="text"
+                            maxLength={240}
+                            value={publicAddress}
+                            onChange={(e) => {
+                              setPublicAddress(e.target.value);
+                              setProfileDirty(true);
+                            }}
+                            placeholder="100 Feet Rd, Bengaluru"
+                            className={FIELD_WITH_ICON}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="admin-biz-hours" className={LABEL}>
+                          <Clock className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
+                          Opening Hours (optional)
+                        </label>
+                        <div className="relative">
+                          <FieldIcon icon={Clock} active={openingHours.trim().length > 0} />
+                          <input
+                            id="admin-biz-hours"
+                            type="text"
+                            maxLength={120}
+                            value={openingHours}
+                            onChange={(e) => {
+                              setOpeningHours(e.target.value);
+                              setProfileDirty(true);
+                            }}
+                            placeholder="Mon–Sun · 8:00 AM – 10:30 PM"
+                            className={FIELD_WITH_ICON}
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">
-                        Public Contact Phone (optional)
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={32}
-                        value={contactPhone}
-                        onChange={(e) => {
-                          setContactPhone(e.target.value);
-                          setProfileDirty(true);
-                        }}
-                        placeholder="+91 98765 43210"
-                        className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      />
-                    </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-white/75 mb-1">
-                      Public Address (optional)
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={240}
-                      value={publicAddress}
-                      onChange={(e) => {
-                        setPublicAddress(e.target.value);
-                        setProfileDirty(true);
-                      }}
-                      placeholder="100 Feet Rd, Bengaluru"
-                      className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-white/75 mb-1">
-                      Opening Hours (optional)
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={120}
-                      value={openingHours}
-                      onChange={(e) => {
-                        setOpeningHours(e.target.value);
-                        setProfileDirty(true);
-                      }}
-                      placeholder="Mon–Sun · 8:00 AM – 10:30 PM"
-                      className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-white/75 mb-1">
+                    <label htmlFor="admin-biz-desc" className={LABEL}>
+                      <AlignLeft className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
                       Short Tagline / Description
                     </label>
                     <textarea
+                      id="admin-biz-desc"
                       rows={2}
                       maxLength={320}
                       value={description}
@@ -803,45 +944,29 @@ export function AdminBusinessLinksPage() {
                         setProfileDirty(true);
                       }}
                       placeholder="Specialty coffee, fresh bakes & cozy seating"
-                      className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
+                      className={FIELD}
                     />
+                    <div className="mt-1 text-right text-[11px] text-white/35 tabular-nums">
+                      {description.length}/320
+                    </div>
                   </div>
 
                   <div>
-                    <span className="block text-xs font-medium text-white/75 mb-2">
-                      Public Landing Theme Preset
-                    </span>
-                    <ThemePresetPicker
-                      value={themePreset}
-                      onChange={(preset) => {
-                        setThemePreset(preset);
-                        setProfileDirty(true);
-                      }}
-                    />
+                    <SectionTitle icon={Palette}>Page Theme</SectionTitle>
+                    <div className="mt-2">
+                      <ThemePresetPicker
+                        value={themePreset}
+                        onChange={(preset) => {
+                          setThemePreset(preset);
+                          setProfileDirty(true);
+                        }}
+                      />
+                    </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-white/75 mb-1">
-                      Monthly AI Quota
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={50000}
-                      value={monthlyAiQuota}
-                      onChange={(e) => {
-                        setMonthlyAiQuota(Number(e.target.value));
-                        setProfileDirty(true);
-                      }}
-                      className="w-full sm:w-48 px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <span className="block text-xs font-medium text-white/75">
-                      AI Review Languages
-                    </span>
-                    <div className="flex flex-wrap gap-2">
+                    <SectionTitle icon={Languages}>Review Languages</SectionTitle>
+                    <div className="mt-2 flex flex-wrap gap-2">
                       {REVIEW_LANGUAGES.map((lang) => {
                         const checked = preferredLanguages.includes(lang);
                         return (
@@ -858,10 +983,11 @@ export function AdminBusinessLinksPage() {
                                   : [...prev, lang]
                               );
                             }}
-                            className={`px-3 py-1.5 text-xs rounded-xl border ${
+                            aria-pressed={checked}
+                            className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors motion-reduce:transition-none ${
                               checked
-                                ? 'bg-[#68EF3F] border-[#68EF3F] text-[#0B0B0C] font-semibold'
-                                : 'bg-[#141418] border-white/[0.14] text-white/75'
+                                ? 'border-[#68EF3F] bg-[#68EF3F] font-semibold text-[#0B0B0C]'
+                                : 'border-white/[0.14] bg-[#141418] text-white/75 hover:border-white/[0.24] hover:bg-white/[0.08]'
                             }`}
                           >
                             {REVIEW_LANGUAGE_LABELS[lang]}
@@ -871,36 +997,64 @@ export function AdminBusinessLinksPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-2 pt-1">
-                    <label className="flex items-center justify-between p-3 rounded-2xl bg-[#141418] border border-white/[0.12] cursor-pointer">
-                      <span className="text-xs">
-                        <span className="font-semibold text-white block">
-                          Publish Smart Hub to Customers
+                  {/* Smart Hub Visibility */}
+                  <div className="rounded-2xl border border-[#68EF3F]/30 bg-[#0B1712] p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#68EF3F] text-[#0B0B0C]">
+                          <Eye className="h-4 w-4" aria-hidden="true" />
                         </span>
-                        <span className="text-white/55">
-                          When off, public QR scans display an unavailable message.
-                        </span>
-                      </span>
-                      <Checkbox
-                        checked={isPublished}
-                        onChange={(e) => {
-                          setIsPublished(e.target.checked);
-                          setProfileDirty(true);
-                        }}
-                      />
-                    </label>
+                        <div>
+                          <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
+                            <Globe2 className="h-3.5 w-3.5 text-[#68EF3F]" aria-hidden="true" />
+                            <span>Smart Hub Visibility</span>
+                          </div>
+                          <div className="text-xs leading-relaxed text-white/55">
+                            When it is on, customers see this page after scanning the QR codes.
+                          </div>
+                        </div>
+                      </div>
+                      <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 pt-1">
+                        <span className="sr-only">Publish Smart Hub to Customers</span>
+                        <Checkbox
+                          checked={isPublished}
+                          onChange={(e) => {
+                            setIsPublished(e.target.checked);
+                            setProfileDirty(true);
+                          }}
+                        />
+                      </label>
+                    </div>
 
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.10] pt-3">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                          isPublished
+                            ? 'border-[#68EF3F]/40 bg-[#68EF3F]/15 text-[#68EF3F]'
+                            : 'border-[#FFB37A]/40 bg-[#FFB37A]/10 text-[#FFB37A]'
+                        }`}
+                      >
+                        {isPublished
+                          ? 'Active · visible to customers'
+                          : 'Draft · hidden from customers'}
+                      </span>
+                      <span className="text-[11px] text-white/50">
+                        {isPublished
+                          ? 'The public page is live on every linked QR box.'
+                          : 'Scans show an unavailable message until this is turned on.'}
+                      </span>
+                    </div>
                   </div>
 
                   <button
                     type="submit"
                     disabled={savingProfile}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#68EF3F] px-5 py-2.5 text-xs font-semibold text-[#0B0B0C] shadow-[0_10px_30px_-12px_rgba(104,239,63,0.8)] hover:bg-[#56DC2E] disabled:opacity-50"
                   >
                     {savingProfile ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Save className="w-3.5 h-3.5" />
+                      <Save className="h-3.5 w-3.5" />
                     )}
                     <span>Save &amp; Publish Profile Settings</span>
                   </button>

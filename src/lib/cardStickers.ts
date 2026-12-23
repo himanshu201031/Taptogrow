@@ -12,10 +12,12 @@ export interface CardStickerDef {
   id: CardStickerId;
   label: string;
   defaultColor: string;
+  hidden?: boolean;
 }
 
 export const CARD_STICKERS: CardStickerDef[] = [
-  { id: 'five-stars', label: '5 Stars', defaultColor: '#EAB308' },
+  // Hidden from new designs; kept so old saved pages with this sticker still open.
+  { id: 'five-stars', label: '5 Stars', defaultColor: '#EAB308', hidden: true },
   { id: 'thank-you-heart', label: 'Thank You', defaultColor: '#DC2626' },
   { id: 'verified-seal', label: 'Verified', defaultColor: '#1D4ED8' },
   { id: 'nfc-tap', label: 'NFC Ready', defaultColor: '#059669' },

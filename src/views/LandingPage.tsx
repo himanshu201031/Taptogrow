@@ -117,8 +117,8 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
         <TrustHero isSignedIn={isSignedIn} workspacePath={workspacePath} />
         <TrustBestsellers supportEmail={supportEmail} />
         <TrustProfessions isSignedIn={isSignedIn} workspacePath={workspacePath} />
-        <TrustHow />
-        <TrustProcess />
+        <TrustHow isSignedIn={isSignedIn} workspacePath={workspacePath} />
+        <TrustProcess isSignedIn={isSignedIn} workspacePath={workspacePath} supportEmail={supportEmail} />
         <TrustCare isSignedIn={isSignedIn} workspacePath={workspacePath} supportEmail={supportEmail} />
         <TrustFaq supportEmail={supportEmail} />
         <TrustGallery />

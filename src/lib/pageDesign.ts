@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CARD_STICKERS, type CardStickerId } from './cardStickers.ts';
+import { isStoredImageRef } from './media.ts';
 
 // The look of one QR box's scan page. Every box is designed on its own; a box without a
 // design uses the shop's theme preset untouched.
@@ -112,12 +113,20 @@ export function contrastOn(hex: string): string {
 
 const hexOrEmpty = z.string().regex(/^(#[0-9a-fA-F]{6})?$/, 'Use a colour like #68EF3F.');
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #68EF3F.');
-// Raster uploads only: SVG data URLs can carry scripts
-const imageDataUrl = (maxChars: number, tooBig: string) =>
-  z
-    .string()
-    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'Only PNG, JPEG or WebP images are allowed.')
-    .max(maxChars, tooBig);
+// Raster uploads only: SVG data URLs can carry scripts. Saved designs point at /media/... object
+// storage references instead of inline data.
+const DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const imageInput = (maxChars: number, tooBig: string) =>
+  z.string().superRefine((value, ctx) => {
+    if (isStoredImageRef(value)) return;
+    if (!DATA_IMAGE_RE.test(value)) {
+      ctx.addIssue({ code: 'custom', message: 'Only PNG, JPEG or WebP images are allowed.' });
+      return;
+    }
+    if (value.length > maxChars) {
+      ctx.addIssue({ code: 'custom', message: tooBig });
+    }
+  });
 
 const fontKey = z.enum(PAGE_FONTS.map((f) => f.key) as [PageFontKey, ...PageFontKey[]]);
 const stickerId = z.enum(CARD_STICKERS.map((s) => s.id) as [CardStickerId, ...CardStickerId[]]);
@@ -134,7 +143,7 @@ const layerSchema = z.discriminatedUnion('type', [
   z.object({
     ...layerBase,
     type: z.literal('image'),
-    src: imageDataUrl(MAX_LAYER_IMAGE_CHARS, 'That image is too large. Try a smaller one.'),
+    src: imageInput(MAX_LAYER_IMAGE_CHARS, 'That image is too large. Try a smaller one.'),
     shape: z.enum(['square', 'rounded', 'circle']),
   }),
   z.object({
@@ -158,7 +167,7 @@ export const pageDesignSchema = z
     buttonColor: hexOrEmpty,
     buttonShape: z.enum(PAGE_BUTTON_SHAPES),
     showLogo: z.boolean(),
-    coverImage: imageDataUrl(MAX_COVER_CHARS, 'The cover image is too large. Try a smaller one.').nullable(),
+    coverImage: imageInput(MAX_COVER_CHARS, 'The cover image is too large. Try a smaller one.').nullable(),
     layers: z.array(layerSchema).max(MAX_PAGE_LAYERS, `A page can have up to ${MAX_PAGE_LAYERS} stickers, images and text labels.`),
   })
   .refine(

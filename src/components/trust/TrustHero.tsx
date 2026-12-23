@@ -1,235 +1,537 @@
-'use client'
+'use client';
 
-import { gsap } from 'gsap'
-import { ArrowRight, Nfc, Star } from 'lucide-react'
-import Link from 'next/link'
-import { useEffect, useRef } from 'react'
-
-const HERO_FAN = [
-  {
-    src: '/assets/print-gallery/review-social-follow-poster.webp',
-    alt: 'Black Google review and social follow poster with a QR code',
-    rot: -9,
-    y: 26,
-    z: 1,
-  },
-  {
-    src: '/assets/print-gallery/review-card-black-desk.webp',
-    alt: 'Black and gold Google review NFC card on a wooden desk',
-    rot: -4.5,
-    y: 10,
-    z: 2,
-  },
-  {
-    src: '/assets/print-gallery/review-nfc-qr-poster.webp',
-    alt: 'Black Google review poster with NFC tap badge and QR code',
-    rot: 0,
-    y: 0,
-    z: 5,
-    center: true,
-  },
-  {
-    src: '/assets/print-gallery/review-card-white-desk.webp',
-    alt: 'White Google review NFC card with QR code on a wooden desk',
-    rot: 4.5,
-    y: 10,
-    z: 2,
-  },
-  {
-    src: '/assets/print-gallery/review-card-black-flat.webp',
-    alt: 'Flat print layout of the black and gold review NFC card',
-    rot: 9,
-    y: 26,
-    z: 1,
-  },
-]
-
-const TRADES = [
-  'Restaurants',
-  'Cafes',
-  'Salons',
-  'Spas',
-  'Clinics',
-  'Dentists',
-  'Gyms',
-  'Jewellers',
-  'Boutiques',
-  'Hotels',
-  'Mobile shops',
-  'Home decor',
-]
-
-const TYPE_PHRASE = 'Google reviews.'
+import { gsap } from 'gsap';
+import {
+  ArrowDown,
+  ArrowRight,
+  Facebook,
+  Globe,
+  Instagram,
+  MessageCircle,
+  Nfc,
+  QrCode,
+  Store,
+  ThumbsUp,
+  UtensilsCrossed,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 
 interface TrustHeroProps {
-  isSignedIn: boolean
-  workspacePath: string
+  isSignedIn: boolean;
+  workspacePath: string;
 }
 
+type DemoMode = 'idle' | 'tap' | 'scan';
+
+const HUB_LINKS = [
+  { label: 'Google Reviews', icon: ThumbsUp, key: 'review' },
+  { label: 'Instagram', icon: Instagram, key: 'instagram' },
+  { label: 'Facebook', icon: Facebook, key: 'facebook' },
+  { label: 'WhatsApp', icon: MessageCircle, key: 'whatsapp' },
+  { label: 'Menu & Website', icon: UtensilsCrossed, key: 'menu' },
+  { label: 'Find us on Maps', icon: Globe, key: 'maps' },
+] as const;
+
 export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
-  const sectionRef = useRef<HTMLElement>(null)
-  const highlightRef = useRef<HTMLSpanElement>(null)
-  const ctaHref = isSignedIn ? workspacePath : '/signup'
+  const sectionRef = useRef<HTMLElement>(null);
+  const [demo, setDemo] = useState<DemoMode>('idle');
+  const ctaHref = isSignedIn ? workspacePath : '#get-started';
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const root = sectionRef.current;
+    if (!root) return;
 
-    const mm = gsap.matchMedia(sectionRef)
+    const mm = gsap.matchMedia(root);
 
-    const playIntro = (mobile: boolean) => {
-      const tl = gsap.timeline({ defaults: { ease: 'power4.out' }, delay: mobile ? 0.06 : 0.12 })
-      const lineDuration = mobile ? 0.72 : 0.95
-      const lineStagger = mobile ? 0.08 : 0.1
-      const lineYPercent = mobile ? 108 : 112
-      const subY = mobile ? 12 : 18
-      const subDuration = mobile ? 0.55 : 0.7
-      const ctaY = mobile ? 14 : 18
-      const ctaDuration = mobile ? 0.5 : 0.6
-      const cardY = mobile ? 54 : 90
-      const cardDuration = mobile ? 0.85 : 1.05
-      const cardScale = mobile ? 0.88 : 1
+    mm.add(
+      {
+        desktop: '(min-width: 1024px)',
+        mobile: '(max-width: 1023px)',
+        reduce: '(prefers-reduced-motion: reduce)',
+      },
+      (context) => {
+        const { reduce, mobile } = context.conditions as { desktop: boolean; mobile: boolean; reduce: boolean };
+        if (reduce) return;
 
-      tl.from('[data-hero-line]', { yPercent: lineYPercent, duration: lineDuration, stagger: lineStagger }, 0.04)
-        .from('[data-hero-sub]', { y: subY, autoAlpha: 0, duration: subDuration }, mobile ? 0.3 : 0.45)
-        .from('[data-hero-cta]', { y: ctaY, scale: cardScale, autoAlpha: 0, duration: ctaDuration, stagger: mobile ? 0.07 : 0.08 }, mobile ? 0.38 : 0.55)
-        .from('[data-hero-note]', { autoAlpha: 0, duration: mobile ? 0.45 : 0.6 }, mobile ? 0.52 : 0.75)
-        .from('[data-fan-card]', { y: cardY, scale: cardScale, autoAlpha: 0, duration: cardDuration, stagger: 0.06, ease: 'power3.out' }, mobile ? 0.34 : 0.55)
+        const q = (selector: string) => root.querySelector<HTMLElement>(selector);
+        const all = (selector: string) => gsap.utils.toArray<HTMLElement>(selector, root);
 
-      if (!mobile) {
-        tl.from('[data-hero-chip]', { y: 16, autoAlpha: 0, scale: 0.92, duration: 0.6, stagger: 0.1 }, 0.85)
+        const stand = q('[data-hero-stand]');
+        const phone = q('[data-hero-phone]');
+        const sheen = q('[data-hero-sheen]');
+        const idle = q('[data-phone-idle]');
+        const standLabel = q('[data-label-stand]');
+        const hubLabel = q('[data-label-hub]');
+        const tapLabel = q('[data-label-tap]');
+        const nfcPulse = q('[data-hero-nfc]');
+        const connector = q('[data-hero-connector]');
+        const review = q('[data-hub-review]');
+        const whatsapp = q('[data-hub-whatsapp]');
+        const hubCover = q('[data-hub-cover]');
+        const hubItems = all('[data-hub-item]');
+
+        const tl = gsap.timeline({
+          defaults: { ease: 'power3.out' },
+          delay: mobile ? 0.05 : 0.1,
+          onComplete: () => {
+            if (stand) gsap.to(stand, { y: -3, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+            if (phone) gsap.to(phone, { y: -2, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.3 });
+          },
+        });
+
+        // Scene 1 — product reveal (0–1.2s)
+        tl.from(all('[data-hero-text]'), { y: 22, autoAlpha: 0, duration: 0.7, stagger: 0.09 }, 0)
+          .from(stand, { y: 26, autoAlpha: 0, duration: 0.85 }, 0.25)
+          .from(phone, { y: 30, autoAlpha: 0, duration: 0.9 }, 0.5)
+          .from(connector, { autoAlpha: 0, duration: 0.5 }, 1.05);
+
+        // Scene 2 — focus on the stand (1.2–2.3s)
+        if (stand) tl.to(stand, { y: -4, duration: 0.5, ease: 'power2.out' }, 1.2).to(stand, { y: 0, duration: 0.5 }, 1.7);
+        if (sheen) {
+          tl.fromTo(
+            sheen,
+            { xPercent: -160, autoAlpha: 0 },
+            { xPercent: 180, autoAlpha: 0.9, duration: 1.05, ease: 'power2.inOut' },
+            1.2,
+          ).set(sheen, { autoAlpha: 0 }, 2.3);
+        }
+        if (standLabel) tl.from(standLabel, { autoAlpha: 0, y: 8, duration: 0.45 }, 1.35);
+
+        // Scene 3 — phone interaction (2.3–3.5s)
+        if (phone) {
+          tl.to(phone, { x: -18, y: -5, duration: 0.55, ease: 'power2.inOut' }, 2.35)
+            .to(phone, { x: 0, y: 0, duration: 0.6, ease: 'power2.inOut' }, 3.05);
+        }
+        if (nfcPulse) {
+          tl.fromTo(
+            nfcPulse,
+            { scale: 0.5, autoAlpha: 0.95 },
+            { scale: 1.9, autoAlpha: 0, duration: 0.85, ease: 'power2.out', repeat: 1 },
+            2.4,
+          );
+        }
+        if (tapLabel) {
+          tl.fromTo(tapLabel, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 2.45).to(
+            tapLabel,
+            { autoAlpha: 0, duration: 0.3 },
+            3.2,
+          );
+        }
+
+        // Scene 4 — Smart Hub opens (3.5–5s)
+        if (idle) tl.to(idle, { autoAlpha: 0, duration: 0.45, ease: 'power2.out' }, 3.5);
+        if (hubCover) tl.from(hubCover, { autoAlpha: 0, y: 10, duration: 0.5 }, 3.65);
+        if (hubItems.length) {
+          tl.from(hubItems, { autoAlpha: 0, y: 10, duration: 0.42, stagger: 0.11 }, 3.85);
+        }
+        if (hubLabel) tl.from(hubLabel, { autoAlpha: 0, y: 8, duration: 0.45 }, 4.2);
+
+        // Scene 5 — review and link interaction (5–6.5s)
+        if (review) {
+          tl.to(
+            review,
+            { boxShadow: '0 0 0 2px #E7FF25, 0 0 24px rgba(231,255,37,0.4)', duration: 0.35 },
+            4.95,
+          ).to(review, { boxShadow: '0 0 0 0 rgba(231,255,37,0)', duration: 0.35 }, 5.55);
+        }
+        if (whatsapp) {
+          tl.to(
+            whatsapp,
+            { boxShadow: '0 0 0 2px #005840, backgroundColor: #E4F3EA', duration: 0.35 },
+            5.75,
+          ).to(
+            whatsapp,
+            { boxShadow: '0 0 0 0 rgba(0,88,64,0)', backgroundColor: '#FFFFFF', duration: 0.35 },
+            6.3,
+          );
+        }
+
+        // Scene 6 — final composition settles (6.5–7.5s)
+        tl.to({}, { duration: 0.5 }, 6.5);
+
+        if (mobile) tl.timeScale(1.4);
+      },
+    );
+
+    return () => mm.revert();
+  }, []);
+
+  useEffect(() => {
+    if (demo === 'idle') return;
+    const root = sectionRef.current;
+    if (!root) return;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setDemo('idle'), 2200);
+    if (reduce) return () => window.clearTimeout(timer);
+
+    const ctx = gsap.context(() => {
+      const phone = root.querySelector<HTMLElement>('[data-hero-phone]');
+      const pulse = root.querySelector<HTMLElement>('[data-hero-nfc]');
+      const idle = root.querySelector<HTMLElement>('[data-phone-idle]');
+      const target = root.querySelector<HTMLElement>(demo === 'tap' ? '[data-hub-review]' : '[data-hub-whatsapp]');
+
+      gsap.set('[data-hub-cover], [data-hub-item]', { autoAlpha: 1, y: 0 });
+      if (idle) gsap.set(idle, { autoAlpha: 0 });
+      if (phone) {
+        gsap.to(phone, {
+          x: demo === 'tap' ? -14 : 0,
+          duration: 0.4,
+          ease: 'power2.inOut',
+          yoyo: true,
+          repeat: 1,
+        });
       }
-
-      const chars = gsap.utils.toArray<HTMLElement>('[data-type-char]')
-      if (chars.length && highlightRef.current) {
-        gsap.set(chars, { autoAlpha: 0 })
-        gsap
-          .timeline({ delay: mobile ? 0.5 : 0.8 })
-          .to(chars, { autoAlpha: 1, duration: 0.01, stagger: mobile ? 0.04 : 0.05, ease: 'steps(1)' })
-          .fromTo(highlightRef.current, { scaleX: 0 }, { scaleX: 1, duration: mobile ? 0.4 : 0.5, ease: 'power2.out' }, '-=0.12')
+      if (pulse) {
+        gsap.fromTo(
+          pulse,
+          { scale: 0.5, autoAlpha: 0.95 },
+          { scale: 1.9, autoAlpha: 0, duration: 0.85, ease: 'power2.out', repeat: 1 },
+        );
       }
-    }
+      if (target) {
+        gsap.to(target, {
+          boxShadow: '0 0 0 2px #005840, 0 0 20px rgba(0,88,64,0.25)',
+          backgroundColor: demo === 'tap' ? '#006B4C' : '#E4F3EA',
+          duration: 0.35,
+          yoyo: true,
+          repeat: 1,
+          delay: 0.25,
+        });
+      }
+    }, root);
 
-    mm.add('(max-width: 639px)', () => {
-      playIntro(true)
-      gsap.to('[data-fan-card]', {
-        y: -7,
-        duration: 2.1,
-        ease: 'sine.inOut',
-        yoyo: true,
-        repeat: -1,
-        stagger: { each: 0.18, from: 'center' },
-        delay: 1.5,
-      })
-    })
-    mm.add('(min-width: 640px)', () => {
-      playIntro(false)
-    })
-
-    return () => mm.revert()
-  }, [])
+    return () => {
+      window.clearTimeout(timer);
+      ctx.revert();
+    };
+  }, [demo]);
 
   return (
-    <section ref={sectionRef} id="top" aria-labelledby="trust-hero-title" className="relative isolate overflow-x-clip pb-8 pt-10 sm:pt-14 lg:pt-16">
-      <div aria-hidden="true" className="trust-hero-glow pointer-events-none absolute left-1/2 top-[-240px] -z-10 h-[560px] w-[min(1040px,118vw)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(231,255,37,0.32),rgba(231,255,37,0))] blur-2xl" />
+    <section
+      ref={sectionRef}
+      id="top"
+      aria-labelledby="trust-hero-title"
+      className="relative isolate overflow-x-clip bg-[#F9F9F9] pb-10 pt-28 sm:pt-32 lg:flex lg:min-h-[100svh] lg:flex-col lg:justify-center lg:pb-14 lg:pt-28"
+    >
+      <div
+        aria-hidden="true"
+        className="trust-hero-glow pointer-events-none absolute left-1/2 top-[-240px] -z-10 h-[560px] w-[min(1040px,118vw)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(231,255,37,0.28),rgba(231,255,37,0))] blur-2xl"
+      />
 
-      <div className="trust-wrap flex flex-col items-center text-center">
-        <h1 id="trust-hero-title" aria-label="From your counter to Google reviews." className="trust-h1 mt-6 max-w-[1120px] text-[#1C1C1C]">
-          <span className="block overflow-hidden pb-1">
-            <span data-hero-line className="block">
-              From your counter
-            </span>
-          </span>
-          <span className="block overflow-hidden pb-2">
-            <span data-hero-line className="block">
-              to{' '}
-              <span className="relative inline-block whitespace-nowrap align-baseline">
-                <span ref={highlightRef} aria-hidden="true" className="absolute inset-x-[-0.04em] bottom-[0.02em] top-[0.22em] origin-left rounded-sm bg-gradient-to-r from-[#E7FF25]/0 to-[#E7FF25]/65" />
-                <span aria-hidden="true" className="relative bg-gradient-to-r from-[#005840] to-[#2E7D32] bg-clip-text text-transparent">
-                  {Array.from(TYPE_PHRASE).map((ch, index) => (
-                    <span key={`${ch}-${index}`} data-type-char className="trust-char inline-block">
-                      {ch === ' ' ? '\u00A0' : ch}
-                    </span>
-                  ))}
-                </span>
-                <span aria-hidden="true" className="trust-caret" />
+      <div className="trust-wrap grid grid-cols-1 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] lg:items-center lg:gap-10 xl:gap-14">
+        <div className="order-1 flex min-w-0 flex-col items-start lg:col-start-1 lg:row-start-1">
+            <p
+              data-hero-text
+              className="inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#005840]"
+            >
+              <span aria-hidden="true" className="h-px w-6 bg-[#005840]" />
+              Custom NFC + QR Acrylic Stands
+            </p>
+
+            <h1
+              id="trust-hero-title"
+              data-hero-text
+              className="mt-5 text-[clamp(2.35rem,3.95vw,3.7rem)] font-medium leading-[1.02] tracking-[-0.04em] text-[#1C1C1C]"
+            >
+              <span className="block">One Tap.</span>
+              <span className="block whitespace-nowrap">
+                Every{' '}
+                <span className="bg-[linear-gradient(transparent_72%,rgba(231,255,37,0.8)_72%)] px-0.5">Connection.</span>
               </span>
-            </span>
-          </span>
-        </h1>
+            </h1>
 
-        <p data-hero-sub className="mt-6 max-w-2xl text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-          One printed box holds one permanent QR code and one NFC tap point. It opens your shop page with Google reviews,
-          WhatsApp, menu, maps and social links. Edit it anytime without a reprint.
-        </p>
+            <p data-hero-text className="mt-4 text-lg font-medium tracking-[-0.02em] text-[#005840] sm:text-xl">
+              Your Business, Connected.
+            </p>
 
-        <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-          <Link data-hero-cta href={ctaHref} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#E7FF25] px-6 text-sm font-semibold text-[#1C1C1C] shadow-[0_10px_30px_-10px_rgba(231,255,37,0.75)] transition-colors duration-200 hover:bg-[#d6ee1b] sm:h-13 sm:px-7 sm:text-[15px]">
-            {isSignedIn ? 'Open your workspace' : 'Create your shop page'}
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-          <a data-hero-cta href="#bestsellers" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#1C1C1C]/15 bg-white px-6 text-sm font-semibold text-[#1C1C1C] transition-colors duration-200 hover:border-[#1C1C1C]/40 sm:h-13 sm:px-7 sm:text-[15px]">
-            See the designs
-          </a>
+            <p data-hero-text className="mt-4 max-w-[46ch] text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
+              Turn every customer interaction into an opportunity to connect. Your custom NFC + QR stand opens a branded
+              Smart Hub with Google Reviews, social media, menus, WhatsApp and all your important business links in one
+              place.
+            </p>
+
+          <div className="mt-8 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <Link
+              data-hero-text
+              href={ctaHref}
+              className="group/cta inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#1C1C1C] px-6 text-sm font-semibold text-[#F9F9F9] shadow-[0_14px_34px_-16px_rgba(28,28,28,0.7)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#005840] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005840] sm:h-13 sm:px-7 sm:text-[15px]"
+            >
+              Get Your Custom Stand
+              <ArrowRight
+                className="size-4 text-[#E7FF25] transition-transform duration-200 group-hover/cta:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+            <a
+              data-hero-text
+              href="#how"
+              className="group/see inline-flex h-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-[#1C1C1C] transition-colors duration-200 hover:text-[#005840] sm:h-13 sm:px-5 sm:text-[15px]"
+            >
+              <span className="relative">
+                See How It Works
+                <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-current transition-transform duration-300 group-hover/see:scale-x-100" />
+              </span>
+              <ArrowDown
+                className="size-4 transition-transform duration-300 group-hover/see:translate-y-0.5"
+                aria-hidden="true"
+              />
+            </a>
+          </div>
         </div>
 
-        <p data-hero-note className="mt-5 inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-[#5E5E5E]">
-          <span className="inline-flex items-center gap-0.5 text-[#005840]" aria-hidden="true">
-            {[0, 1, 2, 3, 4].map((star) => (
-              <Star key={star} className="size-3.5 fill-current" />
-            ))}
-          </span>
-          <span>Works with any phone camera. No app needed.</span>
-        </p>
+        <div data-hero-visual className="order-2 mt-10 w-full lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+            <div className="relative mx-auto w-full max-w-[600px]">
+              <div
+                className="relative aspect-[10/11] w-full overflow-hidden rounded-[32px] border border-[#1C1C1C]/8 bg-[linear-gradient(160deg,#F6F2E7_0%,#EFEDE3_55%,#E9EFE2_100%)] sm:rounded-[38px]"
+                style={{ containerType: 'inline-size' }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-16 top-10 size-[240px] rounded-full bg-[radial-gradient(closest-side,rgba(231,255,37,0.35),transparent)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-20 bottom-0 size-[280px] rounded-full bg-[radial-gradient(closest-side,rgba(0,88,64,0.14),transparent)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-[6%] top-[15%] size-[46%] rounded-full border border-[#005840]/10"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-[4.5%] left-[5%] h-[9%] w-[48%] rounded-[50%] bg-[#1C1C1C]/12 blur-xl"
+                />
 
-        <div data-hero-fan className="relative mt-10 flex w-full items-start justify-center sm:mt-14">
-          {HERO_FAN.map((card) => (
-            <div key={card.src} className="relative -mx-1 w-[21vw] max-w-[196px] shrink-0 sm:-mx-1.5" style={{ zIndex: card.z, transform: `translateY(${card.y}px) rotate(${card.rot}deg)` }}>
-              <div data-fan-card className="aspect-square overflow-hidden rounded-[16px] border border-[#1C1C1C]/10 bg-white shadow-[0_30px_60px_-24px_rgba(28,28,28,0.38)] sm:rounded-[22px]">
-                <img src={card.src} alt={card.alt} width={1024} height={1024} loading="eager" decoding="async" fetchPriority={card.center ? 'high' : 'auto'} className="h-full w-full object-cover" />
+                {/* Physical stand */}
+                <div
+                  data-hero-stand
+                  className="absolute bottom-[5%] left-[3%] w-[52%] max-w-[330px]"
+                  style={{ containerType: 'inline-size' }}
+                >
+                  <div className="relative aspect-[720/968] w-full overflow-hidden rounded-[20px] shadow-[0_34px_60px_-26px_rgba(28,28,28,0.45)] sm:rounded-[24px]">
+                    <img
+                      src="/assets/taptogrow/hero-stand.webp"
+                      alt="Custom clear acrylic NFC and QR stand with black base on a counter"
+                      width={720}
+                      height={968}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute left-[28%] top-[20.5%] flex h-[19%] w-[44%] rotate-[5.5deg] flex-col items-center justify-center bg-[#F3EDDA] font-serif uppercase tracking-[0.12em] text-[#2B2A26]"
+                      style={{
+                        fontFamily: 'Georgia, "Times New Roman", serif',
+                        fontSize: 'clamp(7px, 4.6cqw, 15px)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      <span>Business</span>
+                      <span>Name</span>
+                    </div>
+                    <span
+                      data-hero-sheen
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/70 to-transparent opacity-0"
+                    />
+                  </div>
+                </div>
+
+                {/* Connector */}
+                <svg
+                  data-hero-connector
+                  aria-hidden="true"
+                  viewBox="0 0 90 60"
+                  fill="none"
+                  className="pointer-events-none absolute left-[46%] top-[44%] w-[16%] text-[#005840]"
+                >
+                  <path
+                    d="M4 44C24 12 60 10 84 28"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeDasharray="4 6"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="84" cy="28" r="3" fill="#E7FF25" stroke="currentColor" strokeWidth="1.2" />
+                </svg>
+
+                {/* NFC pulse */}
+                <span
+                  data-hero-nfc
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-[30%] left-[47%] size-[16cqw] rounded-full border-2 border-[#005840]/50 opacity-0"
+                />
+
+                {/* Smartphone with Smart Hub */}
+                <div
+                  data-hero-phone
+                  className="absolute bottom-[4%] right-[4%] w-[41%] max-w-[236px]"
+                  style={{ containerType: 'inline-size' }}
+                >
+                  <div className="relative aspect-[9/19] w-full rounded-[14cqw] bg-[#1C1C1C] p-[2.4cqw] shadow-[0_36px_64px_-26px_rgba(28,28,28,0.55)]">
+                    <div className="relative h-full w-full overflow-hidden rounded-[11.6cqw] bg-[#F9F9F9]">
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-1/2 top-[2cqw] z-20 h-[3.2cqw] w-[24cqw] -translate-x-1/2 rounded-full bg-[#1C1C1C]"
+                      />
+
+                      {/* Neutral branded screen before the hub opens */}
+                      <div
+                        data-phone-idle
+                        aria-hidden="true"
+                        className="trust-phone-idle absolute inset-0 z-10 flex flex-col items-center justify-center gap-[3cqw] bg-[linear-gradient(165deg,#005840,#0F6B4E_55%,#2E7D32)] text-center text-[#F9F9F9]"
+                      >
+                        <span className="grid size-[16cqw] place-items-center rounded-full bg-[#F9F9F9] text-[#1C1C1C]">
+                          <Store className="size-[7.5cqw]" aria-hidden="true" />
+                        </span>
+                        <span className="px-[6cqw] text-[5cqw] font-medium tracking-[-0.02em]">Business Name</span>
+                        <span className="inline-flex items-center gap-[1.6cqw] rounded-full bg-[#F9F9F9]/15 px-[3.4cqw] py-[1.6cqw] text-[3.4cqw] text-[#F9F9F9]/85">
+                          <Nfc className="size-[3.6cqw]" />
+                          Tap or scan the stand
+                        </span>
+                      </div>
+
+                      {/* Smart Hub screen */}
+                      <div className="flex h-full flex-col">
+                        <div
+                          data-hub-cover
+                          className="relative h-[22cqw] shrink-0 bg-[linear-gradient(135deg,#005840_0%,#0E6E4F_55%,#2E7D32_100%)]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="absolute right-[4cqw] top-[4cqw] size-[14cqw] rounded-full bg-[#E7FF25]/15"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-[4cqw] top-[5cqw] rounded-full bg-[#F9F9F9]/15 px-[2.6cqw] py-[1cqw] font-mono text-[2.6cqw] uppercase tracking-[0.14em] text-[#F9F9F9]"
+                          >
+                            Smart Hub
+                          </span>
+                        </div>
+                        <div className="flex min-h-0 flex-1 flex-col px-[4cqw]">
+                          <span
+                            aria-hidden="true"
+                            className="-mt-[6.5cqw] grid size-[14cqw] shrink-0 place-items-center rounded-full border-[0.8cqw] border-[#F9F9F9] bg-[#F1E9D6] text-[#1C1C1C]"
+                          >
+                            <Store className="size-[6.5cqw]" aria-hidden="true" />
+                          </span>
+                          <p className="mt-[2cqw] text-[5.2cqw] font-semibold leading-tight tracking-[-0.02em] text-[#1C1C1C]">
+                            Business Name
+                          </p>
+                          <p className="mt-[1cqw] text-[3.5cqw] leading-snug text-[#5E5E5E]">
+                            Tap to review us or connect with us.
+                          </p>
+
+                          <div className="mt-[3.6cqw] flex flex-col gap-[2.2cqw]">
+                            {HUB_LINKS.map((link, index) => {
+                              const Icon = link.icon;
+                              const primary = index === 0;
+                              const attrs: Record<string, string> = { 'data-hub-item': '' };
+                              if (link.key === 'review') attrs['data-hub-review'] = '';
+                              if (link.key === 'whatsapp') attrs['data-hub-whatsapp'] = '';
+                              return (
+                                <span
+                                  key={link.key}
+                                  {...attrs}
+                                  className={`flex items-center justify-center gap-[2cqw] rounded-full py-[3.2cqw] text-[4.1cqw] font-semibold ${
+                                    primary
+                                      ? 'bg-[#005840] text-[#F9F9F9]'
+                                      : 'border border-[#1C1C1C]/10 bg-white text-[#1C1C1C]'
+                                  }`}
+                                >
+                                  <Icon className={`size-[4.4cqw] ${primary ? 'text-[#E7FF25]' : 'text-[#005840]'}`} />
+                                  {link.label}
+                                </span>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-auto pb-[5cqw] text-center font-mono text-[2.7cqw] font-medium uppercase tracking-[0.16em] text-[#5E5E5E]/70">
+                            Powered by TapToGrow
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Product annotations */}
+                <div
+                  data-label-stand
+                  className="absolute left-[4%] top-[5%] flex items-center gap-1.5 rounded-full border border-[#1C1C1C]/10 bg-white/95 px-2.5 py-1.5 font-medium text-[#1C1C1C] shadow-[0_12px_26px_-16px_rgba(28,28,28,0.4)]"
+                  style={{ fontSize: 'clamp(8px, 1.9cqw, 12px)' }}
+                >
+                  <QrCode className="size-[1.4em] text-[#005840]" aria-hidden="true" />
+                  Custom QR + NFC Stand
+                </div>
+                <div
+                  data-label-hub
+                  className="absolute right-[4%] top-[5%] flex items-center gap-1.5 rounded-full border border-[#1C1C1C]/10 bg-white/95 px-2.5 py-1.5 font-medium text-[#1C1C1C] shadow-[0_12px_26px_-16px_rgba(28,28,28,0.4)]"
+                  style={{ fontSize: 'clamp(8px, 1.9cqw, 12px)' }}
+                >
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-[#E7FF25] ring-1 ring-[#005840]/30" />
+                  Your Smart Hub
+                </div>
+                <div
+                  data-label-tap
+                  className="absolute bottom-[34%] left-[40%] z-10 flex items-center gap-1.5 rounded-full bg-[#1C1C1C] px-3 py-1.5 font-mono font-semibold uppercase tracking-[0.12em] text-[#E7FF25] opacity-0 shadow-lg"
+                  style={{ fontSize: 'clamp(8px, 1.7cqw, 11px)' }}
+                >
+                  <Nfc className="size-[1.2em]" aria-hidden="true" />
+                  Tap or Scan
+                </div>
               </div>
+
+              {/* Optional interactive demo */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5E5E5E]">
+                  Explore the Smart Hub
+                </span>
+                <div className="inline-flex rounded-full border border-[#1C1C1C]/10 bg-white p-1 shadow-[0_10px_24px_-18px_rgba(28,28,28,0.4)]">
+                  <button
+                    type="button"
+                    aria-pressed={demo === 'tap'}
+                    onClick={() => setDemo('tap')}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      demo === 'tap' ? 'bg-[#005840] text-[#F9F9F9]' : 'text-[#1C1C1C] hover:bg-[#F1F2EF]'
+                    }`}
+                  >
+                    <Nfc className="size-3.5" aria-hidden="true" />
+                    Tap with NFC
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={demo === 'scan'}
+                    onClick={() => setDemo('scan')}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      demo === 'scan' ? 'bg-[#005840] text-[#F9F9F9]' : 'text-[#1C1C1C] hover:bg-[#F1F2EF]'
+                    }`}
+                  >
+                    <QrCode className="size-3.5" aria-hidden="true" />
+                    Scan QR
+                  </button>
+                </div>
+              </div>
+              <p className="mt-2 text-center text-[10px] leading-relaxed text-[#5E5E5E]/80">
+                Product mockup shown. The QR code on the stand is a visual placeholder.
+              </p>
             </div>
-          ))}
-
-          <div data-hero-chip className="absolute left-[2%] top-[12%] z-10 hidden items-center gap-2.5 rounded-2xl border border-[#1C1C1C]/8 bg-white/95 px-3.5 py-2.5 text-left shadow-[0_18px_40px_-18px_rgba(28,28,28,0.35)] backdrop-blur md:flex">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#005840] text-[#E7FF25]">
-              <Nfc className="size-4" aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-xs font-semibold text-[#1C1C1C]">NFC tap</span>
-              <span className="block text-[11px] text-[#5E5E5E]">or scan the QR</span>
-            </span>
           </div>
-          <div data-hero-chip className="absolute right-[2%] top-[26%] z-10 hidden items-center gap-2.5 rounded-2xl border border-[#1C1C1C]/8 bg-white/95 px-3.5 py-2.5 text-left shadow-[0_18px_40px_-18px_rgba(28,28,28,0.35)] backdrop-blur md:flex">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#E7FF25] text-[#1C1C1C]">
-              <Star className="size-4 fill-current" aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-xs font-semibold text-[#1C1C1C]">One tap</span>
-              <span className="block text-[11px] text-[#5E5E5E]">opens Google reviews</span>
-            </span>
-          </div>
-        </div>
-      </div>
 
-      <div className="mt-10 border-y border-[#E4E6E3] py-6 sm:mt-14">
-        <p className="px-5 text-center font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#5E5E5E]">
-          For every kind of local shop
+        <p
+          data-hero-text
+          className="order-3 mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-[#5E5E5E] lg:col-start-1 lg:row-start-2 lg:mt-0 lg:justify-start lg:text-left"
+        >
+          <span>Custom branded</span>
+          <span aria-hidden="true" className="size-1 rounded-full bg-[#005840]/40" />
+          <span>QR + NFC</span>
+          <span aria-hidden="true" className="size-1 rounded-full bg-[#005840]/40" />
+          <span>Your own Smart Hub</span>
         </p>
-        <div className="trust-marquee relative mt-4 overflow-hidden">
-          <div className="trust-marquee-track flex w-max items-center">
-            {[0, 1].map((dup) => (
-              <div key={dup} aria-hidden={dup === 1} className="flex items-center">
-                {TRADES.map((trade) => (
-                  <span key={trade} className="flex items-center gap-6 pr-6 text-lg font-medium tracking-tight text-[#3B3F3C] sm:gap-8 sm:pr-8 sm:text-2xl">
-                    {trade}
-                    <span className="size-1.5 rounded-full bg-[#E7FF25] ring-1 ring-[#005840]/25 sm:size-2" aria-hidden="true" />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
-  )
+  );
 }

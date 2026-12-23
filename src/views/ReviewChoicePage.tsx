@@ -1,19 +1,20 @@
 'use client';
 
-import { AlertCircle, ArrowLeft, ExternalLink, Loader2, PenLine, Star } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ExternalLink, Loader2, PenLine, ThumbsUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { apiFetch } from '../lib/api.ts';
 import type { PublicSmartHubDto } from '../types/domain.ts';
 
-export function ReviewChoicePage() {
+export function ReviewChoicePage({ initialHub }: { initialHub?: PublicSmartHubDto | null }) {
   const { code = '' } = useParams<{ code: string }>();
-  const [hub, setHub] = useState<PublicSmartHubDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [hub, setHub] = useState<PublicSmartHubDto | null>(initialHub ?? null);
+  const [loading, setLoading] = useState(!initialHub);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialHub && initialHub.publicCode.toUpperCase() === code.toUpperCase()) return;
     let active = true;
     setLoading(true);
     setError(null);
@@ -30,7 +31,7 @@ export function ReviewChoicePage() {
     return () => {
       active = false;
     };
-  }, [code]);
+  }, [code, initialHub]);
 
   if (loading) {
     return (
@@ -79,14 +80,14 @@ export function ReviewChoicePage() {
 
         <div className="text-center">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#141418] border border-white/[0.12] text-[11px] font-medium text-[#68EF3F]">
-            <Star className="w-3.5 h-3.5 fill-[#68EF3F]" aria-hidden="true" />
+            <ThumbsUp className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Google Review · {business.categoryName}</span>
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight mt-3">
             Share your experience at {business.name}
           </h1>
           <p className="text-sm text-white/60 mt-2 leading-relaxed">
-            Every star rating is welcome. Choose how you would like to write your honest Google review.
+            Every rating is welcome. Choose how you would like to write your honest Google review.
           </p>
         </div>
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isStoredImageRef } from '../media.ts';
 import { ownerLoginSchema } from './auth.ts';
 
 export const QR_CATEGORIES = ['google_review', 'social_media', 'custom_url'] as const;
@@ -10,15 +11,42 @@ export const BUSINESS_CATEGORIES = [
   'hotel',
   'salon',
   'retail',
-  'bar',
   'bakery',
+  'grocery',
+  'fashion',
+  'jewelry',
+  'electronics',
+  'furniture',
+  'florist',
+  'bar',
+  'food_truck',
+  'catering',
   'gym',
+  'sports',
   'clinic',
+  'dentist',
   'pharmacy',
+  'veterinary',
   'spa',
   'coworking',
-  'automotive',
+  'real_estate',
+  'interior_design',
+  'photography',
+  'events',
+  'travel',
   'education',
+  'automotive',
+  'repair',
+  'laundry',
+  'cleaning',
+  'security',
+  'logistics',
+  'it_services',
+  'consulting',
+  'legal',
+  'finance',
+  'entertainment',
+  'ngo',
   'pet_care',
   'other',
 ] as const;
@@ -28,25 +56,52 @@ export const BUSINESS_CATEGORY_LABELS: Record<BusinessCategorySlug, string> = {
   cafe: 'Cafe',
   restaurant: 'Restaurant',
   hotel: 'Hotel',
-  salon: 'Salon',
-  retail: 'Retail',
-  bar: 'Bar & Pub',
+  salon: 'Salon & Beauty',
+  retail: 'Retail & General Store',
   bakery: 'Bakery & Dessert',
+  grocery: 'Grocery & Supermarket',
+  fashion: 'Fashion & Clothing',
+  jewelry: 'Jewellery',
+  electronics: 'Electronics & Mobile Shop',
+  furniture: 'Furniture & Home Decor',
+  florist: 'Florist & Gift Shop',
+  bar: 'Bar & Pub',
+  food_truck: 'Food Truck & Street Food',
+  catering: 'Catering Service',
   gym: 'Gym & Fitness',
+  sports: 'Sports & Recreation',
   clinic: 'Clinic & Healthcare',
+  dentist: 'Dentist & Dental Clinic',
   pharmacy: 'Pharmacy',
+  veterinary: 'Veterinary & Pet Clinic',
   spa: 'Spa & Wellness',
   coworking: 'Coworking Space',
-  automotive: 'Auto Service',
+  real_estate: 'Real Estate & Property',
+  interior_design: 'Interior Design & Architecture',
+  photography: 'Photography & Studio',
+  events: 'Events & Wedding Services',
+  travel: 'Travel & Tours',
   education: 'Coaching & Education',
-  pet_care: 'Pet Care',
+  automotive: 'Auto Service',
+  repair: 'Repair & Maintenance',
+  laundry: 'Laundry & Dry Cleaning',
+  cleaning: 'Cleaning Service',
+  security: 'Security Service',
+  logistics: 'Courier & Logistics',
+  it_services: 'IT & Computer Services',
+  consulting: 'Consulting & Agency',
+  legal: 'Legal & Accounting',
+  finance: 'Finance & Insurance',
+  entertainment: 'Entertainment & Cinema',
+  ngo: 'NGO & Community',
+  pet_care: 'Pet Care & Grooming',
   other: 'General Business',
 };
 
 // The picker spells out what "other" means, so owners know they can type their own category.
 export const BUSINESS_CATEGORY_OPTION_LABELS: Record<BusinessCategorySlug, string> = {
   ...BUSINESS_CATEGORY_LABELS,
-  other: 'Other — write your own',
+  other: 'Other — write your own category',
 };
 
 // A shop in the "other" bucket may carry a free-text category name (e.g. "Photography Studio").
@@ -88,32 +143,22 @@ export const HUB_LINK_LABELS: Record<HubLinkType, string> = {
   custom: 'Other URL',
 };
 
-export const SMART_HUB_THEME_PRESETS = [
-  'obsidian_neon',
-  'crisp_light',
-  'warm_espresso',
-  'emerald_slate',
-  'midnight_blue',
-  'royal_plum',
-  'ocean_teal',
-  'rose_quartz',
-  'sunset_peach',
-  'mono_slate',
-] as const;
+export const SMART_HUB_THEME_PRESETS = ['white', 'black'] as const;
 export type SmartHubThemePreset = (typeof SMART_HUB_THEME_PRESETS)[number];
 
 export const SMART_HUB_THEME_LABELS: Record<SmartHubThemePreset, string> = {
-  obsidian_neon: 'Obsidian & Neon (#68EF3F)',
-  crisp_light: 'Crisp Daylight Studio',
-  warm_espresso: 'Warm Espresso Lounge',
-  emerald_slate: 'Emerald & Slate',
-  midnight_blue: 'Midnight Blue',
-  royal_plum: 'Royal Plum & Gold',
-  ocean_teal: 'Deep Ocean Teal',
-  rose_quartz: 'Rose Quartz',
-  sunset_peach: 'Sunset Peach',
-  mono_slate: 'Mono Slate',
+  white: 'White & Black',
+  black: 'Black & White',
 };
+
+// Old shops may still store one of the previous ten theme names. Map them to the two themes.
+export function normalizeThemePreset(raw?: string | null): SmartHubThemePreset {
+  if (raw === 'white' || raw === 'black') return raw;
+  if (raw === 'crisp_light' || raw === 'rose_quartz' || raw === 'sunset_peach' || raw === 'mono_slate') {
+    return 'white';
+  }
+  return 'black';
+}
 
 export const REVIEW_LANGUAGES = ['en', 'hi', 'hinglish'] as const;
 export type ReviewLanguage = (typeof REVIEW_LANGUAGES)[number];
@@ -143,6 +188,33 @@ export const CATEGORY_PROMPT_KEY_MAP: Record<BusinessCategorySlug, string> = {
   automotive: 'automotive_review_v1',
   education: 'education_review_v1',
   pet_care: 'pet_care_review_v1',
+  grocery: 'retail_review_v1',
+  fashion: 'retail_review_v1',
+  jewelry: 'retail_review_v1',
+  electronics: 'retail_review_v1',
+  furniture: 'retail_review_v1',
+  florist: 'retail_review_v1',
+  food_truck: 'restaurant_review_v1',
+  catering: 'restaurant_review_v1',
+  sports: 'gym_review_v1',
+  dentist: 'clinic_review_v1',
+  veterinary: 'pet_care_review_v1',
+  real_estate: 'general_business_review_v1',
+  interior_design: 'general_business_review_v1',
+  photography: 'general_business_review_v1',
+  events: 'general_business_review_v1',
+  travel: 'general_business_review_v1',
+  repair: 'general_business_review_v1',
+  laundry: 'general_business_review_v1',
+  cleaning: 'general_business_review_v1',
+  security: 'general_business_review_v1',
+  logistics: 'general_business_review_v1',
+  it_services: 'general_business_review_v1',
+  consulting: 'general_business_review_v1',
+  legal: 'general_business_review_v1',
+  finance: 'general_business_review_v1',
+  entertainment: 'general_business_review_v1',
+  ngo: 'general_business_review_v1',
   other: 'general_business_review_v1',
 };
 
@@ -389,7 +461,11 @@ export function validateHubLinkUrl(linkType: HubLinkType, rawInput: string): Url
   return validateDestinationUrl(trimmed, 'custom_url');
 }
 
-export function validateBusinessLogoInput(rawInput?: string | null): {
+function validateBusinessImageInput(
+  rawInput: string | null | undefined,
+  maxBytes: number,
+  kind: 'logo' | 'banner'
+): {
   valid: boolean;
   normalizedUrl: string | null;
   error?: string;
@@ -398,15 +474,20 @@ export function validateBusinessLogoInput(rawInput?: string | null): {
     return { valid: true, normalizedUrl: null };
   }
   const trimmed = rawInput.trim();
+  if (isStoredImageRef(trimmed)) {
+    return { valid: true, normalizedUrl: trimmed };
+  }
+  const label = kind === 'banner' ? 'banner' : 'logo';
+  const maxKb = Math.round(maxBytes / 1024);
   const dataMatch = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(trimmed);
   if (dataMatch) {
     const base64Payload = dataMatch[2];
     const approxBytes = Math.floor((base64Payload.length * 3) / 4);
-    if (approxBytes > 262_144) {
+    if (approxBytes > maxBytes) {
       return {
         valid: false,
         normalizedUrl: null,
-        error: 'Uploaded logo image must be 256 KB or smaller.',
+        error: `Uploaded ${label} image must be ${maxKb} KB or smaller.`,
       };
     }
     return { valid: true, normalizedUrl: trimmed };
@@ -415,7 +496,7 @@ export function validateBusinessLogoInput(rawInput?: string | null): {
     return {
       valid: false,
       normalizedUrl: null,
-      error: 'Only PNG, JPEG, or WebP logo images are allowed (SVG data URLs are blocked).',
+      error: `Only PNG, JPEG, or WebP ${label} images are allowed (SVG data URLs are blocked).`,
     };
   }
   const urlCheck = validateDestinationUrl(trimmed, 'custom_url');
@@ -423,10 +504,18 @@ export function validateBusinessLogoInput(rawInput?: string | null): {
     return {
       valid: false,
       normalizedUrl: null,
-      error: urlCheck.error ?? 'Logo URL must be a valid HTTPS URL or uploaded PNG/JPEG/WebP image.',
+      error: urlCheck.error ?? `${kind === 'banner' ? 'Banner' : 'Logo'} URL must be a valid HTTPS URL or uploaded PNG/JPEG/WebP image.`,
     };
   }
   return { valid: true, normalizedUrl: urlCheck.normalizedUrl };
+}
+
+export function validateBusinessLogoInput(rawInput?: string | null) {
+  return validateBusinessImageInput(rawInput, 262_144, 'logo');
+}
+
+export function validateBusinessBannerInput(rawInput?: string | null) {
+  return validateBusinessImageInput(rawInput, 524_288, 'banner');
 }
 
 // A QR box only needs to know which shop it belongs to. Its URL is assigned by the system.
@@ -508,6 +597,7 @@ export const upsertBusinessSchema = z.object({
   contactPhone: z.string().trim().max(32).nullable().optional(),
   description: z.string().trim().max(320).nullable().optional(),
   logoUrl: z.string().trim().max(360_000).nullable().optional(),
+  bannerUrl: z.string().trim().max(720_000).nullable().optional(),
   themePreset: z.enum(SMART_HUB_THEME_PRESETS).optional(),
   isPublished: z.boolean().optional(),
   preferredLanguages: z.array(z.enum(REVIEW_LANGUAGES)).min(1).max(5).optional(),
@@ -515,8 +605,11 @@ export const upsertBusinessSchema = z.object({
   ownerUid: z.string().trim().min(1).optional(),
 });
 
-// Admins can also set up (or reset) the owner's login while saving a business.
-export const adminCreateBusinessSchema = upsertBusinessSchema.extend({ ownerLogin: ownerLoginSchema.optional() });
+// Admins can also set up (or reset) the owner's login, and enable or disable a tenant.
+export const adminCreateBusinessSchema = upsertBusinessSchema.extend({
+  isActive: z.boolean().optional(),
+  ownerLogin: ownerLoginSchema.optional(),
+});
 
 export const adminPatchBusinessSchema = adminCreateBusinessSchema
   .partial()

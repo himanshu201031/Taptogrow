@@ -13,6 +13,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate --config src/db/drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config src/db/drizzle.config.ts",
+    "db:migrate-images": "node scripts/migrate-images-to-storage.ts",
+    "cleanup:analytics": "node scripts/cleanup-analytics.ts",
     "admin:create": "node scripts/create-admin.ts"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Download, FileSpreadsheet, Grid2x2, Loader2, PackagePlus } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, Grid2x2, Loader2, PackagePlus, QrCode, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch, downloadAuthorizedFile } from '../../lib/api.ts';
@@ -27,6 +27,10 @@ export function AdminBatchesPage() {
   const [creating, setCreating] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [createdResult, setCreatedResult] = useState<BatchCreateResponse | null>(null);
+  const [previewBatch, setPreviewBatch] = useState<QrBatchDto | null>(null);
+  const [previewItems, setPreviewItems] = useState<QrCodeDto[]>([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
   const loadBatches = useCallback(() => {
     setLoading(true);
@@ -74,6 +78,23 @@ export function AdminBatchesPage() {
     }
   };
 
+  const openBatchPreview = async (batch: QrBatchDto) => {
+    setPreviewBatch(batch);
+    setPreviewItems([]);
+    setPreviewError(null);
+    setPreviewLoading(true);
+    try {
+      const res = await apiFetch<{ qrCodes: QrCodeDto[] }>(
+        `/api/qr-codes?batchId=${batch.id}`
+      );
+      setPreviewItems(res.qrCodes);
+    } catch (err) {
+      setPreviewError(err instanceof Error ? err.message : 'Unable to load QR previews.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   const handleDownload = async (key: string, url: string, filename: string) => {
     setDownloading(key);
     setError(null);
@@ -111,13 +132,23 @@ export function AdminBatchesPage() {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setCreatedResult(null)}
-                className="px-3 py-1.5 text-xs font-medium text-white bg-white/[0.08] border border-white/[0.14] hover:bg-white/[0.14] rounded-xl"
-              >
-                Dismiss
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void openBatchPreview(createdResult.batch)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl"
+                >
+                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>QR Preview</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreatedResult(null)}
+                  className="px-3 py-1.5 text-xs font-medium text-white bg-white/[0.08] border border-white/[0.14] hover:bg-white/[0.14] rounded-xl"
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
 
             <div className="max-h-60 overflow-y-auto bg-[#0D0D10] border border-white/[0.12] rounded-2xl divide-y divide-white/[0.08]">
@@ -275,6 +306,14 @@ export function AdminBatchesPage() {
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
+                            onClick={() => void openBatchPreview(b)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#A9B2FF] bg-[#A9B2FF]/10 border border-[#A9B2FF]/30 hover:bg-[#A9B2FF]/20 rounded-xl"
+                          >
+                            <QrCode className="w-3 h-3" aria-hidden="true" />
+                            <span>QR Preview</span>
+                          </button>
+                          <button
+                            type="button"
                             disabled={downloading !== null}
                             onClick={() =>
                               handleDownload(
@@ -327,6 +366,92 @@ export function AdminBatchesPage() {
             </div>
           )}
         </section>
+
+        {previewBatch && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`QR preview for batch ${previewBatch.batchCode}`}
+          >
+            <button
+              type="button"
+              aria-label="Close QR preview"
+              onClick={() => setPreviewBatch(null)}
+              className="absolute inset-0 bg-black/75 backdrop-blur-xs"
+            />
+            <div className="relative z-10 flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/[0.14] bg-[#0D0D10] shadow-2xl">
+              <div className="flex items-start justify-between gap-3 border-b border-white/[0.10] px-5 py-4">
+                <div>
+                  <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <QrCode className="h-4 w-4 text-[#68EF3F]" aria-hidden="true" />
+                    <span>QR Preview · {previewBatch.batchCode}</span>
+                  </h2>
+                  <p className="mt-1 text-xs text-white/55">
+                    {previewBatch.name} · {previewBatch.quantityCreated} QR boxes
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewBatch(null)}
+                  aria-label="Close QR preview"
+                  className="rounded-lg p-1.5 text-white/55 hover:bg-white/[0.08] hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto p-5">
+                {previewLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-white/60">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#68EF3F]" />
+                    <span>Loading QR codes…</span>
+                  </div>
+                ) : previewError ? (
+                  <div className="rounded-2xl border border-[#FF77B4]/35 bg-[#230E18] px-4 py-3 text-sm text-[#FF77B4]">
+                    {previewError}
+                  </div>
+                ) : previewItems.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-white/55">
+                    No QR boxes found in this batch.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                    {previewItems.map((qr) => (
+                      <div
+                        key={qr.id}
+                        className="flex flex-col items-center gap-2 rounded-2xl border border-white/[0.10] bg-[#141418] p-3 text-center"
+                      >
+                        <img
+                          src={`/api/qr-codes/${qr.id}/qr.png`}
+                          alt={`QR code for ${qr.publicCode}`}
+                          width={144}
+                          height={144}
+                          loading="lazy"
+                          className="h-36 w-36 rounded-xl bg-white p-2"
+                        />
+                        <span className="font-mono text-xs font-semibold text-[#68EF3F]">
+                          {qr.publicCode}
+                        </span>
+                        <span className="text-[11px] text-white/55">
+                          {qr.businessName || 'Unassigned stock'}
+                        </span>
+                        <a
+                          href={`/admin/qr-codes/${qr.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-1 inline-flex items-center rounded-lg border border-white/[0.14] bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-white/80 hover:bg-white/[0.12]"
+                        >
+                          Open box page
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </WorkspaceShell>
   );

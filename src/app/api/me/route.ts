@@ -1,6 +1,7 @@
 import { updateProfileSchema } from '@/lib/validation/auth.ts';
 import { HttpError } from '@/server/errors.ts';
 import { authRoute, json, parseBody } from '@/server/http.ts';
+import { persistImage } from '@/server/storage.ts';
 import { updateAdminDisplayName, updateUserProfile } from '@/server/services/users.ts';
 import { ADMIN_RETURN_COOKIE, getSessionProfile } from '@/server/session.ts';
 
@@ -19,5 +20,8 @@ export const PATCH = authRoute(async ({ request, profile }) => {
     }
     return json({ profile: await updateAdminDisplayName(profile.uid, data.displayName) });
   }
-  return json({ profile: await updateUserProfile(profile.uid, data) });
+  const patch = data.avatarUrl
+    ? { ...data, avatarUrl: await persistImage(data.avatarUrl, 'avatars') }
+    : data;
+  return json({ profile: await updateUserProfile(profile.uid, patch) });
 });

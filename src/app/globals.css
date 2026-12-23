@@ -554,7 +554,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 }
 
 .trust-wordmark {
-  font-size: clamp(3.4rem, 17.4vw, 19rem);
+  font-size: clamp(2.4rem, 13.5vw, 14rem);
   white-space: nowrap;
 }
 
@@ -596,7 +596,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   aspect-ratio: 5 / 4;
   overflow: hidden;
   border-radius: 24px;
-  background: #edefec;
+  background: var(--tprof-back-bg, #edefec);
   transition: transform 0.18s var(--tprof-ease);
 }
 
@@ -617,7 +617,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   width: 64cqw;
   height: 34cqw;
   border-radius: clamp(12px, 3cqw, 20px);
-  background: #e1e4df;
+  background: var(--tprof-back-bg, #e1e4df);
 }
 
 .tprof-file {
@@ -686,7 +686,9 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   bottom: 7cqw;
   width: 72cqw;
   height: 44cqw;
-  background: linear-gradient(rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.9));
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.08)),
+    var(--tprof-panel-bg, #ffffff);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-mask: var(--tprof-mask-wide) 0 0 / 100% 100% no-repeat;
@@ -714,9 +716,11 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 
 .tprof-info {
   position: absolute;
-  top: 8%;
-  left: 6.5%;
-  right: 24%;
+  top: 50%;
+  left: 8%;
+  right: 8%;
+  transform: translateY(-46%);
+  text-align: center;
 }
 
 .tprof-info p {
@@ -816,9 +820,10 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   }
 
   .tprof-info {
-    top: 7%;
-    left: 7%;
+    top: 50%;
+    left: 8%;
     right: 8%;
+    transform: translateY(-46%);
   }
 
   .tprof-badge {
@@ -888,7 +893,9 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 
 @media (hover: none) and (pointer: coarse), (max-width: 1023px) {
   .tprof-panel {
-    background: #ffffff;
+    background:
+      linear-gradient(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.08)),
+      var(--tprof-panel-bg, #ffffff);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1059,5 +1066,9 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   .trust-hero-glow,
   .trust-menu {
     animation: none;
+  }
+
+  .trust-phone-idle {
+    display: none;
   }
 }

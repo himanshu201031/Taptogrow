@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ArrowUpRight, Check, Mail, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Mail, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { TrustMark } from './TrustNav.tsx';
@@ -145,7 +145,6 @@ export function TrustCare({ isSignedIn, workspacePath, supportEmail }: TrustCare
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-[#F9F9F9]/50">
                   Taptogrow Care
                 </span>
-                <Sparkles className="size-4 text-[#E7FF25]" aria-hidden="true" />
               </div>
               <h3 className="mt-5 max-w-2xl text-3xl font-medium leading-[1.04] tracking-[-0.03em] sm:text-4xl lg:text-5xl">
                 We don&apos;t vanish after the print.
@@ -190,24 +189,24 @@ export function TrustCare({ isSignedIn, workspacePath, supportEmail }: TrustCare
 
 const FAQS = [
   {
-    q: 'What is a Taptogrow box?',
-    a: 'A printed poster or NFC card that carries one permanent QR code and one NFC tap point. A customer taps or scans it, and your shop page opens on their phone.',
+    q: 'What is TapToGrow?',
+    a: 'TapToGrow offers custom NFC + QR stands that connect customers to your Google Reviews, social media, website, menu, and more through one Smart Hub.',
   },
   {
-    q: 'Do I need to reprint to change a link?',
-    a: 'No. Change your links, menu, offer or design in your workspace. The printed QR code and the NFC tap stay exactly the same.',
+    q: 'What is a Smart Hub?',
+    a: "It's your personalised business page with your logo, banner, Google Reviews, social media, and all your important links in one place.",
   },
   {
-    q: 'Can I change how my shop page looks?',
-    a: 'Yes. Pick a page theme, font and buttons, and add your own logo or cover. Your changes go live right away, on every box you own.',
+    q: 'Can I customise my stand and update links later?',
+    a: 'Yes! Customise your stand with your logo, colours, and design. Update Smart Hub links later without replacing the QR code, as long as its original URL remains active.',
   },
   {
-    q: 'How do I get a printed poster or card?',
-    a: 'Our team makes the printed boxes. Create an account to set up your shop page and your code, then send us a message about printing.',
+    q: 'Will TapToGrow help me get more Google reviews?',
+    a: "It makes your review link easier to access, helping customers leave feedback. Reviews and rankings aren't guaranteed.",
   },
   {
-    q: 'Does a customer need an app to scan or tap?',
-    a: 'No. A phone camera reads the QR code, and most modern phones read the NFC badge with no app. The shop page is a normal web page.',
+    q: 'How can I order a custom stand?',
+    a: "Share your business details, logo, preferred design, and links. We'll discuss customisation, pricing, and delivery before confirming your order.",
   },
 ];
 
@@ -220,16 +219,16 @@ export function TrustFaq({ supportEmail }: { supportEmail: string }) {
       <div className="trust-wrap grid gap-10 lg:grid-cols-12 lg:gap-14">
         <div className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start" data-reveal>
           <p className="trust-eyebrow">FAQ</p>
-          <h2 className="trust-h2 mt-3">Questions shop owners ask.</h2>
+          <h2 className="trust-h2 mt-3">Frequently Asked Questions</h2>
           <p className="mt-4 max-w-md text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-            Still not sure? Send us a message and we will reply within one working day.
+            Still have questions? Contact our team.
           </p>
           <a
             href={mailto}
             className="mt-7 inline-flex h-12 items-center gap-2 rounded-full border border-[#1C1C1C]/15 bg-white px-6 text-sm font-semibold text-[#1C1C1C] transition-colors hover:border-[#1C1C1C]/40"
           >
             <Mail className="size-4 text-[#005840]" aria-hidden="true" />
-            Ask a question
+            Contact our team
           </a>
         </div>
 

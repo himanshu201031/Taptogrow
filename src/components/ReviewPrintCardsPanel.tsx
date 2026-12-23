@@ -221,7 +221,7 @@ async function downloadCompositeCardPng(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(
-      (customization.businessName.trim().charAt(0) || '★').toUpperCase(),
+      (customization.businessName.trim().charAt(0) || 'T').toUpperCase(),
       spec.avatarRegion.x + spec.avatarRegion.w / 2,
       spec.avatarRegion.y + spec.avatarRegion.h / 2
     );
@@ -1451,7 +1451,7 @@ export function ReviewPrintCardsPanel({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {CARD_STICKERS.map((st) => (
+                  {CARD_STICKERS.filter((st) => !st.hidden).map((st) => (
                     <button
                       key={st.id}
                       type="button"

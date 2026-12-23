@@ -170,9 +170,9 @@ describe('Business category & theme catalog', () => {
     expect(upsertBusinessSchema.safeParse({ name: 'New Gym', categorySlug: 'gym' }).success).toBe(true);
   });
 
-  it('labels every theme preset with a distinct name', () => {
+  it('offers exactly the white and black page themes', () => {
     const labels = SMART_HUB_THEME_PRESETS.map((preset) => SMART_HUB_THEME_LABELS[preset]);
     expect(new Set(labels).size).toBe(labels.length);
-    expect(SMART_HUB_THEME_PRESETS.length).toBeGreaterThan(4);
+    expect([...SMART_HUB_THEME_PRESETS]).toEqual(['white', 'black']);
   });
 });

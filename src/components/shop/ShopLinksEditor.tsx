@@ -1,15 +1,16 @@
 import { ArrowDown, ArrowUp, Link2, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { apiFetch } from '../lib/api.ts';
+import { apiFetch } from '../../lib/api.ts';
+import { HubLinkTypeIcon, LINK_TILE_BG } from './SmartHubView.tsx';
 import {
   HUB_LINK_LABELS,
   HUB_LINK_TYPES,
   validateHubLinkUrl,
   type HubLinkType,
-} from '../lib/validation/qr.ts';
-import type { BusinessLinkDto } from '../types/domain.ts';
-import { useConfirm } from './ConfirmDialog.tsx';
-import { Select } from './Select.tsx';
+} from '../../lib/validation/qr.ts';
+import type { BusinessLinkDto } from '../../types/domain.ts';
+import { useConfirm } from '../ConfirmDialog.tsx';
+import { Select } from '../Select.tsx';
 
 const URL_PLACEHOLDERS: Partial<Record<HubLinkType, string>> = {
   whatsapp: '919876543210 or https://wa.me/919876543210',
@@ -168,8 +169,14 @@ export function ShopLinksEditor(props: {
           className="mt-3 p-3.5 rounded-2xl bg-[#101014] border border-[#68EF3F]/35 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white">
-              {editingId === 'new' ? 'New link' : 'Edit link'}
+            <span className="flex items-center gap-2 text-xs font-semibold text-white">
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-[10px] text-white shadow-sm [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-white"
+                style={{ background: LINK_TILE_BG[linkType] }}
+              >
+                <HubLinkTypeIcon linkType={linkType} />
+              </span>
+              <span>{editingId === 'new' ? 'New link' : 'Edit link'}</span>
             </span>
             <button
               type="button"
@@ -271,6 +278,13 @@ export function ShopLinksEditor(props: {
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
               </div>
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-[10px] text-white shadow-sm [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-white"
+                style={{ background: LINK_TILE_BG[link.linkType] }}
+                aria-hidden="true"
+              >
+                <HubLinkTypeIcon linkType={link.linkType} />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-semibold text-white truncate">
                   {link.label}{' '}

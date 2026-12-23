@@ -200,11 +200,17 @@ const PROFESSIONS: readonly Profession[] = [
     line: 'Payment, support and review links together.',
     files: ['whiteDesk', 'blackFlat', 'socialPoster'],
   },
-  {
-    name: 'Home & Decor',
-    line: 'Catalogue, WhatsApp and map links.',
-    files: ['socialPoster', 'whiteFlat', 'reviewPoster'],
-  },
+];
+
+const FOLDER_COLORS = [
+  { panel: '#DDF3E4', back: '#BFE3CD' },
+  { panel: '#DDE8FB', back: '#BFD1F1' },
+  { panel: '#FCE4D2', back: '#F2C9AA' },
+  { panel: '#EDE0FB', back: '#D6C0EF' },
+  { panel: '#FBF3C9', back: '#EFE096' },
+  { panel: '#FBDDE5', back: '#F1BDCD' },
+  { panel: '#D6F2F0', back: '#AFDFDC' },
+  { panel: '#F3E7D5', back: '#E1CFB2' },
 ];
 
 const FOLDER_OUTLINE_WIDE =
@@ -221,7 +227,7 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
             <p className="trust-eyebrow">Selected designs</p>
             <h2 className="trust-h2 mt-3">Real designs for real counters.</h2>
             <p className="mt-4 text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-              Plus print explorations that show how we think. Every design holds one permanent QR code and one NFC tap
+              Plus print explorations that show how we think. Every design holds one dynamic QR code and one NFC tap
               point, and both open the same shop page.
             </p>
           </div>
@@ -382,12 +388,20 @@ export function TrustProfessions({ isSignedIn, workspacePath }: TrustProfessions
           ref={listRef}
           className="mt-10 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2 lg:mt-12 lg:gap-8"
         >
-          {PROFESSIONS.map((profession, index) => (
+          {PROFESSIONS.map((profession, index) => {
+            const folderColor = FOLDER_COLORS[index % FOLDER_COLORS.length];
+            return (
             <li
               key={profession.name}
               data-prof-item
               className="tprof-item"
-              style={{ '--td': `${(index % 2) * 90}ms` } as CSSProperties}
+              style={
+                {
+                  '--td': `${(index % 2) * 90}ms`,
+                  '--tprof-panel-bg': folderColor.panel,
+                  '--tprof-back-bg': folderColor.back,
+                } as CSSProperties
+              }
             >
               <Link
                 href={ctaHref}
@@ -449,7 +463,8 @@ export function TrustProfessions({ isSignedIn, workspacePath }: TrustProfessions
                 </div>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </div>
     </section>

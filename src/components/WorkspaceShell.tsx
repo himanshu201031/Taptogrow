@@ -21,7 +21,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -69,7 +68,6 @@ export function WorkspaceShell(props: {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [returningToAdmin, setReturningToAdmin] = useState(false);
-  const reduceMotion = useReducedMotion() ?? false;
 
   const navItems = mode === 'admin' ? ADMIN_NAV : CUSTOMER_NAV;
   const theme = useAppTheme();
@@ -142,9 +140,8 @@ export function WorkspaceShell(props: {
             }`}
           >
             {active && (
-              <m.span
-                layoutId={reduceMotion ? undefined : `${layoutPrefix}-active-nav`}
-                transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              <span
+                data-nav-active={layoutPrefix}
                 className="absolute inset-0 rounded-xl bg-[#68EF3F]"
               />
             )}
@@ -160,8 +157,7 @@ export function WorkspaceShell(props: {
   );
 
   return (
-    <LazyMotion features={domAnimation}>
-      <div className="min-h-screen flex bg-black text-white">
+    <div className="min-h-screen flex bg-black text-white">
         {/* Desktop Sidebar */}
         <aside
           className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-[#070709] border-r border-white/[0.12] transition-[width] duration-200 motion-reduce:transition-none ${
@@ -235,24 +231,15 @@ export function WorkspaceShell(props: {
         </aside>
 
         {/* Mobile Drawer */}
-        <AnimatePresence>
         {mobileMenuOpen && (
           <div key="mobile-drawer" className="fixed inset-0 z-50 lg:hidden flex">
-            <m.div
+            <div
               key="drawer-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <m.aside
+            <aside
               key="drawer-panel"
-              initial={{ x: reduceMotion ? 0 : '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: reduceMotion ? 0 : '-100%' }}
-              transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
               className="relative w-64 max-w-full bg-[#070709] h-full flex flex-col border-r border-white/[0.12] z-10"
             >
               <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.12]">
@@ -282,10 +269,9 @@ export function WorkspaceShell(props: {
                   <span>Sign Out</span>
                 </button>
               </div>
-            </m.aside>
+            </aside>
           </div>
         )}
-        </AnimatePresence>
 
         {/* Main Content */}
         <div
@@ -362,6 +348,5 @@ export function WorkspaceShell(props: {
           <main className="flex-1 p-4 sm:p-8 w-full">{children}</main>
         </div>
       </div>
-    </LazyMotion>
   );
 }

@@ -8,14 +8,19 @@ import {
   Link2,
   Loader2,
   Plus,
+  Power,
+  PowerOff,
   QrCode,
   Save,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Checkbox } from '../../components/Checkbox.tsx';
 import { useConfirm } from '../../components/ConfirmDialog.tsx';
+import { BusinessLogoUploader } from '../../components/shop/BusinessLogoUploader.tsx';
+import { ThemePresetPicker } from '../../components/shop/ThemePresetPicker.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { parseLoginIdentifier, PASSWORD_MIN_LENGTH } from '../../lib/validation/auth.ts';
@@ -27,9 +32,11 @@ import {
   REVIEW_LANGUAGES,
   REVIEW_LANGUAGE_LABELS,
   categoryDisplayName,
+  validateBusinessBannerInput,
   type BusinessCategorySlug,
   type HubLinkType,
   type ReviewLanguage,
+  type SmartHubThemePreset,
 } from '../../lib/validation/qr.ts';
 import type {
   BusinessDto,
@@ -72,14 +79,19 @@ export function AdminBusinessesPage() {
   const [categoryCustomName, setCategoryCustomName] = useState('');
   const [branchName, setBranchName] = useState('');
   const [description, setDescription] = useState('');
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [themePreset, setThemePreset] = useState<SmartHubThemePreset>('black');
+  const [isPublished, setIsPublished] = useState(true);
+  const [createNewBox, setCreateNewBox] = useState(true);
+  const [createdQr, setCreatedQr] = useState<{ id: number; publicCode: string; permanentUrl: string } | null>(null);
   const [ownerUid, setOwnerUid] = useState('');
   const [ownerLoginId, setOwnerLoginId] = useState('');
   const [ownerLoginPassword, setOwnerLoginPassword] = useState('');
-  const [monthlyAiQuota, setMonthlyAiQuota] = useState(250);
   const [preferredLanguages, setPreferredLanguages] = useState<ReviewLanguage[]>(['en', 'hi', 'hinglish']);
   const [savingBiz, setSavingBiz] = useState(false);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
   const confirm = useConfirm();
+  const router = useRouter();
 
   const [links, setLinks] = useState<EditableLink[]>([]);
   const [savingLinks, setSavingLinks] = useState(false);
@@ -95,8 +107,12 @@ export function AdminBusinessesPage() {
       setCategoryCustomName('');
       setBranchName('');
       setDescription('');
+      setBannerUrl('');
+      setThemePreset('black');
+      setIsPublished(true);
+      setCreateNewBox(true);
+      setCreatedQr(null);
       setOwnerUid('');
-      setMonthlyAiQuota(250);
       setPreferredLanguages(['en', 'hi', 'hinglish']);
       setLinks([
         {
@@ -114,8 +130,10 @@ export function AdminBusinessesPage() {
     setCategoryCustomName(biz.categoryCustomName ?? '');
     setBranchName(biz.branchName ?? '');
     setDescription(biz.description ?? '');
+    setBannerUrl(biz.bannerUrl ?? '');
+    setThemePreset(biz.themePreset ?? 'black');
+    setIsPublished(biz.isPublished ?? true);
     setOwnerUid(biz.ownerUid);
-    setMonthlyAiQuota(biz.monthlyAiQuota);
     setPreferredLanguages(
       biz.preferredLanguages?.length ? biz.preferredLanguages : ['en', 'hi', 'hinglish']
     );
@@ -145,7 +163,7 @@ export function AdminBusinessesPage() {
           const target =
             keepId !== undefined
               ? bizRes.businesses.find((b) => b.id === keepId)
-              : bizRes.businesses[0];
+              : undefined;
           if (target) populateForm(target);
         })
         .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load businesses.'))
@@ -155,8 +173,9 @@ export function AdminBusinessesPage() {
   );
 
   useEffect(() => {
+    populateForm(null);
     loadAll();
-  }, [loadAll]);
+  }, [loadAll, populateForm]);
 
   const handleSaveBusiness = async (e: FormEvent) => {
     e.preventDefault();
@@ -171,6 +190,11 @@ export function AdminBusinessesPage() {
       setError(`The owner's starting password needs at least ${PASSWORD_MIN_LENGTH} characters.`);
       return;
     }
+    const bannerCheck = validateBusinessBannerInput(bannerUrl);
+    if (!bannerCheck.valid) {
+      setError(bannerCheck.error ?? 'Invalid banner.');
+      return;
+    }
     setSavingBiz(true);
     try {
       const payload = {
@@ -179,9 +203,11 @@ export function AdminBusinessesPage() {
         categoryCustomName: categoryCustomName.trim() || null,
         branchName: branchName.trim() || null,
         description: description.trim() || null,
+        bannerUrl: bannerCheck.normalizedUrl,
+        themePreset,
+        isPublished,
         ownerUid: ownerUid || undefined,
         ownerLogin: loginId ? { identifier: loginId, password: ownerLoginPassword } : undefined,
-        monthlyAiQuota: Number(monthlyAiQuota) || 250,
         preferredLanguages,
       };
       const res =
@@ -194,13 +220,37 @@ export function AdminBusinessesPage() {
               method: 'PATCH',
               body: JSON.stringify(payload),
             });
-      setNotice(
-        !res.ownerLogin
-          ? 'Business tenant saved.'
-          : res.ownerLogin.created
-            ? `Business tenant saved. Login created for ${res.ownerLogin.login}. Share the password with the owner.`
-            : `Business tenant saved. Password reset for the existing account ${res.ownerLogin.login}.`
-      );
+      let noticeText = !res.ownerLogin
+        ? 'Business tenant saved.'
+        : res.ownerLogin.created
+          ? `Business tenant saved. Login created for ${res.ownerLogin.login}. Share the password with the owner.`
+          : `Business tenant saved. Password reset for the existing account ${res.ownerLogin.login}.`;
+
+      let createdBox: { id: number; publicCode: string; permanentUrl: string } | null = null;
+      if (selectedId === 'new' && createNewBox) {
+        try {
+          const qrRes = await apiFetch<{ qrCode: QrCodeDto; permanentUrl: string }>(
+            `/api/admin/businesses/${res.business.id}/generate-qr`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ label: `${name.trim()} Main Box` }),
+            }
+          );
+          createdBox = {
+            id: qrRes.qrCode.id,
+            publicCode: qrRes.qrCode.publicCode,
+            permanentUrl: qrRes.permanentUrl,
+          };
+          noticeText += ` New dynamic QR box ${createdBox.publicCode} created and linked to this shop.`;
+        } catch (qrErr) {
+          noticeText += ` The shop was saved, but the new QR box failed: ${
+            qrErr instanceof Error ? qrErr.message : 'unknown error'
+          }. Create one from QR Boxes.`;
+        }
+      }
+
+      setCreatedQr(createdBox);
+      setNotice(noticeText);
       setOwnerLoginId('');
       setOwnerLoginPassword('');
       loadAll(res.business.id);
@@ -211,36 +261,35 @@ export function AdminBusinessesPage() {
     }
   };
 
-  const handleDeleteBusiness = async (biz: AdminBusinessItem) => {
-    const boxes = biz.qrCodes.length;
-    const boxNote =
-      boxes > 0
-        ? ` Its ${boxes} QR box${boxes === 1 ? '' : 'es'} will stop showing this shop and go back to unassigned stock.`
-        : '';
+  const handleToggleBusiness = async (biz: AdminBusinessItem) => {
+    const currentlyActive = biz.isActive !== false;
+    const disable = currentlyActive;
     const ok = await confirm({
-      title: `Delete "${biz.name}"?`,
-      message: `The shop page and its links will be removed.${boxNote} This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: disable ? `Disable "${biz.name}"?` : `Enable "${biz.name}"?`,
+      message: disable
+        ? 'Customers will not see this shop page or its QR boxes until you enable it again. The shop data and links are kept.'
+        : 'Customers can open this shop page again when it is published.',
+      confirmLabel: disable ? 'Disable' : 'Enable',
       cancelLabel: 'Keep it',
-      tone: 'danger',
+      tone: disable ? 'danger' : 'default',
     });
     if (!ok) return;
-    setDeletingId(biz.id);
+    setTogglingId(biz.id);
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/api/admin/businesses/${biz.id}`, { method: 'DELETE' });
-      setNotice(`"${biz.name}" was deleted.`);
-      if (selectedId === biz.id) {
-        populateForm(null);
-        loadAll();
-      } else {
-        loadAll(selectedId === 'new' ? undefined : selectedId);
-      }
+      const res = await apiFetch<{ business: BusinessDto }>(`/api/admin/businesses/${biz.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive: !currentlyActive }),
+      });
+      setBusinesses((prev) =>
+        prev.map((item) => (item.id === biz.id ? { ...item, ...res.business } : item))
+      );
+      setNotice(`"${biz.name}" was ${currentlyActive ? 'disabled' : 'enabled'}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete the business.');
+      setError(err instanceof Error ? err.message : 'Unable to update the business.');
     } finally {
-      setDeletingId(null);
+      setTogglingId(null);
     }
   };
 
@@ -335,6 +384,34 @@ export function AdminBusinessesPage() {
               {notice}
             </div>
           )}
+          {createdQr && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#68EF3F]/35 bg-[#0B1712] px-4 py-3">
+              <div className="flex items-center gap-2 text-sm text-white">
+                <QrCode className="h-4 w-4 text-[#68EF3F]" aria-hidden="true" />
+                <span>
+                  New dynamic QR box:{' '}
+                  <span className="font-mono font-semibold text-[#68EF3F]">{createdQr.publicCode}</span>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <a
+                  href={`/q/${encodeURIComponent(createdQr.publicCode)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#68EF3F] px-3 py-1.5 font-semibold text-[#0B0B0C] hover:bg-[#56DC2E]"
+                >
+                  <span>Open Smart Hub</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+                <Link
+                  href={`/admin/qr-codes/${createdQr.id}`}
+                  className="rounded-lg border border-white/[0.14] bg-white/[0.06] px-3 py-1.5 font-medium text-white/80 hover:bg-white/[0.10]"
+                >
+                  Open Box Page
+                </Link>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Business Selector List */}
@@ -349,6 +426,7 @@ export function AdminBusinessesPage() {
                 ) : (
                   businesses.map((biz) => {
                     const active = biz.id === selectedId;
+                    const enabled = biz.isActive !== false;
                     return (
                       <div
                         key={biz.id}
@@ -356,40 +434,56 @@ export function AdminBusinessesPage() {
                           active ? 'bg-[#0B1A09]' : 'hover:bg-white/[0.04]'
                         }`}
                       >
-                      <button
-                        type="button"
-                        onClick={() => populateForm(biz)}
-                        className="flex-1 min-w-0 text-left pl-5 pr-2 py-3.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className={`text-sm font-semibold truncate ${active ? 'text-[#68EF3F]' : 'text-white'}`}>
-                            {biz.name}
-                          </span>
-                          <span className="text-[11px] font-mono text-white/55 shrink-0">
-                            {categoryDisplayName(biz.categorySlug, biz.categoryCustomName)}
-                          </span>
-                        </div>
-                        <div className="text-xs text-white/50 mt-1 flex items-center justify-between">
-                          <span>{biz.links.length} links · {biz.qrCodes.length} QRs</span>
-                          <span className="font-mono">
-                            {biz.usage.used}/{biz.usage.limit} AI
-                          </span>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteBusiness(biz)}
-                        disabled={deletingId === biz.id}
-                        aria-label={`Delete ${biz.name}`}
-                        title="Delete business"
-                        className="shrink-0 px-3.5 text-white/35 hover:text-[#FF77B4] focus-visible:text-[#FF77B4] disabled:opacity-50 transition-colors"
-                      >
-                        {deletingId === biz.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Trash2 className="w-3.5 h-3.5" />
-                        )}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/admin/businesses/${biz.id}/links`)}
+                          className="flex-1 min-w-0 text-left pl-5 pr-2 py-3.5"
+                          title="Open Smart Hub page editor"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`text-sm font-semibold truncate ${active ? 'text-[#68EF3F]' : 'text-white'}`}>
+                              {biz.name}
+                            </span>
+                            <span className="text-[11px] font-mono text-white/55 shrink-0">
+                              {categoryDisplayName(biz.categorySlug, biz.categoryCustomName)}
+                            </span>
+                          </div>
+                          <div className="text-xs text-white/50 mt-1 flex items-center justify-between gap-2">
+                            <span>{biz.links.length} links · {biz.qrCodes.length} QRs</span>
+                            <span
+                              className={
+                                !enabled
+                                  ? 'text-[#FF77B4]'
+                                  : biz.isPublished
+                                    ? 'text-[#58B58C]'
+                                    : 'text-[#FFB37A]'
+                              }
+                            >
+                              {!enabled ? 'Disabled' : biz.isPublished ? 'Published' : 'Draft'}
+                            </span>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleBusiness(biz)}
+                          disabled={togglingId === biz.id}
+                          aria-label={`${enabled ? 'Disable' : 'Enable'} ${biz.name}`}
+                          title={enabled ? 'Disable business' : 'Enable business'}
+                          className={`flex shrink-0 flex-col items-center justify-center gap-1 px-3 text-[10px] font-semibold transition-colors disabled:opacity-50 ${
+                            enabled
+                              ? 'text-white/40 hover:text-[#FF77B4] focus-visible:text-[#FF77B4]'
+                              : 'text-[#FF77B4] hover:text-[#68EF3F] focus-visible:text-[#68EF3F]'
+                          }`}
+                        >
+                          {togglingId === biz.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : enabled ? (
+                            <PowerOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Power className="w-3.5 h-3.5" />
+                          )}
+                          <span>{enabled ? 'Disable' : 'Enable'}</span>
+                        </button>
                       </div>
                     );
                   })
@@ -409,12 +503,18 @@ export function AdminBusinessesPage() {
                     {selectedBiz && (
                       <span
                         className={`px-2 py-0.5 text-[10px] font-semibold rounded ${
-                          selectedBiz.isPublished
-                            ? 'bg-[#0F241B] text-[#58B58C]'
-                            : 'bg-[#230E18] text-[#FF77B4]'
+                          selectedBiz.isActive === false
+                            ? 'bg-[#230E18] text-[#FF77B4]'
+                            : selectedBiz.isPublished
+                              ? 'bg-[#0F241B] text-[#58B58C]'
+                              : 'bg-[#2A2110] text-[#FFB37A]'
                         }`}
                       >
-                        {selectedBiz.isPublished ? 'Published' : 'Draft'}
+                        {selectedBiz.isActive === false
+                          ? 'Disabled'
+                          : selectedBiz.isPublished
+                            ? 'Published'
+                            : 'Draft'}
                       </span>
                     )}
                   </div>
@@ -424,7 +524,7 @@ export function AdminBusinessesPage() {
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl"
                     >
                       <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Open Link Manager &amp; Preview</span>
+                      <span>Edit Smart Hub Page</span>
                     </Link>
                   )}
                 </div>
@@ -476,7 +576,7 @@ export function AdminBusinessesPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-white/75 mb-1">Branch</label>
                       <input
@@ -500,17 +600,6 @@ export function AdminBusinessesPage() {
                           </option>
                         ))}
                       </Select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-white/75 mb-1">Monthly AI Quota</label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={50000}
-                        value={monthlyAiQuota}
-                        onChange={(e) => setMonthlyAiQuota(Number(e.target.value))}
-                        className="w-full px-3 py-2 text-sm font-mono bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      />
                     </div>
                   </div>
 
@@ -562,6 +651,44 @@ export function AdminBusinessesPage() {
                       className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white"
                     />
                   </div>
+
+                  <BusinessLogoUploader
+                    value={bannerUrl}
+                    onChange={setBannerUrl}
+                    label="Business Banner (optional)"
+                    kind="banner"
+                    hint="Shown across the top of the Smart Hub page."
+                  />
+
+                  <div>
+                    <span className="block text-xs font-medium text-white/75 mb-2">Page Theme</span>
+                    <ThemePresetPicker value={themePreset} onChange={setThemePreset} />
+                  </div>
+
+                  <label className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.12] bg-[#141418] p-3 cursor-pointer">
+                    <span className="text-xs">
+                      <span className="block font-semibold text-white">Published</span>
+                      <span className="text-white/55">Customers see this page after scanning your QR boxes.</span>
+                    </span>
+                    <Checkbox checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} />
+                  </label>
+
+                  {selectedId === 'new' && (
+                    <label className="flex items-start justify-between gap-3 rounded-2xl border border-[#68EF3F]/30 bg-[#0B1712] p-3 cursor-pointer">
+                      <span className="text-xs">
+                        <span className="block font-semibold text-white">
+                          Create a new dynamic QR box now
+                        </span>
+                        <span className="text-white/55">
+                          Makes one dynamic QR box linked to this shop, ready to print. Its link never changes.
+                        </span>
+                      </span>
+                      <Checkbox
+                        checked={createNewBox}
+                        onChange={(e) => setCreateNewBox(e.target.checked)}
+                      />
+                    </label>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">

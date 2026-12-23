@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ArrowUpRight, Mail, QrCode, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Mail, QrCode } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -74,15 +74,8 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
     <footer className="trust-dark relative overflow-hidden bg-[#141414] text-[#F9F9F9]">
       <section id="get-started" className="trust-wrap pt-16 sm:pt-24">
         <div className="flex flex-col items-center text-center" data-reveal>
-          <div className="flex items-center gap-2 text-3xl font-medium tracking-[-0.04em] sm:gap-3 sm:text-5xl lg:text-6xl">
-            <span>Trust</span>
-            <span
-              aria-hidden="true"
-              className="grid size-8 place-items-center rounded-full bg-[#E7FF25] text-[#1C1C1C] sm:size-11 lg:size-13"
-            >
-              <Sparkles className="size-5 sm:size-6 lg:size-7" />
-            </span>
-            <span>Tapper</span>
+          <div className="text-3xl font-medium tracking-[-0.04em] sm:text-5xl lg:text-6xl">
+            Trust to Grow
           </div>
           <p className="mt-3 font-mono text-[11px] font-medium uppercase tracking-[0.24em] text-[#F9F9F9]/45">
             From counter to Google reviews
@@ -131,7 +124,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
             <span className="text-xl font-semibold tracking-tight">Taptogrow</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#F9F9F9]/55">
-            One printed box, one permanent QR code, and one shop page for your reviews, WhatsApp, menu, map and social
+            One printed box, one dynamic QR code, and one shop page for your reviews, WhatsApp, menu, map and social
             links.
           </p>
           <a
@@ -247,7 +240,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
 
       <div aria-hidden="true" className="pointer-events-none select-none overflow-hidden px-2">
         <p className="trust-wordmark -mb-[0.1em] text-center font-medium leading-[0.8] tracking-[-0.055em] text-[#F9F9F9]/[0.07]">
-          trusttap
+          trust to grow
         </p>
       </div>
     </footer>

@@ -76,8 +76,10 @@ export const businesses = pgTable(
     contactPhone: text('contact_phone'),
     description: text('description'),
     logoUrl: text('logo_url'),
+    bannerUrl: text('banner_url'),
     themePreset: text('theme_preset').notNull().default('obsidian_neon'), // see SMART_HUB_THEME_PRESETS in src/lib/validation/qr.ts
     isPublished: boolean('is_published').notNull().default(true),
+    isActive: boolean('is_active').notNull().default(true),
     preferredLanguages: jsonb('preferred_languages')
       .$type<string[]>()
       .notNull()

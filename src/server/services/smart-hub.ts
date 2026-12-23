@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import {
   businesses,
@@ -17,8 +17,9 @@ import {
   BUSINESS_CATEGORIES,
   CATEGORY_PROMPT_KEY_MAP,
   REVIEW_LANGUAGES,
-  SMART_HUB_THEME_PRESETS,
   categoryDisplayName,
+  normalizeThemePreset,
+  validateBusinessBannerInput,
   validateBusinessLogoInput,
   validateHubLinkUrl,
   type BusinessCategorySlug,
@@ -30,6 +31,7 @@ import {
   type TagSentiment,
 } from '../../lib/validation/qr.ts';
 import { generatePublicCode } from '../security/crypto.ts';
+import { persistImage, persistPageDesignImages } from '../storage.ts';
 import { hubClickRateLimiter } from '../security/rate-limit.ts';
 import { recordAuditLog } from './audit.ts';
 import { DomainError } from './qr-codes.ts';
@@ -764,26 +766,27 @@ export async function getBusinessForOwner(ownerUid: string) {
   ]);
 
   return {
-    business,
+    business: { ...business, themePreset: normalizeThemePreset(business.themePreset) },
     links,
     usage,
     qrCodes: ownedQrs,
   };
 }
 
-function normalizeLogoUrl(raw?: string | null): string | null {
+async function normalizeLogoUrl(raw?: string | null): Promise<string | null> {
   const check = validateBusinessLogoInput(raw);
   if (!check.valid) {
     throw new DomainError(check.error ?? 'Invalid business logo.', 400);
   }
-  return check.normalizedUrl;
+  return check.normalizedUrl ? persistImage(check.normalizedUrl, 'logos') : null;
 }
 
-function normalizeThemePreset(raw?: string | null): SmartHubThemePreset {
-  if (raw && (SMART_HUB_THEME_PRESETS as readonly string[]).includes(raw)) {
-    return raw as SmartHubThemePreset;
+async function normalizeBannerUrl(raw?: string | null): Promise<string | null> {
+  const check = validateBusinessBannerInput(raw);
+  if (!check.valid) {
+    throw new DomainError(check.error ?? 'Invalid business banner.', 400);
   }
-  return 'obsidian_neon';
+  return check.normalizedUrl ? persistImage(check.normalizedUrl, 'banners') : null;
 }
 
 // A custom category name only applies to the "other" bucket; switching away clears it.
@@ -809,13 +812,17 @@ export async function upsertBusinessForOwner(
     contactPhone?: string | null;
     description?: string | null;
     logoUrl?: string | null;
+    bannerUrl?: string | null;
     themePreset?: SmartHubThemePreset;
     isPublished?: boolean;
     preferredLanguages?: ReviewLanguage[];
   }
 ) {
   await ensureCatalogSeeded();
-  const safeLogoUrl = normalizeLogoUrl(input.logoUrl);
+  const [safeLogoUrl, safeBannerUrl] = await Promise.all([
+    normalizeLogoUrl(input.logoUrl),
+    normalizeBannerUrl(input.bannerUrl),
+  ]);
   const preferredLanguages =
     input.preferredLanguages && input.preferredLanguages.length > 0
       ? input.preferredLanguages
@@ -845,6 +852,7 @@ export async function upsertBusinessForOwner(
         contactPhone: input.contactPhone !== undefined ? input.contactPhone : existing.contactPhone,
         description: input.description !== undefined ? input.description : existing.description,
         logoUrl: input.logoUrl !== undefined ? safeLogoUrl : existing.logoUrl,
+        bannerUrl: input.bannerUrl !== undefined ? safeBannerUrl : existing.bannerUrl,
         themePreset: input.themePreset ?? normalizeThemePreset(existing.themePreset),
         isPublished: input.isPublished !== undefined ? input.isPublished : existing.isPublished,
         preferredLanguages,
@@ -882,7 +890,8 @@ export async function upsertBusinessForOwner(
       contactPhone: input.contactPhone ?? null,
       description: input.description ?? null,
       logoUrl: safeLogoUrl,
-      themePreset: input.themePreset ?? 'obsidian_neon',
+      bannerUrl: safeBannerUrl,
+      themePreset: input.themePreset ?? 'black',
       isPublished: input.isPublished ?? true,
       preferredLanguages,
       monthlyAiQuota: 250,
@@ -935,6 +944,7 @@ export async function listAllBusinessesAdmin() {
     const used = usageRow?.generationCount ?? 0;
     return {
       ...biz,
+      themePreset: normalizeThemePreset(biz.themePreset),
       links: allLinks.filter((l) => l.businessId === biz.id),
       qrCodes: linkedQrs.filter((q) => q.businessId === biz.id),
       usage: {
@@ -960,8 +970,10 @@ export async function adminCreateOrUpdateBusiness(
     contactPhone?: string | null;
     description?: string | null;
     logoUrl?: string | null;
+    bannerUrl?: string | null;
     themePreset?: SmartHubThemePreset;
     isPublished?: boolean;
+    isActive?: boolean;
     preferredLanguages?: ReviewLanguage[];
     monthlyAiQuota?: number;
     ownerUid?: string;
@@ -971,7 +983,10 @@ export async function adminCreateOrUpdateBusiness(
     throw new DomainError('Only Super Admin can manage tenant businesses.', 403);
   }
   await ensureCatalogSeeded();
-  const safeLogoUrl = normalizeLogoUrl(input.logoUrl);
+  const [safeLogoUrl, safeBannerUrl] = await Promise.all([
+    normalizeLogoUrl(input.logoUrl),
+    normalizeBannerUrl(input.bannerUrl),
+  ]);
 
   if (businessId !== null) {
     const [existing] = await db
@@ -999,8 +1014,10 @@ export async function adminCreateOrUpdateBusiness(
         contactPhone: input.contactPhone !== undefined ? input.contactPhone : existing.contactPhone,
         description: input.description !== undefined ? input.description : existing.description,
         logoUrl: input.logoUrl !== undefined ? safeLogoUrl : existing.logoUrl,
+        bannerUrl: input.bannerUrl !== undefined ? safeBannerUrl : existing.bannerUrl,
         themePreset: input.themePreset ?? normalizeThemePreset(existing.themePreset),
         isPublished: input.isPublished !== undefined ? input.isPublished : existing.isPublished,
+        isActive: input.isActive !== undefined ? input.isActive : existing.isActive,
         preferredLanguages: input.preferredLanguages ?? existing.preferredLanguages,
         monthlyAiQuota: input.monthlyAiQuota ?? existing.monthlyAiQuota,
         ownerUid: input.ownerUid ?? existing.ownerUid,
@@ -1019,6 +1036,7 @@ export async function adminCreateOrUpdateBusiness(
         categorySlug: updated.categorySlug,
         monthlyAiQuota: updated.monthlyAiQuota,
         isPublished: updated.isPublished,
+        isActive: updated.isActive,
         themePreset: updated.themePreset,
       },
     });
@@ -1042,8 +1060,10 @@ export async function adminCreateOrUpdateBusiness(
       contactPhone: input.contactPhone ?? null,
       description: input.description ?? null,
       logoUrl: safeLogoUrl,
-      themePreset: input.themePreset ?? 'obsidian_neon',
+      bannerUrl: safeBannerUrl,
+      themePreset: input.themePreset ?? 'black',
       isPublished: input.isPublished ?? true,
+      isActive: input.isActive ?? true,
       preferredLanguages: input.preferredLanguages ?? [...REVIEW_LANGUAGES],
       monthlyAiQuota: input.monthlyAiQuota ?? 250,
     })
@@ -1127,7 +1147,7 @@ export async function getBusinessAdminDetail(admin: UserProfile, businessId: num
   ]);
 
   return {
-    business: biz,
+    business: { ...biz, themePreset: normalizeThemePreset(biz.themePreset) },
     links,
     qrCodes: linkedQrs,
     usage,
@@ -1525,7 +1545,7 @@ export async function saveBoxDesign(
   design: PageDesign | null
 ): Promise<PageDesign | null> {
   const { qr, businessId } = await resolveBoxForLinks(actor, qrCodeId);
-  const next = design && !isDefaultPageDesign(design) ? design : null;
+  const next = design && !isDefaultPageDesign(design) ? await persistPageDesignImages(design) : null;
 
   if (next) {
     await db
@@ -1644,6 +1664,7 @@ export interface PublicSmartHubPayload {
     contactPhone: string | null;
     description: string | null;
     logoUrl: string | null;
+    bannerUrl: string | null;
     themePreset: SmartHubThemePreset;
     isPublished?: boolean;
     preferredLanguages: ReviewLanguage[];
@@ -1678,8 +1699,11 @@ async function assembleBusinessHubPayload(
     ? (businessRow.categorySlug as BusinessCategorySlug)
     : 'other';
 
-  const [catRow, rawLinks, linkedQrs] = await Promise.all([
-    db.select().from(categoryCatalog).where(eq(categoryCatalog.slug, categorySlug)).limit(1),
+  const [catRows, rawLinks, linkedQrs] = await Promise.all([
+    db
+      .select()
+      .from(categoryCatalog)
+      .where(inArray(categoryCatalog.slug, [categorySlug, 'other'])),
     db
       .select({
         id: businessLinks.id,
@@ -1700,7 +1724,8 @@ async function assembleBusinessHubPayload(
       .limit(1),
   ]);
 
-  const activeTags = catRow[0]
+  const catRow = catRows.find((c) => c.slug === categorySlug) ?? catRows.find((c) => c.slug === 'other');
+  const activeTags = catRow
     ? await db
         .select({
           id: categoryTags.id,
@@ -1709,7 +1734,7 @@ async function assembleBusinessHubPayload(
           sentiment: categoryTags.sentiment,
         })
         .from(categoryTags)
-        .where(and(eq(categoryTags.categoryId, catRow[0].id), eq(categoryTags.isActive, true)))
+        .where(and(eq(categoryTags.categoryId, catRow.id), eq(categoryTags.isActive, true)))
         .orderBy(asc(categoryTags.id))
     : [];
 
@@ -1718,7 +1743,7 @@ async function assembleBusinessHubPayload(
   return {
     found: true,
     publicCode: linkedQrs[0]?.publicCode ?? 'PREVIEW01',
-    status: businessRow.isPublished ? 'active' : 'unpublished',
+    status: businessRow.isPublished && businessRow.isActive !== false ? 'active' : 'unpublished',
     isPreview: options.isPreview,
     business: {
       name: businessRow.name,
@@ -1730,6 +1755,7 @@ async function assembleBusinessHubPayload(
       contactPhone: businessRow.contactPhone,
       description: businessRow.description,
       logoUrl: businessRow.logoUrl,
+      bannerUrl: businessRow.bannerUrl,
       themePreset: normalizeThemePreset(businessRow.themePreset),
       isPublished: options.isPreview ? businessRow.isPublished : undefined,
       preferredLanguages: (businessRow.preferredLanguages?.filter((l) =>
@@ -1805,7 +1831,7 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
   if (!businessRow) {
     return unavailable('unconfigured');
   }
-  if (!businessRow.isPublished) {
+  if (!businessRow.isPublished || businessRow.isActive === false) {
     return unavailable('unpublished');
   }
 
@@ -1815,12 +1841,33 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
     ? (businessRow.categorySlug as BusinessCategorySlug)
     : 'other';
 
-  const [catRow] = await db
-    .select()
-    .from(categoryCatalog)
-    .where(eq(categoryCatalog.slug, categorySlug))
-    .limit(1);
+  const [catRows, designRow, scopedLinks] = await Promise.all([
+    db
+      .select()
+      .from(categoryCatalog)
+      .where(inArray(categoryCatalog.slug, [categorySlug, 'other'])),
+    db
+      .select({ design: qrPageDesigns.design })
+      .from(qrPageDesigns)
+      .where(eq(qrPageDesigns.qrCodeId, qr.id))
+      .limit(1),
+    db
+      .select({
+        id: businessLinks.id,
+        qrCodeId: businessLinks.qrCodeId,
+        linkType: businessLinks.linkType,
+        label: businessLinks.label,
+        description: businessLinks.description,
+        destinationUrl: businessLinks.destinationUrl,
+        displayOrder: businessLinks.displayOrder,
+        isEnabled: businessLinks.isEnabled,
+      })
+      .from(businessLinks)
+      .where(or(linkScope(businessRow.id, null), linkScope(businessRow.id, qr.id)))
+      .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id)),
+  ]);
 
+  const catRow = catRows.find((c) => c.slug === categorySlug) ?? catRows.find((c) => c.slug === 'other');
   const activeTags = catRow
     ? await db
         .select({
@@ -1834,30 +1881,11 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
         .orderBy(asc(categoryTags.id))
     : [];
 
-  const [designRow] = await db
-    .select({ design: qrPageDesigns.design })
-    .from(qrPageDesigns)
-    .where(eq(qrPageDesigns.qrCodeId, qr.id))
-    .limit(1);
-
-  const [ownLink] = await db
-    .select({ id: businessLinks.id })
-    .from(businessLinks)
-    .where(linkScope(businessRow.id, qr.id))
-    .limit(1);
-
-  const rawLinks = await db
-    .select({
-      id: businessLinks.id,
-      linkType: businessLinks.linkType,
-      label: businessLinks.label,
-      description: businessLinks.description,
-      destinationUrl: businessLinks.destinationUrl,
-      displayOrder: businessLinks.displayOrder,
-    })
-    .from(businessLinks)
-    .where(and(linkScope(businessRow.id, ownLink ? qr.id : null), eq(businessLinks.isEnabled, true)))
-    .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id));
+  // A box with its own links shows those instead of the shop links.
+  const hasOwnLinks = scopedLinks.some((l) => l.qrCodeId === qr.id);
+  const rawLinks = scopedLinks.filter(
+    (l) => l.isEnabled && (hasOwnLinks ? l.qrCodeId === qr.id : l.qrCodeId === null)
+  );
 
   return {
     found: true,
@@ -1873,17 +1901,22 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
       contactPhone: businessRow.contactPhone,
       description: businessRow.description,
       logoUrl: businessRow.logoUrl,
+      bannerUrl: businessRow.bannerUrl,
       themePreset: normalizeThemePreset(businessRow.themePreset),
       preferredLanguages: (businessRow.preferredLanguages?.filter((l) =>
         (REVIEW_LANGUAGES as readonly string[]).includes(l)
       ) as ReviewLanguage[]) ?? ['en', 'hi', 'hinglish'],
     },
     links: rawLinks.map((l) => ({
-      ...l,
+      id: l.id,
       linkType: l.linkType as HubLinkType,
+      label: l.label,
+      description: l.description,
+      destinationUrl: l.destinationUrl,
+      displayOrder: l.displayOrder,
     })),
     googleReviewUrl: rawLinks.find((l) => l.linkType === 'google_review')?.destinationUrl ?? null,
-    design: normalizePageDesign(designRow?.design),
+    design: normalizePageDesign(designRow[0]?.design),
     tags: activeTags.map((t) => ({
       ...t,
       sentiment: t.sentiment as TagSentiment,

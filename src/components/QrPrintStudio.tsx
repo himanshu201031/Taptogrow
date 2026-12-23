@@ -146,7 +146,7 @@ export function QrPrintStudio(props: {
           <div>
             <h2 className="text-base font-semibold text-white">Ready-to-Print Studio</h2>
             <p className="text-sm text-white/60 mt-1">
-              Select a verified template to place your permanent QR code with enforced quiet zones and physical millimeter sizing.
+              Select a verified template to place your dynamic QR code with enforced quiet zones and physical millimeter sizing.
             </p>
           </div>
           {activeTemplate && (

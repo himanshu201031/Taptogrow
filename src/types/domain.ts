@@ -159,8 +159,10 @@ export interface BusinessDto {
   contactPhone: string | null;
   description: string | null;
   logoUrl: string | null;
+  bannerUrl: string | null;
   themePreset: SmartHubThemePreset;
   isPublished: boolean;
+  isActive?: boolean;
   preferredLanguages: ReviewLanguage[];
   monthlyAiQuota: number;
   createdAt: string;
@@ -228,6 +230,7 @@ export interface PublicSmartHubDto {
     contactPhone: string | null;
     description: string | null;
     logoUrl: string | null;
+    bannerUrl: string | null;
     themePreset: SmartHubThemePreset;
     isPublished?: boolean;
     preferredLanguages: ReviewLanguage[];

@@ -65,8 +65,9 @@ export function CustomerQrListPage() {
       <div className="space-y-5">
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-white/65 leading-relaxed">
-            These are the QR boxes set up for your shop. You can customise what each one shows.
-            New boxes and printing are handled by Taptogrow; contact us if you need more.
+            These are the QR boxes set up for your shop. Open the Shop Page editor to change your shop
+            details and links, or open a box to design its page. New boxes and printing are handled by
+            Taptogrow; contact us if you need more.
           </p>
           <Link
             href="/dashboard/business"
@@ -183,7 +184,7 @@ export function CustomerQrListPage() {
                             href={`/dashboard/qr-codes/${qr.id}`}
                             className="text-xs font-medium text-[#68EF3F] hover:underline"
                           >
-                            Customise
+                            Design Box
                           </Link>
                           <a
                             href={`/q/${encodeURIComponent(qr.publicCode)}`}

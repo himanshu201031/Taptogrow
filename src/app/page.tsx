@@ -13,7 +13,7 @@ const structuredData = {
   operatingSystem: 'All',
   description: DEFAULT_DESCRIPTION,
   featureList: [
-    'Permanent system-assigned /q/[code] link on every QR and NFC box',
+    'Dynamic system-assigned /q/[code] link on every QR and NFC box',
     'One editable shop page with Google review, WhatsApp, menu, maps and social buttons',
     'Per-box page design with themes, fonts, cover image and custom layers',
     'Print-ready A4 PDF, SVG and PNG exports with ISO quiet zones',

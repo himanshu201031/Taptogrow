@@ -65,7 +65,7 @@ export function TrustNav({ isSignedIn, workspacePath }: { isSignedIn: boolean; w
       <header className="trust-dark pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center px-3" aria-label="Site navigation">
         <nav aria-label="Main" className="pointer-events-auto flex items-center" style={{ filter: 'drop-shadow(rgba(249,249,249,0.35) 0px 0px 0.6px) drop-shadow(rgba(0,0,0,0.18) 0px 12px 32px)' }}>
           <a href="/" aria-label="Taptogrow home" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#1C1C1C] lg:h-16 lg:w-16">
-            <img src="/logo-mark.png" alt="" width={36} height={36} className="size-8 object-contain lg:size-9" />
+            <img src="/logo-mark.png" alt="" width={36} height={36} className="size-8 object-contain brightness-0 invert lg:size-9" />
           </a>
 
           <span aria-hidden="true" className="nb-neck hidden min-[1024px]:block" />

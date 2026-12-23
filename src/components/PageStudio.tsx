@@ -636,7 +636,7 @@ export function PageStudio(props: {
               />
             </div>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-              {CARD_STICKERS.map((sticker) => {
+              {CARD_STICKERS.filter((sticker) => !sticker.hidden).map((sticker) => {
                 const color = stickerColor || sticker.defaultColor;
                 return (
                   <button

@@ -77,7 +77,7 @@ export function AdminOverviewPage() {
       accent: 'border border-white/[0.12] bg-white/[0.06]',
       textColor: 'text-[#58B58C]',
       labelColor: 'text-white/55',
-      iconBg: 'bg-[#236B4E] text-[#58B58C]',
+      iconBg: 'bg-[#58B58C]/15 text-[#58B58C]',
       Icon: CheckCircle2,
     },
     {
@@ -86,7 +86,7 @@ export function AdminOverviewPage() {
       accent: 'border border-white/[0.12] bg-white/[0.06]',
       textColor: 'text-[#FFB37A]',
       labelColor: 'text-white/55',
-      iconBg: 'bg-[#B35D33] text-[#FFB37A]',
+      iconBg: 'bg-[#FFB37A]/15 text-[#FFB37A]',
       Icon: Clock,
     },
     {
@@ -95,16 +95,16 @@ export function AdminOverviewPage() {
       accent: 'border border-white/[0.12] bg-white/[0.06]',
       textColor: 'text-[#FF77B4]',
       labelColor: 'text-white/55',
-      iconBg: 'bg-[#C81E68] text-[#FF77B4]',
+      iconBg: 'bg-[#FF77B4]/15 text-[#FF77B4]',
       Icon: ShieldAlert,
     },
     {
       label: 'Total Scans',
       value: data?.totalScans ?? 0,
       accent: 'border border-white/[0.12] bg-white/[0.06]',
-      textColor: 'text-[#A9B2FF]',
+      textColor: 'text-[#68EF3F]',
       labelColor: 'text-white/55',
-      iconBg: 'bg-[#2E43FF] text-white',
+      iconBg: 'bg-[#68EF3F]/15 text-[#68EF3F]',
       Icon: Activity,
     },
     {
@@ -157,46 +157,46 @@ export function AdminOverviewPage() {
         <div data-animate="panel" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Link
             href="/admin/qr-codes"
-            className="group rounded-3xl bg-[#C81E68] hover:bg-[#b0185a] p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
+            className="group rounded-3xl bg-[#68EF3F] hover:bg-[#56DC2E] p-5 text-[#0B0B0C] transition-all hover:-translate-y-0.5 flex items-center justify-between"
           >
             <div>
               <div className="text-sm font-semibold">QR Boxes</div>
-              <div className="text-[11px] text-white/75 mt-0.5">All boxes across shops</div>
+              <div className="text-[11px] text-black/65 mt-0.5">All boxes across shops</div>
             </div>
-            <QrCode className="size-5 text-[#FF77B4] group-hover:scale-110 transition-transform" />
+            <QrCode className="size-5 text-[#0B0B0C] group-hover:scale-110 transition-transform" />
           </Link>
 
           <Link
             href="/admin/batches"
-            className="group rounded-3xl bg-[#2E43FF] hover:bg-[#2538db] p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
+            className="group rounded-3xl bg-[#0B1712] hover:bg-[#141418] p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
           >
             <div>
               <div className="text-sm font-semibold">Batches &amp; Export</div>
-              <div className="text-[11px] text-white/75 mt-0.5">Insert sheets &amp; bundles</div>
+              <div className="text-[11px] text-white/65 mt-0.5">Insert sheets &amp; bundles</div>
             </div>
-            <Layers className="size-5 text-[#A9B2FF] group-hover:scale-110 transition-transform" />
+            <Layers className="size-5 text-[#68EF3F] group-hover:scale-110 transition-transform" />
           </Link>
 
           <Link
             href="/admin/analytics"
-            className="group rounded-3xl bg-[#236B4E] hover:bg-[#1d5b42] p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
+            className="group rounded-3xl bg-[#141418] border border-white/[0.12] hover:border-[#68EF3F]/50 p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
           >
             <div>
               <div className="text-sm font-semibold">Scan Analytics</div>
-              <div className="text-[11px] text-white/75 mt-0.5">Platform scan telemetry</div>
+              <div className="text-[11px] text-white/55 mt-0.5">Platform scan telemetry</div>
             </div>
             <BarChart3 className="size-5 text-[#68EF3F] group-hover:scale-110 transition-transform" />
           </Link>
 
           <Link
             href="/admin/templates"
-            className="group rounded-3xl bg-[#B35D33] hover:bg-[#9c502b] p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
+            className="group rounded-3xl bg-[#0D0D10] border border-white/[0.12] hover:border-[#68EF3F]/50 p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
           >
             <div>
               <div className="text-sm font-semibold">Print Templates</div>
-              <div className="text-[11px] text-white/75 mt-0.5">Commercial millimeter specs</div>
+              <div className="text-[11px] text-white/55 mt-0.5">Commercial millimeter specs</div>
             </div>
-            <FolderKanban className="size-5 text-[#FFB37A] group-hover:scale-110 transition-transform" />
+            <FolderKanban className="size-5 text-[#68EF3F] group-hover:scale-110 transition-transform" />
           </Link>
         </div>
 

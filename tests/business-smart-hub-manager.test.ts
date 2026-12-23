@@ -480,7 +480,7 @@ describe('Dynamic QR Business Smart Hub Link Manager & Public Resolution', () =>
         publicAddress: '100 Feet Road, Indiranagar',
         openingHours: '8:00 AM - 10:30 PM',
         contactPhone: '+91 98765 43210',
-        themePreset: 'crisp_light',
+        themePreset: 'white',
         isPublished: true,
         ownerUid: 'customer-1',
       }),
@@ -546,7 +546,7 @@ describe('Dynamic QR Business Smart Hub Link Manager & Public Resolution', () =>
     const hub1 = await pub1.json();
     expect(hub1.business.name).toBe('Chai House Bengaluru');
     expect(hub1.business.id).toBeUndefined(); // Internal DB ID omitted
-    expect(hub1.business.themePreset).toBe('crisp_light');
+    expect(hub1.business.themePreset).toBe('white');
     expect(hub1.links.map((l: any) => l.label)).toEqual([
       'Google Review',
       'Order on WhatsApp',

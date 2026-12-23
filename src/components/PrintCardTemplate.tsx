@@ -729,7 +729,7 @@ export function PrintCardTemplate({
               className="flex items-center justify-center pointer-events-none"
             >
               <span className="font-extrabold text-[6.4cqw] leading-none select-none">
-                {(mergedCustom.businessName.trim().charAt(0) || '★').toUpperCase()}
+                {(mergedCustom.businessName.trim().charAt(0) || 'T').toUpperCase()}
               </span>
             </div>
           )}

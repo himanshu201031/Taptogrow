@@ -6,8 +6,8 @@ import { HUB_LINK_LABELS } from '../lib/validation/qr.ts';
 import type { BusinessLinkDto, PublicSmartHubDto } from '../types/domain.ts';
 import { useConfirm } from './ConfirmDialog.tsx';
 import { PageStudio } from './PageStudio.tsx';
-import { ShopLinksEditor } from './ShopLinksEditor.tsx';
-import { SmartHubView } from './SmartHubView.tsx';
+import { ShopLinksEditor } from './shop/ShopLinksEditor.tsx';
+import { SmartHubView } from './shop/SmartHubView.tsx';
 
 interface BoxLinksResponse {
   publicCode: string;

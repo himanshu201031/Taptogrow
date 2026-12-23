@@ -113,7 +113,7 @@ export function CustomerOverviewPage() {
               <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
                 Active
               </div>
-              <span className="grid size-8 place-items-center rounded-xl bg-[#236B4E] text-[#58B58C]">
+              <span className="grid size-8 place-items-center rounded-xl bg-[#58B58C]/15 text-[#58B58C]">
                 <CheckCircle2 className="size-4" aria-hidden="true" />
               </span>
             </div>
@@ -133,7 +133,7 @@ export function CustomerOverviewPage() {
               <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
                 Not linked
               </div>
-              <span className="grid size-8 place-items-center rounded-xl bg-[#B35D33] text-[#FFB37A]">
+              <span className="grid size-8 place-items-center rounded-xl bg-[#FFB37A]/15 text-[#FFB37A]">
                 <Clock className="size-4" aria-hidden="true" />
               </span>
             </div>
@@ -147,13 +147,13 @@ export function CustomerOverviewPage() {
 
           <div
             data-animate="kpi"
-            className="rounded-3xl bg-[#2E43FF] text-white p-5 flex flex-col justify-between min-h-[126px]"
+            className="rounded-3xl bg-[#0B1712] text-white p-5 flex flex-col justify-between min-h-[126px]"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
                 Total Scans
               </div>
-              <span className="grid size-8 place-items-center rounded-xl bg-black/30 text-[#68EF3F]">
+              <span className="grid size-8 place-items-center rounded-xl bg-[#68EF3F]/15 text-[#68EF3F]">
                 <Activity className="size-4" aria-hidden="true" />
               </span>
             </div>
@@ -216,21 +216,21 @@ export function CustomerOverviewPage() {
           <div data-animate="panel" className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Link
               href="/dashboard/business"
-              className="group rounded-3xl bg-[#2E43FF] hover:bg-[#2538db] p-5 text-white transition-all hover:-translate-y-0.5 flex flex-col justify-between"
+              className="group rounded-3xl bg-[#68EF3F] hover:bg-[#56DC2E] p-5 text-[#0B0B0C] transition-all hover:-translate-y-0.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <Building2 className="size-5 text-[#A9B2FF]" aria-hidden="true" />
+                <Building2 className="size-5 text-[#0B0B0C]" aria-hidden="true" />
                 <ArrowRight className="size-4 opacity-80 group-hover:translate-x-0.5 transition-transform" />
               </div>
               <div className="mt-4">
                 <div className="text-sm font-semibold">Shop Page</div>
-                <div className="text-[11px] text-white/75 mt-0.5">Details, logo &amp; links</div>
+                <div className="text-[11px] text-black/65 mt-0.5">Details, logo &amp; links</div>
               </div>
             </Link>
 
             <Link
               href="/dashboard/analytics"
-              className="group rounded-3xl bg-[#236B4E] hover:bg-[#1d5b42] p-5 text-white transition-all hover:-translate-y-0.5 flex flex-col justify-between"
+              className="group rounded-3xl bg-[#0B1712] hover:bg-[#141418] p-5 text-white transition-all hover:-translate-y-0.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
                 <BarChart3 className="size-5 text-[#68EF3F]" aria-hidden="true" />
@@ -238,21 +238,21 @@ export function CustomerOverviewPage() {
               </div>
               <div className="mt-4">
                 <div className="text-sm font-semibold">Scan Analytics</div>
-                <div className="text-[11px] text-white/75 mt-0.5">Daily volume &amp; devices</div>
+                <div className="text-[11px] text-white/65 mt-0.5">Daily volume &amp; devices</div>
               </div>
             </Link>
 
             <Link
               href="/dashboard/qr-codes"
-              className="group rounded-3xl bg-[#B35D33] hover:bg-[#9c502b] p-5 text-white transition-all hover:-translate-y-0.5 flex flex-col justify-between"
+              className="group rounded-3xl bg-[#0D0D10] border border-white/[0.12] hover:border-[#68EF3F]/50 p-5 text-white transition-all hover:-translate-y-0.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <QrCode className="size-5 text-[#FFB37A]" aria-hidden="true" />
+                <QrCode className="size-5 text-[#68EF3F]" aria-hidden="true" />
                 <ArrowRight className="size-4 opacity-80 group-hover:translate-x-0.5 transition-transform" />
               </div>
               <div className="mt-4">
                 <div className="text-sm font-semibold">My QR Boxes</div>
-                <div className="text-[11px] text-white/75 mt-0.5">Design &amp; links per box</div>
+                <div className="text-[11px] text-white/55 mt-0.5">Design &amp; links per box</div>
               </div>
             </Link>
           </div>
