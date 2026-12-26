@@ -65,7 +65,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
     try {
       const synced = await signInWithEmail(trimmedEmail, password);
       if (synced) {
-        setTimeout(() => routeAfterAuth(synced.role), 450);
+        routeAfterAuth(synced.role);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in right now.');

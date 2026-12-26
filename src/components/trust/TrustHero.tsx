@@ -1,6 +1,5 @@
 'use client';
 
-import { gsap } from 'gsap';
 import { ArrowDown, ArrowRight, Check, Download, ExternalLink, MapPin, Nfc, QrCode, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -31,46 +30,53 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
   useEffect(() => {
     const root = sectionRef.current;
     if (!root) return;
+    let cancelled = false;
+    let mm: any;
 
-    const mm = gsap.matchMedia(root);
+    // Load the animation library after first paint so the hero does not block page load.
+    void import('gsap')
+      .then(({ gsap }) => {
+        if (cancelled) return;
+        mm = gsap.matchMedia(root);
 
-    mm.add(
-      {
-        desktop: '(min-width: 1024px)',
-        mobile: '(max-width: 1023px)',
-        reduce: '(prefers-reduced-motion: reduce)',
-      },
-      (context) => {
-        const { reduce, mobile } = context.conditions as { desktop: boolean; mobile: boolean; reduce: boolean };
-        if (reduce) return;
-
-        const q = (selector: string) => root.querySelector<HTMLElement>(selector);
-        const all = (selector: string) => gsap.utils.toArray<HTMLElement>(selector, root);
-
-        const stand = q('[data-hero-stand]');
-        const phone = q('[data-hero-phone]');
-        const standLabel = q('[data-label-stand]');
-        const hubLabel = q('[data-label-hub]');
-        const tapLabel = q('[data-label-tap]');
-        const nfcPulse = q('[data-hero-nfc]');
-        const connector = q('[data-hero-connector]');
-        const review = q('[data-hub-review]');
-        const whatsapp = q('[data-hub-whatsapp]');
-
-        const tl = gsap.timeline({
-          defaults: { ease: 'power3.out' },
-          delay: mobile ? 0.05 : 0.1,
-          onComplete: () => {
-            if (stand) gsap.to(stand, { y: -3, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-            if (phone) gsap.to(phone, { y: -2, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.3 });
+        mm.add(
+          {
+            desktop: '(min-width: 1024px)',
+            mobile: '(max-width: 1023px)',
+            reduce: '(prefers-reduced-motion: reduce)',
           },
-        });
+          (context: any) => {
+            const { reduce, mobile } = context.conditions as { desktop: boolean; mobile: boolean; reduce: boolean };
+            if (reduce) return;
 
-        // Scene 1 — product reveal (0–1.2s)
-        tl.from(all('[data-hero-text]'), { y: 22, autoAlpha: 0, duration: 0.7, stagger: 0.09 }, 0)
-          .from(stand, { y: 26, autoAlpha: 0, duration: 0.85 }, 0.25)
-          .from(phone, { y: 30, autoAlpha: 0, duration: 0.9 }, 0.5)
-          .from(connector, { autoAlpha: 0, duration: 0.5 }, 1.05);
+            const q = (selector: string) => root.querySelector<HTMLElement>(selector);
+            const all = (selector: string) => gsap.utils.toArray<HTMLElement>(selector, root);
+
+            const stand = q('[data-hero-stand]');
+            const phone = q('[data-hero-phone]');
+            const standLabel = q('[data-label-stand]');
+            const hubLabel = q('[data-label-hub]');
+            const tapLabel = q('[data-label-tap]');
+            const nfcPulse = q('[data-hero-nfc]');
+            const connector = q('[data-hero-connector]');
+            const review = q('[data-hub-review]');
+            const whatsapp = q('[data-hub-whatsapp]');
+
+            const tl = gsap.timeline({
+              defaults: { ease: 'power3.out' },
+              delay: mobile ? 0.05 : 0.1,
+              onComplete: () => {
+                if (stand) gsap.to(stand, { y: -3, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+                if (phone) gsap.to(phone, { y: -2, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.3 });
+              },
+            });
+
+            // Scene 1 — product reveal (0–1.2s)
+            // Keep the hero text visible from first paint; only move it, do not hide it.
+            tl.from(all('[data-hero-text]'), { y: 22, duration: 0.7, stagger: 0.09 }, 0)
+              .from(stand, { y: 26, autoAlpha: 0, duration: 0.85 }, 0.25)
+              .from(phone, { y: 30, autoAlpha: 0, duration: 0.9 }, 0.5)
+              .from(connector, { autoAlpha: 0, duration: 0.5 }, 1.05);
 
         // Scene 2 — focus on the stand (1.2–2.3s)
         if (stand) tl.to(stand, { y: -4, duration: 0.5, ease: 'power2.out' }, 1.2).to(stand, { y: 0, duration: 0.5 }, 1.7);
@@ -124,9 +130,69 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
         if (mobile) tl.timeScale(1.4);
       },
     );
+      })
+      .catch(() => undefined);
 
-    return () => mm.revert();
+    return () => {
+      cancelled = true;
+      mm?.revert();
+    };
   }, []);
+
+  useEffect(() => {
+    if (demo === 'idle') return;
+    const root = sectionRef.current;
+    if (!root) return;
+
+    let cancelled = false;
+    let ctx: { revert: () => void } | undefined;
+    const timer = window.setTimeout(() => setDemo('idle'), 2200);
+    void import('gsap').then(({ gsap }) => {
+      if (cancelled) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) return;
+      ctx = gsap.context(() => {
+        const phone = root.querySelector<HTMLElement>('[data-hero-phone]');
+        const pulse = root.querySelector<HTMLElement>('[data-hero-nfc]');
+        const target = root.querySelector<HTMLElement>(demo === 'tap' ? '[data-hub-review]' : '[data-hub-whatsapp]');
+
+        if (phone) {
+          gsap.to(phone, {
+            x: demo === 'tap' ? -14 : 0,
+            duration: 0.4,
+            ease: 'power2.inOut',
+            yoyo: true,
+            repeat: 1,
+          });
+        }
+        if (pulse) {
+          gsap.fromTo(
+            pulse,
+            { scale: 0.5, autoAlpha: 0.95 },
+            { scale: 1.9, autoAlpha: 0, duration: 0.85, ease: 'power2.out', repeat: 1 },
+          );
+        }
+        if (target) {
+          gsap.to(target, {
+            boxShadow:
+              demo === 'tap'
+                ? '0 0 0 2px #E7FF25, 0 0 22px rgba(231,255,37,0.45)'
+                : '0 0 0 2px #25D366, 0 0 20px rgba(37,211,102,0.45)',
+            duration: 0.35,
+            yoyo: true,
+            repeat: 1,
+            delay: 0.25,
+          });
+        }
+      }, root);
+    }).catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      ctx?.revert();
+    };
+  }, [demo]);
 
   useEffect(() => {
     if (demo === 'idle') return;

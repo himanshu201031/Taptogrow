@@ -9,9 +9,9 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://cdn.21st.dev",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "font-src 'self' data:",
   "connect-src 'self'",
   "media-src 'self'",
   "manifest-src 'self'",
@@ -52,6 +52,10 @@ const nextConfig: NextConfig = {
       { source: '/:path*', headers: [...securityHeaders, ...noindexHeaders] },
       // API payloads are per-session or cost real money to produce; never let a cache hold them.
       { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      // Local fonts never change without a file name change.
+      { source: '/fonts/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      // Landing and gallery images change rarely; cache them for a day and revalidate in the background.
+      { source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
     ];
   },
   async redirects() {

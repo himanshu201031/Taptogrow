@@ -22,6 +22,7 @@ export type QrBatchRow = typeof qrBatches.$inferSelect;
 export interface PublicQrResolution {
   found: boolean;
   publicCode: string;
+  id?: number;
   status?: QrStatus;
   businessName?: string | null;
   businessId?: number | null;
@@ -281,6 +282,7 @@ export async function getPublicQrByCode(publicCode: string): Promise<PublicQrRes
     return {
       found: true,
       publicCode: qr.publicCode,
+      id: qr.id,
       status: qr.status as QrStatus,
       businessName: qr.businessName,
       businessId: qr.businessId,
@@ -435,16 +437,17 @@ export async function recordScanEvent(
   userAgent?: string | null
 ): Promise<void> {
   try {
-    await db
-      .update(qrCodes)
-      .set({ scanCount: sql`${qrCodes.scanCount} + 1` })
-      .where(eq(qrCodes.id, qrCodeId));
-
-    await db.insert(qrScanEvents).values({
-      qrCodeId,
-      category,
-      deviceType: detectDeviceType(userAgent),
-    });
+    await Promise.all([
+      db
+        .update(qrCodes)
+        .set({ scanCount: sql`${qrCodes.scanCount} + 1` })
+        .where(eq(qrCodes.id, qrCodeId)),
+      db.insert(qrScanEvents).values({
+        qrCodeId,
+        category,
+        deviceType: detectDeviceType(userAgent),
+      }),
+    ]);
   } catch (error) {
     console.error('Non-blocking scan event recording failed:', error);
   }
@@ -461,33 +464,29 @@ export async function listBatchesForAdmin() {
 
 export async function getAdminOverviewStats() {
   try {
-    const allCodes = await db.select().from(qrCodes);
-    const totalUsersRows = await db.select({ value: count() }).from(users);
-    const totalUsers = totalUsersRows[0]?.value ?? 0;
-
-    let activeCount = 0;
-    let unconfiguredCount = 0;
-    let disabledCount = 0;
-    let totalScans = 0;
-
-    for (const c of allCodes) {
-      totalScans += c.scanCount;
-      if (c.status === 'active') activeCount += 1;
-      else if (c.status === 'unconfigured') unconfiguredCount += 1;
-      else if (c.status === 'disabled') disabledCount += 1;
-    }
+    const [summaryRows, totalUsersRows, recentCodes] = await Promise.all([
+      db
+        .select({
+          totalCodes: count(),
+          activeCount: sql<number>`count(*) filter (where ${qrCodes.status} = 'active')`.mapWith(Number),
+          unconfiguredCount: sql<number>`count(*) filter (where ${qrCodes.status} = 'unconfigured')`.mapWith(Number),
+          disabledCount: sql<number>`count(*) filter (where ${qrCodes.status} = 'disabled')`.mapWith(Number),
+          totalScans: sql<number>`coalesce(sum(${qrCodes.scanCount}), 0)`.mapWith(Number),
+        })
+        .from(qrCodes),
+      db.select({ value: count() }).from(users),
+      db.select().from(qrCodes).orderBy(desc(qrCodes.createdAt)).limit(8),
+    ]);
+    const summary = summaryRows[0];
 
     return {
-      totalCodes: allCodes.length,
-      activeCount,
-      unconfiguredCount,
-      disabledCount,
-      totalScans,
-      totalUsers,
-      recentCodes: allCodes
-        .slice()
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-        .slice(0, 8),
+      totalCodes: summary?.totalCodes ?? 0,
+      activeCount: summary?.activeCount ?? 0,
+      unconfiguredCount: summary?.unconfiguredCount ?? 0,
+      disabledCount: summary?.disabledCount ?? 0,
+      totalScans: summary?.totalScans ?? 0,
+      totalUsers: totalUsersRows[0]?.value ?? 0,
+      recentCodes,
     };
   } catch (error) {
     console.error('Database query failed in getAdminOverviewStats:', error);
@@ -497,31 +496,29 @@ export async function getAdminOverviewStats() {
 
 export async function getCustomerOverviewStats(uid: string) {
   try {
-    const ownedCodes = await db
-      .select()
-      .from(qrCodes)
-      .where(eq(qrCodes.ownerUid, uid))
-      .orderBy(desc(qrCodes.createdAt));
-
-    let activeCount = 0;
-    let unconfiguredCount = 0;
-    let disabledCount = 0;
-    let totalScans = 0;
-
-    for (const c of ownedCodes) {
-      totalScans += c.scanCount;
-      if (c.status === 'active') activeCount += 1;
-      else if (c.status === 'unconfigured') unconfiguredCount += 1;
-      else if (c.status === 'disabled') disabledCount += 1;
-    }
+    const where = eq(qrCodes.ownerUid, uid);
+    const [summaryRows, recentCodes] = await Promise.all([
+      db
+        .select({
+          totalCodes: count(),
+          activeCount: sql<number>`count(*) filter (where ${qrCodes.status} = 'active')`.mapWith(Number),
+          unconfiguredCount: sql<number>`count(*) filter (where ${qrCodes.status} = 'unconfigured')`.mapWith(Number),
+          disabledCount: sql<number>`count(*) filter (where ${qrCodes.status} = 'disabled')`.mapWith(Number),
+          totalScans: sql<number>`coalesce(sum(${qrCodes.scanCount}), 0)`.mapWith(Number),
+        })
+        .from(qrCodes)
+        .where(where),
+      db.select().from(qrCodes).where(where).orderBy(desc(qrCodes.createdAt)).limit(6),
+    ]);
+    const summary = summaryRows[0];
 
     return {
-      totalCodes: ownedCodes.length,
-      activeCount,
-      unconfiguredCount,
-      disabledCount,
-      totalScans,
-      recentCodes: ownedCodes.slice(0, 6),
+      totalCodes: summary?.totalCodes ?? 0,
+      activeCount: summary?.activeCount ?? 0,
+      unconfiguredCount: summary?.unconfiguredCount ?? 0,
+      disabledCount: summary?.disabledCount ?? 0,
+      totalScans: summary?.totalScans ?? 0,
+      recentCodes,
     };
   } catch (error) {
     console.error('Database query failed in getCustomerOverviewStats:', error);

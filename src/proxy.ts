@@ -37,9 +37,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
 
   if (decision.live && !isPrefetch(request)) {
     event.waitUntil(
-      recordScanForPublicCode(decision.publicCode, request.headers.get('user-agent') ?? undefined).catch(
-        (error) => console.error('Failed to record QR scan event:', error)
-      )
+      recordScanForPublicCode(
+        decision.publicCode,
+        request.headers.get('user-agent') ?? undefined,
+        decision.qrCodeId
+      ).catch((error) => console.error('Failed to record QR scan event:', error))
     );
   }
 

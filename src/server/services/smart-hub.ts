@@ -1381,11 +1381,14 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
   await ensureCatalogSeeded();
   const normalized = code.trim().toUpperCase();
 
-  const [qr] = await db
-    .select()
+  const [joined] = await db
+    .select({ qr: qrCodes, business: businesses })
     .from(qrCodes)
+    .leftJoin(businesses, eq(qrCodes.businessId, businesses.id))
     .where(eq(qrCodes.publicCode, normalized))
     .limit(1);
+  const qr = joined?.qr;
+  const businessRow = joined?.business ?? null;
 
   const unavailable = (
     status: PublicSmartHubPayload['status'],
@@ -1408,9 +1411,6 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
   }
 
   // A box that is not linked to a shop has nothing to show yet.
-  const [businessRow] = qr.businessId
-    ? await db.select().from(businesses).where(eq(businesses.id, qr.businessId)).limit(1)
-    : [];
   if (!businessRow) {
     return unavailable('unconfigured');
   }

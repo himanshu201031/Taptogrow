@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { DailyScanTrendChart } from '../../components/DashboardCharts.tsx';
+import dynamic from 'next/dynamic';
+const DailyScanTrendChart = dynamic(
+  () => import('../../components/DashboardCharts.tsx').then((m) => m.DailyScanTrendChart),
+  { ssr: false, loading: () => <div className="h-[330px] rounded-3xl bg-[#0D0D10] border border-white/[0.12]" aria-hidden="true" /> }
+);
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { useDashboardEntrance } from '../../lib/animations.ts';
 import { apiFetch } from '../../lib/api.ts';
