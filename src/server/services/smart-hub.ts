@@ -5,8 +5,6 @@ import {
   businessLinkClicks,
   businessLinks,
   businessUsage,
-  categoryCatalog,
-  categoryTags,
   promptTemplates,
   qrCodes,
   qrPageDesigns,
@@ -24,7 +22,6 @@ import {
   validateHubLinkUrl,
   type BusinessCategorySlug,
   type HubLinkType,
-  type QrCategory,
   type QrStatus,
   type ReviewLanguage,
   type SmartHubThemePreset,
@@ -35,37 +32,18 @@ import { persistImage, persistPageDesignImages } from '../storage.ts';
 import { hubClickRateLimiter } from '../security/rate-limit.ts';
 import { recordAuditLog } from './audit.ts';
 import { DomainError } from './qr-codes.ts';
-import { getDefaultTemplateForCategory } from './templates.ts';
 import type { UserProfile } from './users.ts';
-
-interface SeedTagDef {
-  tagKey: string;
-  label: string;
-  sentiment: TagSentiment;
-}
 
 const DEFAULT_CATEGORIES: Array<{
   slug: BusinessCategorySlug;
   name: string;
   description: string;
-  tags: SeedTagDef[];
   systemPrompt: string;
 }> = [
   {
     slug: 'cafe',
     name: 'Cafe',
     description: 'Coffee shops, bakeries, tea houses, and casual espresso bars.',
-    tags: [
-      { tagKey: 'great_coffee', label: 'Great coffee', sentiment: 'positive' },
-      { tagKey: 'fresh_pastries', label: 'Fresh pastries', sentiment: 'positive' },
-      { tagKey: 'cozy_ambiance', label: 'Cozy ambiance', sentiment: 'positive' },
-      { tagKey: 'friendly_baristas', label: 'Friendly baristas', sentiment: 'positive' },
-      { tagKey: 'fast_wifi', label: 'Good Wi-Fi & seating', sentiment: 'positive' },
-      { tagKey: 'decent_value', label: 'Fair pricing', sentiment: 'neutral' },
-      { tagKey: 'moderate_wait', label: 'Moderate wait time', sentiment: 'neutral' },
-      { tagKey: 'slow_service', label: 'Slow counter service', sentiment: 'negative' },
-      { tagKey: 'crowded_seating', label: 'Crowded seating', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a real customer write an authentic Google Review for a cafe.',
       'Rules:',
@@ -80,17 +58,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'restaurant',
     name: 'Restaurant',
     description: 'Dine-in restaurants, bistros, cloud kitchens, and family dining venues.',
-    tags: [
-      { tagKey: 'delicious_food', label: 'Delicious food', sentiment: 'positive' },
-      { tagKey: 'attentive_staff', label: 'Attentive staff', sentiment: 'positive' },
-      { tagKey: 'clean_dining', label: 'Clean dining area', sentiment: 'positive' },
-      { tagKey: 'quick_serving', label: 'Prompt serving', sentiment: 'positive' },
-      { tagKey: 'great_portions', label: 'Generous portions', sentiment: 'positive' },
-      { tagKey: 'standard_wait', label: 'Standard wait time', sentiment: 'neutral' },
-      { tagKey: 'average_pricing', label: 'Moderate pricing', sentiment: 'neutral' },
-      { tagKey: 'long_wait', label: 'Long wait for food', sentiment: 'negative' },
-      { tagKey: 'noisy_room', label: 'Noisy dining room', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a real diner write an authentic Google Review for a restaurant.',
       'Rules:',
@@ -105,17 +72,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'hotel',
     name: 'Hotel',
     description: 'Hotels, resorts, homestays, and boutique accommodations.',
-    tags: [
-      { tagKey: 'spotless_rooms', label: 'Clean & comfortable rooms', sentiment: 'positive' },
-      { tagKey: 'helpful_front_desk', label: 'Helpful front desk', sentiment: 'positive' },
-      { tagKey: 'smooth_checkin', label: 'Smooth check-in', sentiment: 'positive' },
-      { tagKey: 'great_location', label: 'Convenient location', sentiment: 'positive' },
-      { tagKey: 'good_breakfast', label: 'Good breakfast', sentiment: 'positive' },
-      { tagKey: 'standard_amenities', label: 'Standard amenities', sentiment: 'neutral' },
-      { tagKey: 'quiet_stay', label: 'Quiet atmosphere', sentiment: 'neutral' },
-      { tagKey: 'checkin_delay', label: 'Check-in delay', sentiment: 'negative' },
-      { tagKey: 'maintenance_issue', label: 'Room maintenance issue', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a guest write an honest, clear Google Review for a hotel or stay.',
       'Rules:',
@@ -130,17 +86,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'salon',
     name: 'Salon',
     description: 'Hair studios, spas, grooming lounges, and beauty clinics.',
-    tags: [
-      { tagKey: 'skilled_stylist', label: 'Skilled stylist', sentiment: 'positive' },
-      { tagKey: 'hygienic_studio', label: 'Clean & hygienic studio', sentiment: 'positive' },
-      { tagKey: 'on_time_appointment', label: 'On-time appointment', sentiment: 'positive' },
-      { tagKey: 'great_consultation', label: 'Listened to preferences', sentiment: 'positive' },
-      { tagKey: 'relaxing_vibe', label: 'Relaxing experience', sentiment: 'positive' },
-      { tagKey: 'fair_rates', label: 'Fair pricing', sentiment: 'neutral' },
-      { tagKey: 'busy_schedule', label: 'Busy schedule', sentiment: 'neutral' },
-      { tagKey: 'appointment_delay', label: 'Waited past slot time', sentiment: 'negative' },
-      { tagKey: 'rushed_service', label: 'Felt rushed', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a salon or spa client write an authentic Google Review.',
       'Rules:',
@@ -154,17 +99,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'retail',
     name: 'Retail',
     description: 'Boutiques, electronics stores, local shops, and showrooms.',
-    tags: [
-      { tagKey: 'helpful_staff', label: 'Helpful store staff', sentiment: 'positive' },
-      { tagKey: 'good_selection', label: 'Great product selection', sentiment: 'positive' },
-      { tagKey: 'quality_products', label: 'Good product quality', sentiment: 'positive' },
-      { tagKey: 'fast_checkout', label: 'Quick billing & checkout', sentiment: 'positive' },
-      { tagKey: 'organized_store', label: 'Clean & organized store', sentiment: 'positive' },
-      { tagKey: 'standard_prices', label: 'Reasonable pricing', sentiment: 'neutral' },
-      { tagKey: 'billing_queue', label: 'Short billing wait', sentiment: 'neutral' },
-      { tagKey: 'out_of_stock', label: 'Item out of stock', sentiment: 'negative' },
-      { tagKey: 'slow_billing', label: 'Slow checkout', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a shopper write a concise, genuine Google Review for a retail store.',
       'Rules:',
@@ -178,17 +112,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'bar',
     name: 'Bar & Pub',
     description: 'Bars, pubs, breweries, cocktail lounges, and nightlife spots.',
-    tags: [
-      { tagKey: 'great_drinks', label: 'Great drinks & cocktails', sentiment: 'positive' },
-      { tagKey: 'lively_music', label: 'Good music & vibe', sentiment: 'positive' },
-      { tagKey: 'friendly_bartenders', label: 'Friendly bartenders', sentiment: 'positive' },
-      { tagKey: 'good_snacks', label: 'Tasty bar snacks', sentiment: 'positive' },
-      { tagKey: 'comfortable_seating', label: 'Comfortable seating', sentiment: 'positive' },
-      { tagKey: 'fair_prices', label: 'Fair pricing', sentiment: 'neutral' },
-      { tagKey: 'loud_atmosphere', label: 'Lively, loud room', sentiment: 'neutral' },
-      { tagKey: 'slow_service', label: 'Slow service at the bar', sentiment: 'negative' },
-      { tagKey: 'overcrowded', label: 'Overcrowded on the night', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a guest write an authentic Google Review for a bar or pub.',
       'Rules:',
@@ -203,17 +126,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'bakery',
     name: 'Bakery & Dessert',
     description: 'Bakeries, patisseries, dessert parlours, and cake studios.',
-    tags: [
-      { tagKey: 'fresh_bakes', label: 'Fresh bakes daily', sentiment: 'positive' },
-      { tagKey: 'delicious_cakes', label: 'Delicious cakes & desserts', sentiment: 'positive' },
-      { tagKey: 'friendly_staff', label: 'Warm, friendly staff', sentiment: 'positive' },
-      { tagKey: 'clean_counter', label: 'Clean & tidy counter', sentiment: 'positive' },
-      { tagKey: 'good_packaging', label: 'Careful packaging', sentiment: 'positive' },
-      { tagKey: 'reasonable_prices', label: 'Reasonable prices', sentiment: 'neutral' },
-      { tagKey: 'limited_selection', label: 'Small selection by evening', sentiment: 'neutral' },
-      { tagKey: 'sold_out_early', label: 'Favourites sold out early', sentiment: 'negative' },
-      { tagKey: 'slow_queue', label: 'Slow billing queue', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a customer write a genuine Google Review for a bakery or dessert shop.',
       'Rules:',
@@ -227,17 +139,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'gym',
     name: 'Gym & Fitness',
     description: 'Gyms, fitness studios, CrossFit boxes, and personal training centres.',
-    tags: [
-      { tagKey: 'good_equipment', label: 'Well-maintained equipment', sentiment: 'positive' },
-      { tagKey: 'knowledgeable_trainers', label: 'Knowledgeable trainers', sentiment: 'positive' },
-      { tagKey: 'clean_facility', label: 'Clean & hygienic facility', sentiment: 'positive' },
-      { tagKey: 'never_crowded', label: 'Sessions never felt crowded', sentiment: 'positive' },
-      { tagKey: 'motivating_energy', label: 'Motivating atmosphere', sentiment: 'positive' },
-      { tagKey: 'flexible_timings', label: 'Flexible opening hours', sentiment: 'neutral' },
-      { tagKey: 'busy_peak_hours', label: 'Busy at peak hours', sentiment: 'neutral' },
-      { tagKey: 'pushy_upsell', label: 'Pushy membership upsell', sentiment: 'negative' },
-      { tagKey: 'broken_machines', label: 'Some machines out of service', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a member write an honest Google Review for a gym or fitness studio.',
       'Rules:',
@@ -251,17 +152,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'clinic',
     name: 'Clinic & Healthcare',
     description: 'Clinics, dental practices, diagnostic labs, and healthcare centres.',
-    tags: [
-      { tagKey: 'caring_doctor', label: 'Caring, attentive doctor', sentiment: 'positive' },
-      { tagKey: 'clear_explanation', label: 'Clear explanation of treatment', sentiment: 'positive' },
-      { tagKey: 'clean_premises', label: 'Clean & hygienic premises', sentiment: 'positive' },
-      { tagKey: 'short_wait', label: 'Short waiting time', sentiment: 'positive' },
-      { tagKey: 'helpful_staff', label: 'Helpful front-desk staff', sentiment: 'positive' },
-      { tagKey: 'fair_fees', label: 'Reasonable consultation fees', sentiment: 'neutral' },
-      { tagKey: 'long_wait', label: 'Long wait to be seen', sentiment: 'negative' },
-      { tagKey: 'rushed_visit', label: 'Visit felt rushed', sentiment: 'negative' },
-      { tagKey: 'billing_confusion', label: 'Unclear billing', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a patient write a respectful, honest Google Review for a clinic or healthcare provider.',
       'Rules:',
@@ -276,17 +166,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'pharmacy',
     name: 'Pharmacy',
     description: 'Pharmacies, medical stores, and chemists.',
-    tags: [
-      { tagKey: 'well_stocked', label: 'Medicines usually in stock', sentiment: 'positive' },
-      { tagKey: 'knowledgeable_pharmacist', label: 'Helpful pharmacist', sentiment: 'positive' },
-      { tagKey: 'quick_service', label: 'Quick service', sentiment: 'positive' },
-      { tagKey: 'clear_instructions', label: 'Clear dosage instructions', sentiment: 'positive' },
-      { tagKey: 'genuine_medicines', label: 'Genuine, sealed medicines', sentiment: 'positive' },
-      { tagKey: 'standard_prices', label: 'Standard pricing', sentiment: 'neutral' },
-      { tagKey: 'home_delivery', label: 'Offers home delivery', sentiment: 'neutral' },
-      { tagKey: 'out_of_stock', label: 'Item out of stock', sentiment: 'negative' },
-      { tagKey: 'long_queue', label: 'Long billing queue', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a customer write a short, honest Google Review for a pharmacy.',
       'Rules:',
@@ -301,17 +180,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'spa',
     name: 'Spa & Wellness',
     description: 'Spas, massage studios, wellness centres, and relaxation retreats.',
-    tags: [
-      { tagKey: 'relaxing_treatment', label: 'Relaxing treatment', sentiment: 'positive' },
-      { tagKey: 'skilled_therapist', label: 'Skilled therapist', sentiment: 'positive' },
-      { tagKey: 'peaceful_ambience', label: 'Peaceful ambience', sentiment: 'positive' },
-      { tagKey: 'spotless_rooms', label: 'Spotless treatment rooms', sentiment: 'positive' },
-      { tagKey: 'on_time', label: 'Started on time', sentiment: 'positive' },
-      { tagKey: 'fair_pricing', label: 'Fair pricing', sentiment: 'neutral' },
-      { tagKey: 'hard_sell', label: 'Pushy package upselling', sentiment: 'negative' },
-      { tagKey: 'rushed_session', label: 'Session felt rushed', sentiment: 'negative' },
-      { tagKey: 'noisy_room', label: 'Noise near the treatment room', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a client write a calm, authentic Google Review for a spa or wellness centre.',
       'Rules:',
@@ -326,17 +194,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'coworking',
     name: 'Coworking Space',
     description: 'Coworking spaces, shared offices, and meeting-room rentals.',
-    tags: [
-      { tagKey: 'fast_wifi', label: 'Reliable high-speed Wi-Fi', sentiment: 'positive' },
-      { tagKey: 'quiet_focus_zone', label: 'Quiet focus areas', sentiment: 'positive' },
-      { tagKey: 'comfortable_seating', label: 'Comfortable ergonomic seating', sentiment: 'positive' },
-      { tagKey: 'meeting_rooms', label: 'Well-equipped meeting rooms', sentiment: 'positive' },
-      { tagKey: 'helpful_community', label: 'Helpful community team', sentiment: 'positive' },
-      { tagKey: 'flexible_plans', label: 'Flexible day passes', sentiment: 'neutral' },
-      { tagKey: 'limited_phone_booths', label: 'Few phone booths', sentiment: 'negative' },
-      { tagKey: 'noisy_floor', label: 'Noisy open floor', sentiment: 'negative' },
-      { tagKey: 'slow_support', label: 'Slow support response', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a member write an honest Google Review for a coworking space.',
       'Rules:',
@@ -351,17 +208,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'automotive',
     name: 'Auto Service',
     description: 'Service centres, garages, detailers, and tyre shops.',
-    tags: [
-      { tagKey: 'honest_diagnosis', label: 'Honest diagnosis', sentiment: 'positive' },
-      { tagKey: 'quality_work', label: 'Quality workmanship', sentiment: 'positive' },
-      { tagKey: 'fair_estimate', label: 'Fair, upfront estimate', sentiment: 'positive' },
-      { tagKey: 'on_time_delivery', label: 'Vehicle ready on time', sentiment: 'positive' },
-      { tagKey: 'clean_car', label: 'Returned clean', sentiment: 'positive' },
-      { tagKey: 'standard_parts', label: 'Genuine spare parts', sentiment: 'neutral' },
-      { tagKey: 'delayed_delivery', label: 'Delivery delayed', sentiment: 'negative' },
-      { tagKey: 'surprise_charges', label: 'Unexpected extra charges', sentiment: 'negative' },
-      { tagKey: 'repeat_problem', label: 'Issue came back', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a customer write a factual Google Review for an auto service centre.',
       'Rules:',
@@ -376,17 +222,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'education',
     name: 'Coaching & Education',
     description: 'Tuition centres, coaching institutes, and skill-learning academies.',
-    tags: [
-      { tagKey: 'excellent_teachers', label: 'Excellent teachers', sentiment: 'positive' },
-      { tagKey: 'clear_lessons', label: 'Clear, well-structured lessons', sentiment: 'positive' },
-      { tagKey: 'doubt_support', label: 'Good doubt-clearing support', sentiment: 'positive' },
-      { tagKey: 'study_material', label: 'Helpful study material', sentiment: 'positive' },
-      { tagKey: 'supportive_staff', label: 'Supportive staff', sentiment: 'positive' },
-      { tagKey: 'batch_size', label: 'Comfortable batch size', sentiment: 'neutral' },
-      { tagKey: 'fast_pace', label: 'Fast-paced classes', sentiment: 'negative' },
-      { tagKey: 'poor_communication', label: 'Unclear schedule updates', sentiment: 'negative' },
-      { tagKey: 'crowded_class', label: 'Overcrowded classroom', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a student or parent write an honest Google Review for a coaching or education centre.',
       'Rules:',
@@ -401,17 +236,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'pet_care',
     name: 'Pet Care',
     description: 'Veterinary clinics, pet grooming salons, boarding, and pet stores.',
-    tags: [
-      { tagKey: 'gentle_handling', label: 'Gentle with pets', sentiment: 'positive' },
-      { tagKey: 'knowledgeable_vet', label: 'Knowledgeable vet', sentiment: 'positive' },
-      { tagKey: 'clean_facility', label: 'Clean facility', sentiment: 'positive' },
-      { tagKey: 'clear_advice', label: 'Clear care advice', sentiment: 'positive' },
-      { tagKey: 'good_grooming', label: 'Great grooming finish', sentiment: 'positive' },
-      { tagKey: 'fair_pricing', label: 'Fair pricing', sentiment: 'neutral' },
-      { tagKey: 'long_wait', label: 'Long wait with pet', sentiment: 'negative' },
-      { tagKey: 'anxious_pets', label: 'Pet seemed stressed', sentiment: 'negative' },
-      { tagKey: 'poor_followup', label: 'Slow follow-up on reports', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a pet parent write a warm, honest Google Review for a pet care business.',
       'Rules:',
@@ -426,17 +250,6 @@ const DEFAULT_CATEGORIES: Array<{
     slug: 'other',
     name: 'General Business',
     description: 'Clinics, studios, agencies, fitness centers, and local service providers.',
-    tags: [
-      { tagKey: 'professional_team', label: 'Professional team', sentiment: 'positive' },
-      { tagKey: 'clear_communication', label: 'Clear communication', sentiment: 'positive' },
-      { tagKey: 'timely_service', label: 'Timely service', sentiment: 'positive' },
-      { tagKey: 'clean_space', label: 'Clean & welcoming space', sentiment: 'positive' },
-      { tagKey: 'smooth_experience', label: 'Smooth overall experience', sentiment: 'positive' },
-      { tagKey: 'fair_pricing', label: 'Transparent pricing', sentiment: 'neutral' },
-      { tagKey: 'standard_turnaround', label: 'Standard turnaround', sentiment: 'neutral' },
-      { tagKey: 'communication_delay', label: 'Slow follow-up', sentiment: 'negative' },
-      { tagKey: 'service_delay', label: 'Service took longer than expected', sentiment: 'negative' },
-    ],
     systemPrompt: [
       'You are helping a customer write an honest, clear Google Review for a local business.',
       'Rules:',
@@ -454,71 +267,21 @@ export async function ensureCatalogSeeded(): Promise<void> {
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
     try {
-      // One statement per table: the database is a network round trip away, so seeding row by row
-      // (about 70 queries) used to stall the first request after every server start for several seconds.
       await db
-        .insert(categoryCatalog)
+        .insert(promptTemplates)
         .values(
           DEFAULT_CATEGORIES.map((catDef) => ({
-            slug: catDef.slug,
-            name: catDef.name,
-            description: catDef.description,
+            categorySlug: catDef.slug,
+            templateKey: CATEGORY_PROMPT_KEY_MAP[catDef.slug],
+            version: 1,
+            systemPrompt: catDef.systemPrompt,
             isActive: true,
+            createdByUid: 'system-seed',
           }))
         )
-        .onConflictDoNothing({ target: categoryCatalog.slug });
-
-      const catRows = await db
-        .select({ id: categoryCatalog.id, slug: categoryCatalog.slug })
-        .from(categoryCatalog)
-        .where(
-          inArray(
-            categoryCatalog.slug,
-            DEFAULT_CATEGORIES.map((catDef) => catDef.slug)
-          )
-        );
-      const categoryIdBySlug = new Map(catRows.map((row) => [row.slug, row.id]));
-
-      const tagRows = DEFAULT_CATEGORIES.flatMap((catDef) => {
-        const categoryId = categoryIdBySlug.get(catDef.slug);
-        return categoryId === undefined
-          ? []
-          : catDef.tags.map((tagDef) => ({
-              categoryId,
-              tagKey: tagDef.tagKey,
-              label: tagDef.label,
-              sentiment: tagDef.sentiment,
-              isCore: true,
-              isActive: true,
-              version: 1,
-            }));
-      });
-
-      await Promise.all([
-        tagRows.length > 0
-          ? db
-              .insert(categoryTags)
-              .values(tagRows)
-              .onConflictDoNothing({
-                target: [categoryTags.categoryId, categoryTags.tagKey, categoryTags.version],
-              })
-          : null,
-        db
-          .insert(promptTemplates)
-          .values(
-            DEFAULT_CATEGORIES.map((catDef) => ({
-              categorySlug: catDef.slug,
-              templateKey: CATEGORY_PROMPT_KEY_MAP[catDef.slug],
-              version: 1,
-              systemPrompt: catDef.systemPrompt,
-              isActive: true,
-              createdByUid: 'system-seed',
-            }))
-          )
-          .onConflictDoNothing({
-            target: [promptTemplates.templateKey, promptTemplates.version],
-          }),
-      ]);
+        .onConflictDoNothing({
+          target: [promptTemplates.templateKey, promptTemplates.version],
+        });
     } catch (err) {
       seedPromise = null;
       throw err;
@@ -550,174 +313,16 @@ export interface HubLinkInput {
   isEnabled: boolean;
 }
 
-export async function listCategoriesWithTags(includeInactive = false) {
-  await ensureCatalogSeeded();
-  const categories = await db.select().from(categoryCatalog).orderBy(asc(categoryCatalog.id));
-  const tags = includeInactive
-    ? await db.select().from(categoryTags).orderBy(asc(categoryTags.id))
-    : await db
-        .select()
-        .from(categoryTags)
-        .where(eq(categoryTags.isActive, true))
-        .orderBy(asc(categoryTags.id));
-
-  return categories.map((cat) => ({
-    ...cat,
-    tags: tags.filter((t) => t.categoryId === cat.id),
+// Business categories are fixed in code. The API keeps this shape for the shop profile screen.
+export async function listCategoriesWithTags() {
+  return DEFAULT_CATEGORIES.map((cat, index) => ({
+    id: index + 1,
+    slug: cat.slug,
+    name: cat.name,
+    description: cat.description,
+    isActive: true,
+    tags: [],
   }));
-}
-
-export async function upsertCategoryAdmin(
-  admin: UserProfile,
-  input: {
-    slug: BusinessCategorySlug;
-    name: string;
-    description: string;
-    isActive: boolean;
-  }
-) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can manage categories.', 403);
-  }
-  await ensureCatalogSeeded();
-
-  const existing = await db
-    .select()
-    .from(categoryCatalog)
-    .where(eq(categoryCatalog.slug, input.slug))
-    .limit(1);
-
-  if (existing[0]) {
-    const [updated] = await db
-      .update(categoryCatalog)
-      .set({
-        name: input.name,
-        description: input.description,
-        isActive: input.isActive,
-        updatedAt: new Date(),
-      })
-      .where(eq(categoryCatalog.id, existing[0].id))
-      .returning();
-
-    await recordAuditLog({
-      actorUid: admin.uid,
-      actorEmail: admin.email,
-      action: 'category.update',
-      targetType: 'category',
-      targetId: updated.slug,
-      metadata: { isActive: updated.isActive },
-    });
-    return updated;
-  }
-
-  const [created] = await db.insert(categoryCatalog).values(input).returning();
-  return created;
-}
-
-export async function createCategoryTagAdmin(
-  admin: UserProfile,
-  input: {
-    categoryId: number;
-    tagKey: string;
-    label: string;
-    sentiment: TagSentiment;
-    isCore: boolean;
-    isActive: boolean;
-  }
-) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can create experience tags.', 403);
-  }
-  await ensureCatalogSeeded();
-
-  const cat = await db
-    .select()
-    .from(categoryCatalog)
-    .where(eq(categoryCatalog.id, input.categoryId))
-    .limit(1);
-  if (!cat[0]) {
-    throw new DomainError('Category not found.', 404);
-  }
-
-  const existingVersions = await db
-    .select({ version: categoryTags.version })
-    .from(categoryTags)
-    .where(
-      and(eq(categoryTags.categoryId, input.categoryId), eq(categoryTags.tagKey, input.tagKey))
-    )
-    .orderBy(desc(categoryTags.version))
-    .limit(1);
-
-  const nextVersion = (existingVersions[0]?.version ?? 0) + 1;
-
-  const [created] = await db
-    .insert(categoryTags)
-    .values({
-      categoryId: input.categoryId,
-      tagKey: input.tagKey,
-      label: input.label,
-      sentiment: input.sentiment,
-      isCore: input.isCore,
-      isActive: input.isActive,
-      version: nextVersion,
-    })
-    .returning();
-
-  await recordAuditLog({
-    actorUid: admin.uid,
-    actorEmail: admin.email,
-    action: 'category_tag.create',
-    targetType: 'category_tag',
-    targetId: String(created.id),
-    metadata: { categoryId: input.categoryId, tagKey: input.tagKey, version: nextVersion },
-  });
-
-  return created;
-}
-
-export async function updateCategoryTagAdmin(
-  admin: UserProfile,
-  tagId: number,
-  input: {
-    label?: string;
-    sentiment?: TagSentiment;
-    isCore?: boolean;
-    isActive?: boolean;
-  }
-) {
-  if (admin.role !== 'admin') {
-    throw new DomainError('Only Super Admin can update experience tags.', 403);
-  }
-  const existing = await db
-    .select()
-    .from(categoryTags)
-    .where(eq(categoryTags.id, tagId))
-    .limit(1);
-  if (!existing[0]) {
-    throw new DomainError('Experience tag not found.', 404);
-  }
-
-  const [updated] = await db
-    .update(categoryTags)
-    .set({
-      label: input.label ?? existing[0].label,
-      sentiment: input.sentiment ?? existing[0].sentiment,
-      isCore: input.isCore ?? existing[0].isCore,
-      isActive: input.isActive ?? existing[0].isActive,
-    })
-    .where(eq(categoryTags.id, tagId))
-    .returning();
-
-  await recordAuditLog({
-    actorUid: admin.uid,
-    actorEmail: admin.email,
-    action: 'category_tag.update',
-    targetType: 'category_tag',
-    targetId: String(updated.id),
-    metadata: { isActive: updated.isActive, label: updated.label },
-  });
-
-  return updated;
 }
 
 export async function getBusinessUsageSummary(businessId: number, monthlyAiQuota: number) {
@@ -1630,7 +1235,6 @@ export async function linkQrCodesToBusinessAdmin(
       businessId: biz.id,
       ownerUid: biz.ownerUid,
       businessName: biz.name,
-      hubMode: true,
       status: 'active',
       updatedAt: new Date(),
     })
@@ -1699,11 +1303,7 @@ async function assembleBusinessHubPayload(
     ? (businessRow.categorySlug as BusinessCategorySlug)
     : 'other';
 
-  const [catRows, rawLinks, linkedQrs] = await Promise.all([
-    db
-      .select()
-      .from(categoryCatalog)
-      .where(inArray(categoryCatalog.slug, [categorySlug, 'other'])),
+  const [rawLinks, linkedQrs] = await Promise.all([
     db
       .select({
         id: businessLinks.id,
@@ -1723,20 +1323,6 @@ async function assembleBusinessHubPayload(
       .where(eq(qrCodes.businessId, businessRow.id))
       .limit(1),
   ]);
-
-  const catRow = catRows.find((c) => c.slug === categorySlug) ?? catRows.find((c) => c.slug === 'other');
-  const activeTags = catRow
-    ? await db
-        .select({
-          id: categoryTags.id,
-          tagKey: categoryTags.tagKey,
-          label: categoryTags.label,
-          sentiment: categoryTags.sentiment,
-        })
-        .from(categoryTags)
-        .where(and(eq(categoryTags.categoryId, catRow.id), eq(categoryTags.isActive, true)))
-        .orderBy(asc(categoryTags.id))
-    : [];
 
   const googleReviewLink = rawLinks.find((l) => l.linkType === 'google_review' && l.isEnabled);
 
@@ -1767,10 +1353,7 @@ async function assembleBusinessHubPayload(
       linkType: l.linkType as HubLinkType,
     })),
     googleReviewUrl: googleReviewLink?.destinationUrl ?? null,
-    tags: activeTags.map((t) => ({
-      ...t,
-      sentiment: t.sentiment as TagSentiment,
-    })),
+    tags: [],
   };
 }
 
@@ -1841,11 +1424,7 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
     ? (businessRow.categorySlug as BusinessCategorySlug)
     : 'other';
 
-  const [catRows, designRow, scopedLinks] = await Promise.all([
-    db
-      .select()
-      .from(categoryCatalog)
-      .where(inArray(categoryCatalog.slug, [categorySlug, 'other'])),
+  const [designRow, scopedLinks] = await Promise.all([
     db
       .select({ design: qrPageDesigns.design })
       .from(qrPageDesigns)
@@ -1866,20 +1445,6 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
       .where(or(linkScope(businessRow.id, null), linkScope(businessRow.id, qr.id)))
       .orderBy(asc(businessLinks.displayOrder), asc(businessLinks.id)),
   ]);
-
-  const catRow = catRows.find((c) => c.slug === categorySlug) ?? catRows.find((c) => c.slug === 'other');
-  const activeTags = catRow
-    ? await db
-        .select({
-          id: categoryTags.id,
-          tagKey: categoryTags.tagKey,
-          label: categoryTags.label,
-          sentiment: categoryTags.sentiment,
-        })
-        .from(categoryTags)
-        .where(and(eq(categoryTags.categoryId, catRow.id), eq(categoryTags.isActive, true)))
-        .orderBy(asc(categoryTags.id))
-    : [];
 
   // A box with its own links shows those instead of the shop links.
   const hasOwnLinks = scopedLinks.some((l) => l.qrCodeId === qr.id);
@@ -1917,10 +1482,7 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
     })),
     googleReviewUrl: rawLinks.find((l) => l.linkType === 'google_review')?.destinationUrl ?? null,
     design: normalizePageDesign(designRow[0]?.design),
-    tags: activeTags.map((t) => ({
-      ...t,
-      sentiment: t.sentiment as TagSentiment,
-    })),
+    tags: [],
   };
 }
 
@@ -2130,19 +1692,4 @@ export async function getBusinessHubAnalytics(
       clicks: val.clicks,
     })),
   };
-}
-
-export async function getCategoryTagsCountBySlug(slug: BusinessCategorySlug): Promise<number> {
-  await ensureCatalogSeeded();
-  const [cat] = await db
-    .select({ id: categoryCatalog.id })
-    .from(categoryCatalog)
-    .where(eq(categoryCatalog.slug, slug))
-    .limit(1);
-  if (!cat) return 0;
-  const [row] = await db
-    .select({ cnt: sql<number>`count(*)::int` })
-    .from(categoryTags)
-    .where(and(eq(categoryTags.categoryId, cat.id), eq(categoryTags.isActive, true)));
-  return row?.cnt ?? 0;
 }

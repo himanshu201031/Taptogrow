@@ -14,10 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  CategoryDistributionChart,
-  DailyScanTrendChart,
-} from '../../components/DashboardCharts.tsx';
+import { DailyScanTrendChart } from '../../components/DashboardCharts.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { useDashboardEntrance } from '../../lib/animations.ts';
 import { apiFetch } from '../../lib/api.ts';
@@ -160,8 +157,8 @@ export function AdminOverviewPage() {
             className="group rounded-3xl bg-[#68EF3F] hover:bg-[#56DC2E] p-5 text-[#0B0B0C] transition-all hover:-translate-y-0.5 flex items-center justify-between"
           >
             <div>
-              <div className="text-sm font-semibold">QR Boxes</div>
-              <div className="text-[11px] text-black/65 mt-0.5">All boxes across shops</div>
+              <div className="text-sm font-semibold">QR Stands</div>
+              <div className="text-[11px] text-black/65 mt-0.5">All QR stands across shops</div>
             </div>
             <QrCode className="size-5 text-[#0B0B0C] group-hover:scale-110 transition-transform" />
           </Link>
@@ -201,39 +198,22 @@ export function AdminOverviewPage() {
         </div>
 
         {/* Platform Recharts Analytics Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7">
-            <DailyScanTrendChart
-              title="Platform Daily Scan Trends"
-              data={analytics?.dailySeries ?? []}
-              loading={loadingAnalytics}
-              days={days}
-              onDaysChange={setDays}
-              headerAction={
-                <Link
-                  href="/admin/analytics"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#68EF3F] hover:underline whitespace-nowrap"
-                >
-                  <span>Full analytics</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </Link>
-              }
-            />
-          </div>
-
-          <div className="lg:col-span-5">
-            <CategoryDistributionChart
-              title="Platform Category Distribution"
-              data={analytics?.byCategory ?? []}
-              loading={loadingAnalytics}
-              headerAction={
-                <Link href="/admin/qr-codes" className="text-xs font-medium text-[#68EF3F] hover:underline whitespace-nowrap">
-                  All QR boxes
-                </Link>
-              }
-            />
-          </div>
-        </div>
+        <DailyScanTrendChart
+          title="Platform Daily Scan Trends"
+          data={analytics?.dailySeries ?? []}
+          loading={loadingAnalytics}
+          days={days}
+          onDaysChange={setDays}
+          headerAction={
+            <Link
+              href="/admin/analytics"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#68EF3F] hover:underline whitespace-nowrap"
+            >
+              <span>Full analytics</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          }
+        />
 
       </div>
     </WorkspaceShell>

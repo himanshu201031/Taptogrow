@@ -10,10 +10,7 @@ export const GET = adminRoute<{ id: string }>(async ({ request, params, profile 
   const tpl = await findQrTemplate(request, detail);
 
   if (!tpl || (profile.role !== 'admin' && !tpl.isPublished)) {
-    throw new HttpError('No compatible published template found.', 404);
-  }
-  if (!tpl.compatibleCategories.includes(detail.qrCode.category)) {
-    throw new HttpError('Template is not compatible with this QR category.', 400);
+    throw new HttpError('No published print template found.', 404);
   }
 
   const svg = await generateTemplateCompositeSvg({

@@ -1,6 +1,6 @@
 import { count, desc, eq } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
-import { auditLogs, destinationChangeLogs } from '../../db/schema.ts';
+import { auditLogs } from '../../db/schema.ts';
 import { csvCell } from '../csv.ts';
 
 type AuditLogRow = typeof auditLogs.$inferSelect;

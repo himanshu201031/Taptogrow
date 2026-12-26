@@ -4,7 +4,7 @@ import { animateTemplateSwap, useTemplatePreviewEntrance } from '../lib/animatio
 import { apiFetch, downloadAuthorizedFile, fetchAuthorizedText } from '../lib/api.ts';
 import type { QrCodeDto, QrTemplateDto } from '../types/domain.ts';
 import { CollapsibleSection } from './CollapsibleSection.tsx';
-import { ReviewPrintCardsPanel } from './ReviewPrintCardsPanel.tsx';
+import { CustomStandStudio } from './CustomStandStudio.tsx';
 
 export function QrPrintStudio(props: {
   qrCode: QrCodeDto;
@@ -28,15 +28,13 @@ export function QrPrintStudio(props: {
   useEffect(() => {
     let active = true;
     setLoadingTemplates(true);
-    apiFetch<{ templates: QrTemplateDto[] }>(
-      `/api/public/templates?category=${encodeURIComponent(qrCode.category)}`
-    )
+    apiFetch<{ templates: QrTemplateDto[] }>('/api/public/templates')
       .then((res) => {
         if (!active) return;
         setTemplates(res.templates);
-        if (!selectedTemplateId && res.templates.length > 0) {
-          setSelectedTemplateId(res.templates[0].id);
-        }
+        setSelectedTemplateId((current) =>
+          res.templates.some((tpl) => tpl.id === current) ? current : (res.templates[0]?.id ?? null)
+        );
       })
       .catch((err) => {
         if (!active) return;
@@ -49,26 +47,31 @@ export function QrPrintStudio(props: {
     return () => {
       active = false;
     };
-  }, [qrCode.category, selectedTemplateId]);
+  }, []);
+
+  const activeTemplate = templates.find((t) => t.id === selectedTemplateId) ?? null;
+  const usingDefaultTemplate = activeTemplate !== null && qrCode.templateId !== activeTemplate.id;
 
   useEffect(() => {
-    if (!selectedTemplateId) return;
+    setPreviewObjectUrl(null);
+    if (!activeTemplate) {
+      setLoadingPreview(false);
+      return;
+    }
+    const templateId = activeTemplate.id;
     let active = true;
     let createdUrl: string | null = null;
     setLoadingPreview(true);
     setError(null);
 
     fetchAuthorizedText(
-      `/api/qr-codes/${qrCode.id}/preview.svg?templateId=${selectedTemplateId}`
+      `/api/qr-codes/${qrCode.id}/preview.svg?templateId=${templateId}`
     )
       .then((svgText) => {
         if (!active) return;
         const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
         createdUrl = URL.createObjectURL(blob);
-        setPreviewObjectUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev);
-          return createdUrl;
-        });
+        setPreviewObjectUrl(createdUrl);
         animateTemplateSwap(specimenRef.current);
       })
       .catch((err) => {
@@ -85,9 +88,7 @@ export function QrPrintStudio(props: {
         URL.revokeObjectURL(createdUrl);
       }
     };
-  }, [qrCode.id, selectedTemplateId, qrCode.businessName, qrCode.destinationLabel]);
-
-  const activeTemplate = templates.find((t) => t.id === selectedTemplateId) ?? null;
+  }, [qrCode.id, activeTemplate?.id, qrCode.businessName, qrCode.destinationLabel]);
 
   const handleSelectTemplate = async (templateId: number) => {
     setSelectedTemplateId(templateId);
@@ -120,19 +121,11 @@ export function QrPrintStudio(props: {
     }
   };
 
-  const templateQuery = selectedTemplateId ? `?templateId=${selectedTemplateId}` : '';
+  const templateQuery = activeTemplate ? `?templateId=${activeTemplate.id}` : '';
 
   return (
     <div className="space-y-6">
-      <CollapsibleSection
-        storageKey="print-cards"
-        anchorId="print-cards"
-        title="Print Cards"
-        description="White, Black and Hub cards with this box's QR, ready to customise and print"
-        icon={<Printer className="w-4 h-4" aria-hidden="true" />}
-      >
-        <ReviewPrintCardsPanel qrCode={qrCode} />
-      </CollapsibleSection>
+      <CustomStandStudio qrCode={qrCode} />
 
       <CollapsibleSection
         storageKey="print-templates"
@@ -166,6 +159,11 @@ export function QrPrintStudio(props: {
             {error}
           </div>
         )}
+        {usingDefaultTemplate && !error && (
+          <div className="mt-4 text-sm text-[#FFB37A] bg-[#1E140E] border border-[#FFB37A]/35 rounded-2xl px-4 py-2.5">
+            This box has no saved template. The default template is selected. Pick a template below to save one.
+          </div>
+        )}
         {statusMessage && (
           <div className="mt-4 text-sm text-[#58B58C] bg-[#0F241B] border border-[#58B58C]/35 rounded-2xl px-4 py-2.5">
             {statusMessage}
@@ -191,7 +189,7 @@ export function QrPrintStudio(props: {
               </div>
             ) : templates.length === 0 ? (
               <div className="text-sm text-white/55 border border-white/[0.12] rounded-2xl p-4 bg-[#141418]">
-                No published templates match this category yet.
+                No published templates are available yet.
               </div>
             ) : (
               <div className="space-y-2">
@@ -229,12 +227,12 @@ export function QrPrintStudio(props: {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  disabled={!selectedTemplateId || downloadingKey !== null}
+                  disabled={!activeTemplate || downloadingKey !== null}
                   onClick={() =>
                     handleDownload(
                       'pdf',
                       `/api/qr-codes/${qrCode.id}/export.pdf${templateQuery}`,
-                      `trusttap-${qrCode.publicCode}.pdf`
+                      `taptogrow-${qrCode.publicCode}.pdf`
                     )
                   }
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl transition-colors whitespace-nowrap"
@@ -249,12 +247,12 @@ export function QrPrintStudio(props: {
 
                 <button
                   type="button"
-                  disabled={!selectedTemplateId || downloadingKey !== null}
+                  disabled={!activeTemplate || downloadingKey !== null}
                   onClick={() =>
                     handleDownload(
                       'a4',
                       `/api/qr-codes/${qrCode.id}/export-a4.pdf${templateQuery}`,
-                      `trusttap-${qrCode.publicCode}-a4-sheet.pdf`
+                      `taptogrow-${qrCode.publicCode}-a4-sheet.pdf`
                     )
                   }
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-[#2E43FF] hover:bg-[#3d50ff] disabled:opacity-50 rounded-xl transition-colors whitespace-nowrap"

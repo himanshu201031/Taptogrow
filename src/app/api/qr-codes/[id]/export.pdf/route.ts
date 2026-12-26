@@ -8,8 +8,8 @@ export const GET = adminRoute<{ id: string }>(async ({ request, params, profile 
   const id = requireId(params.id, 'Invalid QR code ID.');
   const detail = await getQrByIdForUser(id, profile);
   const tpl = await findQrTemplate(request, detail);
-  if (!isExportableTemplate(tpl, profile, detail.qrCode.category)) {
-    throw new HttpError('Compatible published print template not found.', 400);
+  if (!isExportableTemplate(tpl, profile)) {
+    throw new HttpError('Published print template not found.', 400);
   }
 
   const pdfBytes = await generateSingleTemplatePdf({
@@ -18,6 +18,6 @@ export const GET = adminRoute<{ id: string }>(async ({ request, params, profile 
     template: tpl,
   });
   return fileResponse(pdfBytes, 'application/pdf', {
-    filename: `trusttap-${detail.qrCode.publicCode}-${tpl.slug}.pdf`,
+    filename: `taptogrow-${detail.qrCode.publicCode}-${tpl.slug}.pdf`,
   });
 });

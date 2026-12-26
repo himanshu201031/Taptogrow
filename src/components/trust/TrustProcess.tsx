@@ -4,12 +4,9 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, ArrowUpRight, Check } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const WORLD_W = 1200;
-const WORLD_H = 1920;
 
 interface ProcessStep {
   n: string;
@@ -17,8 +14,6 @@ interface ProcessStep {
   body: string;
   img: string;
   alt: string;
-  x: number;
-  y: number;
 }
 
 const PROCESS_STEPS: readonly ProcessStep[] = [
@@ -28,8 +23,6 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     body: 'Tell us about your business, your preferred stand style, and the digital links you want to share. Send us your business name, logo, brand colours, and Google Review link.',
     img: '/assets/taptogrow/process-01-brief.webp',
     alt: 'Business owner sharing brand notes, colour swatches and a QR code sheet at a desk',
-    x: 1030,
-    y: 250,
   },
   {
     n: '02',
@@ -37,8 +30,6 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     body: 'We create a personalised stand design that reflects your brand identity. Review the layout, colours, logo placement, and QR code before approving the design.',
     img: '/assets/taptogrow/process-02-design.webp',
     alt: 'Designer tablet showing a stand layout beside a clear acrylic stand on a desk',
-    x: 205,
-    y: 590,
   },
   {
     n: '03',
@@ -46,8 +37,6 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     body: 'Once your design is approved, we configure your digital business page, generate your unique QR code, and set up the NFC functionality to connect customers to your selected links.',
     img: '/assets/taptogrow/process-03-setup.webp',
     alt: 'Laptop and phone showing a link page with a QR code next to an acrylic NFC stand',
-    x: 995,
-    y: 930,
   },
   {
     n: '04',
@@ -55,8 +44,6 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     body: 'We prepare your customised stand and carefully check the print quality, finish, QR code readability, NFC functionality, and digital links before dispatch.',
     img: '/assets/taptogrow/process-04-quality.webp',
     alt: 'White-gloved hands checking the print quality and edges of an acrylic QR stand',
-    x: 210,
-    y: 1270,
   },
   {
     n: '05',
@@ -64,113 +51,44 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     body: 'Your finished stand is securely packed and delivered to your business. We provide guidance on placement and demonstrate how customers can tap or scan to access your links.',
     img: '/assets/taptogrow/process-05-delivery.webp',
     alt: 'Packed kraft box with a wrapped acrylic stand ready for delivery',
-    x: 1020,
-    y: 1470,
   },
   {
     n: '06',
     title: 'Start Connecting With Customers',
-    body: 'Place your TapToGrow stand at your reception, counter, or checkout area. Give customers a convenient way to discover your business, connect on social media, and leave honest Google reviews.',
+    body: 'Place your Taptogrow stand at your reception, counter, or checkout area. Give customers a convenient way to discover your business, connect on social media, and leave honest Google reviews.',
     img: '/assets/taptogrow/process-06-connect.webp',
     alt: 'Customer tapping a phone on a clear acrylic NFC stand at a hotel reception counter',
-    x: 590,
-    y: 1630,
   },
 ];
 
-const ROUTE = [
-  { x: 1030, y: 250 },
-  { x: 615, y: 420 },
-  { x: 205, y: 590 },
-  { x: 600, y: 760 },
-  { x: 995, y: 930 },
-  { x: 600, y: 1100 },
-  { x: 210, y: 1270 },
-  { x: 600, y: 1370 },
-  { x: 1020, y: 1470 },
-  { x: 830, y: 1560 },
-  { x: 590, y: 1630 },
-];
+const TOTAL_STEPS = String(PROCESS_STEPS.length).padStart(2, '0');
 
-interface Footprint {
-  x: number;
-  y: number;
-  rot: number;
-}
-
-function buildFootprints(): Footprint[] {
-  const samples: { x: number; y: number }[] = [];
-  for (let i = 0; i < ROUTE.length - 1; i++) {
-    const p0 = ROUTE[Math.max(0, i - 1)];
-    const p1 = ROUTE[i];
-    const p2 = ROUTE[i + 1];
-    const p3 = ROUTE[Math.min(ROUTE.length - 1, i + 2)];
-    const steps = 48;
-    for (let s = 0; s < steps; s++) {
-      const t = s / steps;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      samples.push({
-        x:
-          0.5 *
-          (2 * p1.x +
-            (-p0.x + p2.x) * t +
-            (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
-            (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
-        y:
-          0.5 *
-          (2 * p1.y +
-            (-p0.y + p2.y) * t +
-            (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
-            (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
-      });
-    }
-  }
-  samples.push(ROUTE[ROUTE.length - 1]);
-
-  const prints: Footprint[] = [];
-  const gap = 112;
-  let travelled = 0;
-  let nextAt = 36;
-  let side = 1;
-
-  for (let i = 1; i < samples.length; i++) {
-    const a = samples[i - 1];
-    const b = samples[i];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    travelled += Math.hypot(dx, dy);
-    if (travelled < nextAt) continue;
-
-    const angle = Math.atan2(dy, dx);
-    const nx = Math.cos(angle + Math.PI / 2);
-    const ny = Math.sin(angle + Math.PI / 2);
-    const offset = 20 * side;
-    prints.push({
-      x: b.x + nx * offset,
-      y: b.y + ny * offset,
-      rot: (angle * 180) / Math.PI + 90 + side * 7,
-    });
-    side *= -1;
-    nextAt += gap;
-  }
-  return prints;
-}
-
-const FOOTPRINTS = buildFootprints();
-
-function FootprintGlyph({ className, footprint = false }: { className?: string; footprint?: boolean }) {
+function FootprintGlyph({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 40"
-      fill="currentColor"
-      aria-hidden="true"
-      className={className}
-      data-footprint={footprint ? '' : undefined}
-    >
+    <svg viewBox="0 0 24 40" fill="currentColor" aria-hidden="true" className={className}>
       <path d="M12 1.5c4.1 0 7.2 3.3 7.2 8.3 0 2.8-.8 5.1-2.3 6.7-1.3 1.4-2.1 2.8-2.4 4.4-.3 1.5-1.1 2.5-2.5 2.5s-2.2-1-2.5-2.5c-.3-1.6-1.1-3-2.4-4.4-1.5-1.6-2.3-3.9-2.3-6.7 0-5 3.1-8.3 7.2-8.3Z" />
       <path d="M12 28.2c3.2 0 5.6 2.4 5.6 5.7 0 3.4-2 5.9-5.6 5.9s-5.6-2.5-5.6-5.9c0-3.3 2.4-5.7 5.6-5.7Z" />
     </svg>
+  );
+}
+
+function ProcessCtas({ ctaHref, mailto }: { ctaHref: string; mailto: string }) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Link
+        href={ctaHref}
+        className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#E7FF25] px-6 text-sm font-semibold text-[#1C1C1C] transition-[background-color,box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:bg-[#d6ee1b] hover:shadow-[0_16px_32px_-16px_rgba(231,255,37,0.7)]"
+      >
+        Get Your Custom Stand
+        <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+      </Link>
+      <a
+        href={mailto}
+        className="inline-flex h-12 items-center gap-2 rounded-full border border-[#F9F9F9]/25 px-6 text-sm font-semibold text-[#F9F9F9] transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5 hover:border-[#F9F9F9]/45 hover:bg-[#F9F9F9]/10"
+      >
+        Contact Our Team
+      </a>
+    </div>
   );
 }
 
@@ -183,64 +101,100 @@ interface TrustProcessProps {
 export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustProcessProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const desktopRef = useRef<HTMLDivElement>(null);
+  const mobileRef = useRef<HTMLOListElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
   const ctaHref = isSignedIn ? workspacePath : '#get-started';
-  const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent('Question about a custom TapToGrow stand')}`;
+  const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent('Question about a custom Taptogrow stand')}`;
 
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const steps = Array.from(section.querySelectorAll<HTMLElement>('[data-process-step]'));
+    if (!steps.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        if (!visible.length) return;
+        const center = window.innerHeight / 2;
+        let nearest = visible[0];
+        let nearestDistance = Infinity;
+        for (const entry of visible) {
+          const rect = entry.boundingClientRect;
+          const distance = Math.abs(rect.top + rect.height / 2 - center);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = entry;
+          }
+        }
+        const index = Number((nearest.target as HTMLElement).dataset.stepIndex);
+        if (!Number.isNaN(index)) setActive(index);
+      },
+      { rootMargin: '-38% 0px -38% 0px', threshold: 0 },
+    );
+
+    steps.forEach((step) => observer.observe(step));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const desktop = desktopRef.current;
+    const mobile = mobileRef.current;
+    if (!desktop || !mobile) return;
+
     const mm = gsap.matchMedia();
 
-    mm.add(
-      '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
-      () => {
-        const desktop = desktopRef.current;
-        if (!desktop) return;
-
-        const prints = gsap.utils.toArray<SVGElement>('[data-footprint]', desktop);
-        if (prints.length) {
-          gsap.set(prints, { transformOrigin: '50% 50%', autoAlpha: 0, scale: 0.5, y: 6 });
-          gsap.to(prints, {
-            autoAlpha: 1,
-            scale: 1,
-            y: 0,
-            duration: 0.6,
-            stagger: 0.16,
-            ease: 'power1.out',
-            scrollTrigger: {
-              trigger: desktop,
-              start: 'top 72%',
-              end: 'bottom 84%',
-              scrub: 0.6,
-            },
-          });
-        }
-
-        gsap.utils.toArray<HTMLElement>('[data-process-node]', desktop).forEach((node) => {
-          gsap.from(node, {
-            y: 26,
-            autoAlpha: 0,
-            duration: 0.6,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: node, start: 'top 88%', once: true },
-          });
-        });
-      },
-      sectionRef,
-    );
-
-    mm.add(
-      '(max-width: 1023px) and (prefers-reduced-motion: no-preference)',
-      () => {
-        gsap.from('[data-process-mobile] li', {
-          y: 24,
+    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+      const stage = stageRef.current;
+      if (stage) {
+        gsap.from(stage, {
+          y: 44,
           autoAlpha: 0,
-          duration: 0.6,
-          stagger: 0.08,
+          duration: 0.9,
           ease: 'power3.out',
-          scrollTrigger: { trigger: '[data-process-mobile]', start: 'top 82%', once: true },
+          clearProps: 'transform,opacity,visibility',
+          scrollTrigger: { trigger: desktop, start: 'top 78%', once: true },
         });
-      },
-      sectionRef,
-    );
+      }
+
+      gsap.utils.toArray<HTMLElement>('[data-process-step]', desktop).forEach((step) => {
+        gsap.from(step, {
+          y: 38,
+          autoAlpha: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility',
+          scrollTrigger: { trigger: step, start: 'top 86%', once: true },
+        });
+      });
+    });
+
+    mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
+      const line = mobile.querySelector<HTMLElement>('[data-process-line-fill]');
+      if (line) {
+        gsap.fromTo(
+          line,
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            ease: 'none',
+            scrollTrigger: { trigger: mobile, start: 'top 70%', end: 'bottom 70%', scrub: 0.5 },
+          },
+        );
+      }
+
+      gsap.utils.toArray<HTMLElement>('[data-process-step]', mobile).forEach((step) => {
+        gsap.from(step, {
+          y: 30,
+          autoAlpha: 0,
+          duration: 0.65,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility',
+          scrollTrigger: { trigger: step, start: 'top 88%', once: true },
+        });
+      });
+    });
 
     return () => mm.revert();
   }, []);
@@ -251,122 +205,228 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
       id="process"
       className="relative overflow-clip rounded-t-[36px] bg-[#005840] py-16 text-[#F9F9F9] sm:rounded-t-[48px] sm:py-24"
     >
-      <div className="trust-dark trust-wrap">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="process-aura absolute -right-28 top-10 size-[460px] rounded-full bg-[#E7FF25]/[0.08] blur-3xl" />
+        <div className="process-aura absolute -left-36 top-1/2 size-[560px] -translate-y-1/2 rounded-full bg-[#12A37C]/20 blur-3xl [animation-delay:-4.5s]" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E7FF25]/40 to-transparent" />
+      </div>
+
+      <div className="trust-dark trust-wrap relative">
         <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between" data-reveal>
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">Our Process</p>
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
+              <span className="relative flex size-1.5" aria-hidden="true">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#E7FF25] opacity-60 motion-reduce:hidden" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-[#E7FF25]" />
+              </span>
+              Our Process
+            </p>
             <h2 className="trust-h2 mt-3 text-[#F9F9F9]">From Your Brand to a Ready-to-Use Stand</h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#F9F9F9]/70 sm:text-lg">
-              Getting your customised TapToGrow stand is simple. We handle the design, digital setup, personalisation, and
+              Getting your customised Taptogrow stand is simple. We handle the design, digital setup, personalisation, and
               preparation so you can focus on running your business.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href={ctaHref}
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#E7FF25] px-6 text-sm font-semibold text-[#1C1C1C] transition-colors hover:bg-[#d6ee1b]"
-            >
-              Get Your Custom Stand
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-            <a
-              href={mailto}
-              className="inline-flex h-12 items-center gap-2 rounded-full border border-[#F9F9F9]/25 px-6 text-sm font-semibold text-[#F9F9F9] transition-colors hover:bg-[#F9F9F9]/10"
-            >
-              Contact Our Team
-            </a>
+          <ProcessCtas ctaHref={ctaHref} mailto={mailto} />
+        </div>
+      </div>
+
+      <div
+        ref={desktopRef}
+        className="trust-dark trust-wrap relative mt-14 hidden lg:grid lg:grid-cols-12 lg:gap-10 xl:gap-14"
+      >
+        <ol className="relative col-span-7">
+          {PROCESS_STEPS.map((step, index) => {
+            const isActive = active === index;
+            return (
+              <li
+                key={step.n}
+                data-process-step
+                data-step-index={index}
+                className="flex min-h-[40vh] items-center py-4"
+              >
+                <article
+                  className={`relative w-full overflow-hidden rounded-[26px] border p-6 pl-8 transition-[background-color,border-color,box-shadow,opacity,translate] duration-500 ease-out xl:p-7 xl:pl-9 ${
+                    isActive
+                      ? 'translate-x-1.5 border-[#E7FF25]/40 bg-[#0B6A4E]/75 opacity-100 shadow-[0_30px_60px_-34px_rgba(0,0,0,0.7)]'
+                      : 'border-[#F9F9F9]/8 bg-[#004A35]/25 opacity-55 hover:border-[#F9F9F9]/20 hover:opacity-90'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -right-1 top-1 select-none font-mono text-[84px] font-semibold leading-none tracking-[-0.08em] transition-colors duration-500 ${
+                      isActive ? 'text-[#E7FF25]/15' : 'text-[#F9F9F9]/[0.045]'
+                    }`}
+                  >
+                    {step.n}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-y-6 left-0 w-[3px] rounded-r-full bg-[#E7FF25] transition-transform duration-500 ease-out ${
+                      isActive ? 'scale-y-100' : 'scale-y-0'
+                    }`}
+                  />
+                  <div className="relative flex items-center gap-3">
+                    <span
+                      className={`grid size-9 place-items-center rounded-full border font-mono text-[11px] font-semibold transition-colors duration-500 ${
+                        isActive
+                          ? 'border-[#E7FF25] bg-[#E7FF25] text-[#1C1C1C]'
+                          : 'border-[#E7FF25]/35 bg-[#005840] text-[#E7FF25]'
+                      }`}
+                    >
+                      {step.n}
+                    </span>
+                    <span aria-hidden="true" className="h-px w-7 bg-[#F9F9F9]/15" />
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F9F9F9]/45">
+                      Step {step.n} of {TOTAL_STEPS}
+                    </span>
+                  </div>
+                  <h3 className="relative mt-4 max-w-md text-2xl font-medium leading-tight tracking-tight text-[#F9F9F9] xl:text-[28px]">
+                    {step.title}
+                  </h3>
+                  <p className="relative mt-3 max-w-lg text-sm leading-relaxed text-[#F9F9F9]/70 xl:text-[15px]">
+                    {step.body}
+                  </p>
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="col-span-5">
+          <div className="sticky top-24 xl:top-28">
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="process-aura pointer-events-none absolute -inset-8 -z-10 rounded-[48px] bg-[radial-gradient(circle_at_30%_20%,rgba(231,255,37,0.16),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(16,138,101,0.45),transparent_60%)] blur-2xl"
+              />
+              <FootprintGlyph className="process-float pointer-events-none absolute -left-6 top-16 z-0 hidden w-7 text-[#E7FF25]/70 xl:block" />
+              <FootprintGlyph className="process-float process-float-delayed pointer-events-none absolute -right-7 bottom-16 z-0 hidden w-9 text-[#E7FF25]/50 xl:block" />
+
+              <div
+                ref={stageRef}
+                className="relative z-10 overflow-hidden rounded-[32px] border border-[#F9F9F9]/12 bg-[#004A35]/95 p-2.5 shadow-[0_36px_80px_-36px_rgba(0,0,0,0.75)] backdrop-blur-sm"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden rounded-[24px] bg-[#003A29]">
+                  {PROCESS_STEPS.map((step, index) => (
+                    <img
+                      key={step.n}
+                      src={step.img}
+                      alt={step.alt}
+                      width={760}
+                      height={475}
+                      loading="lazy"
+                      decoding="async"
+                      aria-hidden={index !== active || undefined}
+                      className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale,filter] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        index === active ? 'scale-100 opacity-100 blur-0' : 'scale-[1.08] opacity-0 blur-[2px]'
+                      }`}
+                    />
+                  ))}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,40,29,0)_35%,rgba(0,40,29,0.88)_100%)]"
+                  />
+                  <div
+                    key={PROCESS_STEPS[active].n}
+                    className="process-caption absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6"
+                  >
+                    <div>
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
+                        Step {PROCESS_STEPS[active].n} / {TOTAL_STEPS}
+                      </span>
+                      <p className="mt-1.5 max-w-xs text-xl font-medium leading-snug tracking-tight text-[#F9F9F9]">
+                        {PROCESS_STEPS[active].title}
+                      </p>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="hidden size-11 shrink-0 place-items-center rounded-full border border-[#E7FF25]/40 bg-[#005840]/70 text-[#E7FF25] backdrop-blur-sm sm:grid"
+                    >
+                      <FootprintGlyph className="size-5" />
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 px-3 pb-2 pt-4">
+                  <div aria-hidden="true" className="flex flex-1 items-center gap-1.5">
+                    {PROCESS_STEPS.map((step, index) => (
+                      <span key={step.n} className="relative h-1 flex-1 overflow-hidden rounded-full bg-[#F9F9F9]/12">
+                        <span
+                          className={`absolute inset-0 origin-left rounded-full bg-[#E7FF25] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                            index <= active ? 'scale-x-100' : 'scale-x-0'
+                          }`}
+                        />
+                      </span>
+                    ))}
+                  </div>
+                  <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#F9F9F9]">
+                    {PROCESS_STEPS[active].n}
+                    <span className="text-[#F9F9F9]/35"> / {TOTAL_STEPS}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="trust-dark trust-wrap relative">
-        <div ref={desktopRef} className="relative mt-14 hidden h-[1920px] lg:block">
-          {FOOTPRINTS.map((p, index) => (
+        <ol ref={mobileRef} className="relative mt-10 space-y-5 pl-10 lg:hidden">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-3 top-2 w-px -translate-x-1/2 bg-[#F9F9F9]/15"
+          >
             <span
-              key={index}
-              aria-hidden="true"
-              className="pointer-events-none absolute z-0 block w-[24px] xl:w-[30px]"
-              style={{
-                left: `${((p.x / WORLD_W) * 100).toFixed(2)}%`,
-                top: `${((p.y / WORLD_H) * 100).toFixed(2)}%`,
-                transform: `translate(-50%, -50%) rotate(${p.rot.toFixed(2)}deg)`,
-              }}
-            >
-              <FootprintGlyph footprint className="block w-full text-[#E7FF25] opacity-70" />
-            </span>
-          ))}
-
-          {PROCESS_STEPS.map((step) => (
-            <div
-              key={step.n}
-              className="absolute z-10 flex w-[252px] justify-center xl:w-[268px]"
-              style={{
-                left: `${((step.x / WORLD_W) * 100).toFixed(2)}%`,
-                top: `${((step.y / WORLD_H) * 100).toFixed(2)}%`,
-                transform: 'translate(-50%, -50%)',
-              }}
-            >
-              <div data-process-node className="flex w-full flex-col items-center gap-2.5 text-center">
-              <span
-                aria-hidden="true"
-                className="relative z-10 flex size-9 items-center justify-center rounded-full border border-[#E7FF25]/40 bg-[#005840] text-[#E7FF25] shadow-[0_0_0_5px_rgba(231,255,37,0.14)]"
-              >
-                <FootprintGlyph className="size-4" />
-              </span>
-              <article className="w-full overflow-hidden rounded-2xl border border-[#F9F9F9]/12 bg-[#004A35]/95 text-left shadow-[0_24px_50px_-24px_rgba(0,0,0,0.55)] backdrop-blur-sm">
-                <div className="aspect-[16/10] w-full overflow-hidden">
-                  <img
-                    src={step.img}
-                    alt={step.alt}
-                    width={760}
-                    height={475}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="p-4">
-                  <span className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#E7FF25]">{step.n}</span>
-                  <h3 className="mt-1.5 text-base font-medium leading-snug tracking-tight text-[#F9F9F9]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#F9F9F9]/70">{step.body}</p>
-                </div>
-              </article>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <ol data-process-mobile className="relative ml-3 mt-10 space-y-6 border-l border-[#E7FF25]/25 pl-7 lg:hidden">
-          {PROCESS_STEPS.map((step) => (
-            <li key={step.n} className="relative">
-              <span
-                aria-hidden="true"
-                className="absolute -left-[40px] top-0 grid size-6 place-items-center rounded-full bg-[#005840] text-[#E7FF25] ring-2 ring-[#E7FF25]/40"
-              >
-                <FootprintGlyph className="size-3.5" />
-              </span>
-              <article className="overflow-hidden rounded-2xl border border-[#F9F9F9]/12 bg-[#004A35]/80">
-                <div className="aspect-[16/9] w-full overflow-hidden">
-                  <img
-                    src={step.img}
-                    alt={step.alt}
-                    width={760}
-                    height={475}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="p-4 sm:p-5">
-                  <span className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#E7FF25]">{step.n}</span>
-                  <h3 className="mt-1.5 text-lg font-medium leading-snug tracking-tight text-[#F9F9F9]">{step.title}</h3>
-                  <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#F9F9F9]/70">{step.body}</p>
-                </div>
-              </article>
-            </li>
-          ))}
+              data-process-line-fill
+              className="absolute inset-0 origin-top bg-gradient-to-b from-[#E7FF25] to-[#E7FF25]/35"
+            />
+          </span>
+          {PROCESS_STEPS.map((step, index) => {
+            const isActive = active === index;
+            return (
+              <li key={step.n} data-process-step data-step-index={index} className="relative">
+                <span
+                  aria-hidden="true"
+                  className={`absolute -left-10 top-5 grid size-6 place-items-center rounded-full border transition-all duration-500 ${
+                    isActive
+                      ? 'scale-110 border-[#E7FF25] bg-[#E7FF25] text-[#1C1C1C] shadow-[0_0_0_5px_rgba(231,255,37,0.16)]'
+                      : 'border-[#E7FF25]/40 bg-[#005840] text-[#E7FF25]'
+                  }`}
+                >
+                  <FootprintGlyph className="size-3" />
+                </span>
+                <article
+                  className={`overflow-hidden rounded-[22px] border transition-[background-color,border-color,box-shadow] duration-500 ease-out ${
+                    isActive
+                      ? 'border-[#E7FF25]/45 bg-[#004A35] shadow-[0_24px_50px_-28px_rgba(0,0,0,0.7)]'
+                      : 'border-[#F9F9F9]/10 bg-[#004A35]/65'
+                  }`}
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#003A29]">
+                    <img
+                      src={step.img}
+                      alt={step.alt}
+                      width={760}
+                      height={475}
+                      loading="lazy"
+                      decoding="async"
+                      className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        isActive ? 'scale-105' : 'scale-100'
+                      }`}
+                    />
+                    <span className="absolute left-4 top-4 rounded-full border border-[#E7FF25]/25 bg-[#005840]/80 px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.2em] text-[#E7FF25] backdrop-blur-sm">
+                      STEP {step.n}
+                    </span>
+                  </div>
+                  <div className="p-4 sm:p-5">
+                    <h3 className="text-lg font-medium leading-snug tracking-tight text-[#F9F9F9]">{step.title}</h3>
+                    <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#F9F9F9]/70">{step.body}</p>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
         </ol>
       </div>
 
@@ -377,7 +437,7 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
         >
           <div>
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
-              Let&apos;s create your custom stand
+              Ready when you are
             </p>
             <p className="mt-2 text-xl font-medium tracking-tight text-[#F9F9F9] sm:text-2xl">
               Let&apos;s Create Your Custom Stand
@@ -386,21 +446,7 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
               Give your business a professional way to connect with customers, one tap or scan at a time.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href={ctaHref}
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#E7FF25] px-6 text-sm font-semibold text-[#1C1C1C] transition-colors hover:bg-[#d6ee1b]"
-            >
-              Get Your Custom Stand
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-            <a
-              href={mailto}
-              className="inline-flex h-12 items-center rounded-full border border-[#F9F9F9]/25 px-6 text-sm font-medium text-[#F9F9F9] transition-colors hover:bg-[#F9F9F9]/10"
-            >
-              Contact Our Team
-            </a>
-          </div>
+          <ProcessCtas ctaHref={ctaHref} mailto={mailto} />
         </div>
       </div>
     </section>
@@ -471,7 +517,7 @@ export function TrustStory({ isSignedIn, workspacePath, supportEmail }: TrustSto
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <a
-              href="#how"
+              href="#process"
               className="inline-flex h-12 items-center rounded-full border border-[#1C1C1C]/15 bg-white px-6 text-sm font-semibold text-[#1C1C1C] transition-colors hover:border-[#1C1C1C]/40"
             >
               See how it works

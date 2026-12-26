@@ -24,7 +24,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- FolioQR Interactive Isometric Hero & Bento Theme ---------- */
+/* ---------- Taptogrow Interactive Isometric Hero & Bento Theme ---------- */
 :root {
   --color-fqr-page: #000000;
   --color-fqr-surface: #0b0b0d;
@@ -273,39 +273,6 @@
 @container (max-width: 640px) {
   .folio-stage-apps {
     display: none;
-  }
-}
-
-.qr-print-portal {
-  display: none;
-}
-
-@media print {
-  body.printing-qr-cards > *:not(.qr-print-portal) {
-    display: none !important;
-  }
-
-  body.printing-qr-cards {
-    background: #ffffff !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  body.printing-qr-cards > .qr-print-portal {
-    display: flex !important;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 16mm;
-    width: 100%;
-    padding: 10mm;
-    background: #ffffff;
-  }
-
-  .qr-print-card-sheet {
-    width: 90mm;
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }
 
@@ -1062,13 +1029,64 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   }
 }
 
+/* ---------- Process section ---------- */
+.process-aura {
+  animation: process-aura 9s ease-in-out infinite;
+}
+
+@keyframes process-aura {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.process-caption {
+  animation: process-caption-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes process-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.process-float {
+  animation: process-float 7s ease-in-out infinite;
+}
+
+.process-float-delayed {
+  animation-delay: -3.5s;
+}
+
+@keyframes process-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-10deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-14px) rotate(10deg);
+    opacity: 0.95;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trust-hero-glow,
-  .trust-menu {
+  .trust-menu,
+  .process-aura,
+  .process-caption,
+  .process-float {
     animation: none;
-  }
-
-  .trust-phone-idle {
-    display: none;
   }
 }

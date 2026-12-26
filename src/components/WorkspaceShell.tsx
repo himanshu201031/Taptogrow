@@ -46,7 +46,7 @@ const CUSTOMER_NAV: NavItem[] = [
 const ADMIN_NAV: NavItem[] = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, iconColor: 'text-[#68EF3F]' },
   { label: 'Businesses', to: '/admin/businesses', icon: Building2, iconColor: 'text-[#68EF3F]' },
-  { label: 'QR Boxes', to: '/admin/qr-codes', icon: QrCode, iconColor: 'text-[#68EF3F]' },
+  { label: 'QR Stands', to: '/admin/qr-codes', icon: QrCode, iconColor: 'text-[#68EF3F]' },
   { label: 'Batches & Export', to: '/admin/batches', icon: Layers, iconColor: 'text-[#A9B2FF]' },
   { label: 'Analytics', to: '/admin/analytics', icon: BarChart3, iconColor: 'text-[#58B58C]' },
   { label: 'Users', to: '/admin/users', icon: Users, iconColor: 'text-white/75' },
@@ -64,7 +64,7 @@ export function WorkspaceShell(props: {
   children: ReactNode;
 }) {
   const { mode, breadcrumb, action, children } = props;
-  const { profile, logout, impersonating } = useAuth();
+  const { profile, logout, impersonating, refreshProfile } = useAuth();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [returningToAdmin, setReturningToAdmin] = useState(false);
@@ -97,6 +97,8 @@ export function WorkspaceShell(props: {
     setReturningToAdmin(true);
     try {
       await apiFetch('/api/admin/impersonation/stop', { method: 'POST' });
+      // Load the admin profile before leaving so the next page does not use the cached customer profile.
+      await refreshProfile();
     } finally {
       window.location.assign('/admin');
     }

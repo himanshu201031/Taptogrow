@@ -151,7 +151,7 @@ export function PageStudio(props: {
       await props.onAddLink({ linkType, label, destinationUrl: linkUrl.trim() });
       setLinkLabel('');
       setLinkUrl('');
-      setLinkNotice(`"${label}" is now on this box's page.`);
+      setLinkNotice(`"${label}" is now on this QR stand's page.`);
     } catch (err) {
       setLinkError(err instanceof Error ? err.message : 'Unable to add the link.');
     } finally {
@@ -165,8 +165,8 @@ export function PageStudio(props: {
         <div>
           <h2 className="text-base font-semibold text-white">Page Studio</h2>
           <p className="text-xs text-white/60 mt-1">
-            Design the page this box opens. Stickers, images and text labels can be dragged on the
-            preview.
+            Design the page this QR stand opens. Stickers, images and text labels can be
+            dragged on the preview.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export function PageStudio(props: {
               </div>
               <div>
                 <label htmlFor="ps-title" className={LABEL_CLASS}>
-                  Title on this box
+                  Title on this QR stand
                 </label>
                 <input
                   id="ps-title"
@@ -259,7 +259,7 @@ export function PageStudio(props: {
               </div>
               <div>
                 <label htmlFor="ps-tagline" className={LABEL_CLASS}>
-                  Tagline on this box
+                  Tagline on this QR stand
                 </label>
                 <input
                   id="ps-tagline"
@@ -431,9 +431,9 @@ export function PageStudio(props: {
             <p className="text-[11px] text-white/50 leading-relaxed">
               {props.usesShopLinks
                 ? props.linkCount > 0
-                  ? 'This box currently shows the shop links. Adding a link here gives the box its own list: the shop links are copied in and your new link is added to them.'
-                  : 'The link is added to this box only and goes live straight away.'
-                : `This box has ${props.linkCount} link${props.linkCount === 1 ? '' : 's'} of its own. New links go live straight away; edit, reorder or remove them under "Links on This Box" below.`}
+                  ? 'This QR stand currently shows the shop links. Adding a link here gives the QR stand its own list: the shop links are copied in and your new link is added to them.'
+                  : 'The link is added to this QR stand only and goes live straight away.'
+                : `This QR stand has ${props.linkCount} link${props.linkCount === 1 ? '' : 's'} of its own. New links go live straight away; edit, reorder or remove them under "Links on This Stand" below.`}
             </p>
           </form>
         )}

@@ -12,7 +12,7 @@ export interface PublicQrDecision {
   live: boolean;
 }
 
-// Permanent QR box URL: /q/:code always renders the shop's page (or a status page).
+// Permanent QR box URL: /q/:code renders the linked shop's page.
 export async function resolvePublicQr(code: string): Promise<PublicQrDecision> {
   const resolution = await getPublicQrByCode(code);
   if (!resolution.found) {
@@ -28,11 +28,11 @@ export async function resolvePublicQr(code: string): Promise<PublicQrDecision> {
 
 export async function recordScanForPublicCode(publicCode: string, userAgent?: string): Promise<void> {
   const rows = await db
-    .select({ id: qrCodes.id, category: qrCodes.category })
+    .select({ id: qrCodes.id })
     .from(qrCodes)
     .where(eq(qrCodes.publicCode, publicCode))
     .limit(1);
   if (rows[0]) {
-    await recordScanEvent(rows[0].id, rows[0].category, userAgent);
+    await recordScanEvent(rows[0].id, 'box', userAgent);
   }
 }

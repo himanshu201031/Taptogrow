@@ -1,18 +1,15 @@
 'use client';
 
 import {
-  ArrowDown,
-  ArrowUp,
   Building2,
+  Download,
   ExternalLink,
-  Link2,
   Loader2,
   Plus,
   Power,
   PowerOff,
   QrCode,
   Save,
-  Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -22,19 +19,16 @@ import { useConfirm } from '../../components/ConfirmDialog.tsx';
 import { BusinessLogoUploader } from '../../components/shop/BusinessLogoUploader.tsx';
 import { ThemePresetPicker } from '../../components/shop/ThemePresetPicker.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
-import { apiFetch } from '../../lib/api.ts';
+import { apiFetch, downloadAuthorizedFile } from '../../lib/api.ts';
 import { parseLoginIdentifier, PASSWORD_MIN_LENGTH } from '../../lib/validation/auth.ts';
 import {
   BUSINESS_CATEGORIES,
   BUSINESS_CATEGORY_OPTION_LABELS,
-  HUB_LINK_LABELS,
-  HUB_LINK_TYPES,
   REVIEW_LANGUAGES,
   REVIEW_LANGUAGE_LABELS,
   categoryDisplayName,
   validateBusinessBannerInput,
   type BusinessCategorySlug,
-  type HubLinkType,
   type ReviewLanguage,
   type SmartHubThemePreset,
 } from '../../lib/validation/qr.ts';
@@ -53,13 +47,6 @@ interface AdminBusinessItem extends BusinessDto {
   usage: BusinessUsageDto;
 }
 
-interface EditableLink {
-  linkType: HubLinkType;
-  label: string;
-  destinationUrl: string;
-  isEnabled: boolean;
-}
-
 interface SaveBusinessResponse {
   business: BusinessDto;
   ownerLogin: { login: string; created: boolean } | null;
@@ -68,12 +55,10 @@ interface SaveBusinessResponse {
 export function AdminBusinessesPage() {
   const [businesses, setBusinesses] = useState<AdminBusinessItem[]>([]);
   const [users, setUsers] = useState<UserProfileDto[]>([]);
-  const [allQrs, setAllQrs] = useState<QrCodeDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [selectedId, setSelectedId] = useState<number | 'new'>('new');
   const [name, setName] = useState('');
   const [categorySlug, setCategorySlug] = useState<BusinessCategorySlug>('cafe');
   const [categoryCustomName, setCategoryCustomName] = useState('');
@@ -83,7 +68,9 @@ export function AdminBusinessesPage() {
   const [themePreset, setThemePreset] = useState<SmartHubThemePreset>('black');
   const [isPublished, setIsPublished] = useState(true);
   const [createNewBox, setCreateNewBox] = useState(true);
+  const [firstStandLabel, setFirstStandLabel] = useState('');
   const [createdQr, setCreatedQr] = useState<{ id: number; publicCode: string; permanentUrl: string } | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [ownerUid, setOwnerUid] = useState('');
   const [ownerLoginId, setOwnerLoginId] = useState('');
   const [ownerLoginPassword, setOwnerLoginPassword] = useState('');
@@ -93,89 +80,41 @@ export function AdminBusinessesPage() {
   const confirm = useConfirm();
   const router = useRouter();
 
-  const [links, setLinks] = useState<EditableLink[]>([]);
-  const [savingLinks, setSavingLinks] = useState(false);
-
-  const [qrToLinkId, setQrToLinkId] = useState<number | ''>('');
-  const [linkingQr, setLinkingQr] = useState(false);
-
-  const populateForm = useCallback((biz: AdminBusinessItem | null) => {
-    if (!biz) {
-      setSelectedId('new');
-      setName('');
-      setCategorySlug('cafe');
-      setCategoryCustomName('');
-      setBranchName('');
-      setDescription('');
-      setBannerUrl('');
-      setThemePreset('black');
-      setIsPublished(true);
-      setCreateNewBox(true);
-      setCreatedQr(null);
-      setOwnerUid('');
-      setPreferredLanguages(['en', 'hi', 'hinglish']);
-      setLinks([
-        {
-          linkType: 'google_review',
-          label: 'Leave a Google Review',
-          destinationUrl: '',
-          isEnabled: true,
-        },
-      ]);
-      return;
-    }
-    setSelectedId(biz.id);
-    setName(biz.name);
-    setCategorySlug(biz.categorySlug);
-    setCategoryCustomName(biz.categoryCustomName ?? '');
-    setBranchName(biz.branchName ?? '');
-    setDescription(biz.description ?? '');
-    setBannerUrl(biz.bannerUrl ?? '');
-    setThemePreset(biz.themePreset ?? 'black');
-    setIsPublished(biz.isPublished ?? true);
-    setOwnerUid(biz.ownerUid);
-    setPreferredLanguages(
-      biz.preferredLanguages?.length ? biz.preferredLanguages : ['en', 'hi', 'hinglish']
-    );
-    setLinks(
-      biz.links.map((l) => ({
-        linkType: l.linkType,
-        label: l.label,
-        destinationUrl: l.destinationUrl,
-        isEnabled: l.isEnabled,
-      }))
-    );
+  const resetForm = useCallback(() => {
+    setName('');
+    setCategorySlug('cafe');
+    setCategoryCustomName('');
+    setBranchName('');
+    setDescription('');
+    setBannerUrl('');
+    setThemePreset('black');
+    setIsPublished(true);
+    setCreateNewBox(true);
+    setFirstStandLabel('');
+    setCreatedQr(null);
+    setOwnerUid('');
+    setPreferredLanguages(['en', 'hi', 'hinglish']);
   }, []);
 
-  const loadAll = useCallback(
-    (keepId?: number) => {
-      setLoading(true);
-      setError(null);
-      Promise.all([
-        apiFetch<{ businesses: AdminBusinessItem[] }>('/api/admin/businesses'),
-        apiFetch<{ users: UserProfileDto[] }>('/api/admin/users'),
-        apiFetch<{ qrCodes: QrCodeDto[] }>('/api/qr-codes'),
-      ])
-        .then(([bizRes, usersRes, qrRes]) => {
-          setBusinesses(bizRes.businesses);
-          setUsers(usersRes.users);
-          setAllQrs(qrRes.qrCodes);
-          const target =
-            keepId !== undefined
-              ? bizRes.businesses.find((b) => b.id === keepId)
-              : undefined;
-          if (target) populateForm(target);
-        })
-        .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load businesses.'))
-        .finally(() => setLoading(false));
-    },
-    [populateForm]
-  );
+  const loadAll = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    Promise.all([
+      apiFetch<{ businesses: AdminBusinessItem[] }>('/api/admin/businesses'),
+      apiFetch<{ users: UserProfileDto[] }>('/api/admin/users'),
+    ])
+      .then(([bizRes, usersRes]) => {
+        setBusinesses(bizRes.businesses);
+        setUsers(usersRes.users);
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load businesses.'))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
-    populateForm(null);
+    resetForm();
     loadAll();
-  }, [loadAll, populateForm]);
+  }, [loadAll, resetForm]);
 
   const handleSaveBusiness = async (e: FormEvent) => {
     e.preventDefault();
@@ -210,16 +149,10 @@ export function AdminBusinessesPage() {
         ownerLogin: loginId ? { identifier: loginId, password: ownerLoginPassword } : undefined,
         preferredLanguages,
       };
-      const res =
-        selectedId === 'new'
-          ? await apiFetch<SaveBusinessResponse>('/api/admin/businesses', {
-              method: 'POST',
-              body: JSON.stringify(payload),
-            })
-          : await apiFetch<SaveBusinessResponse>(`/api/admin/businesses/${selectedId}`, {
-              method: 'PATCH',
-              body: JSON.stringify(payload),
-            });
+      const res = await apiFetch<SaveBusinessResponse>('/api/admin/businesses', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
       let noticeText = !res.ownerLogin
         ? 'Business tenant saved.'
         : res.ownerLogin.created
@@ -227,13 +160,15 @@ export function AdminBusinessesPage() {
           : `Business tenant saved. Password reset for the existing account ${res.ownerLogin.login}.`;
 
       let createdBox: { id: number; publicCode: string; permanentUrl: string } | null = null;
-      if (selectedId === 'new' && createNewBox) {
+      if (createNewBox) {
         try {
           const qrRes = await apiFetch<{ qrCode: QrCodeDto; permanentUrl: string }>(
             `/api/admin/businesses/${res.business.id}/generate-qr`,
             {
               method: 'POST',
-              body: JSON.stringify({ label: `${name.trim()} Main Box` }),
+              body: JSON.stringify({
+                label: firstStandLabel.trim() || `${name.trim()} Main Stand`,
+              }),
             }
           );
           createdBox = {
@@ -241,23 +176,41 @@ export function AdminBusinessesPage() {
             publicCode: qrRes.qrCode.publicCode,
             permanentUrl: qrRes.permanentUrl,
           };
-          noticeText += ` New dynamic QR box ${createdBox.publicCode} created and linked to this shop.`;
+          noticeText += ` New dynamic QR stand ${createdBox.publicCode} created and linked to this shop.`;
         } catch (qrErr) {
-          noticeText += ` The shop was saved, but the new QR box failed: ${
+          noticeText += ` The shop was saved, but the new QR stand failed: ${
             qrErr instanceof Error ? qrErr.message : 'unknown error'
-          }. Create one from QR Boxes.`;
+          }. Create one from QR Stands.`;
         }
       }
 
+      resetForm();
       setCreatedQr(createdBox);
       setNotice(noticeText);
       setOwnerLoginId('');
       setOwnerLoginPassword('');
-      loadAll(res.business.id);
+      setFirstStandLabel('');
+      loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save business.');
     } finally {
       setSavingBiz(false);
+    }
+  };
+
+  const handleDownloadPrintPdf = async () => {
+    if (!createdQr) return;
+    setDownloadingPdf(true);
+    setError(null);
+    try {
+      await downloadAuthorizedFile(
+        `/api/qr-codes/${createdQr.id}/export.pdf`,
+        `taptogrow-${createdQr.publicCode}.pdf`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to download the print file.');
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -267,7 +220,7 @@ export function AdminBusinessesPage() {
     const ok = await confirm({
       title: disable ? `Disable "${biz.name}"?` : `Enable "${biz.name}"?`,
       message: disable
-        ? 'Customers will not see this shop page or its QR boxes until you enable it again. The shop data and links are kept.'
+        ? 'Customers will not see this shop page or its QR stands until you enable it again. The shop data and links are kept.'
         : 'Customers can open this shop page again when it is published.',
       confirmLabel: disable ? 'Disable' : 'Enable',
       cancelLabel: 'Keep it',
@@ -293,65 +246,6 @@ export function AdminBusinessesPage() {
     }
   };
 
-  const handleSaveLinks = async () => {
-    if (selectedId === 'new') return;
-    setSavingLinks(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await apiFetch(`/api/admin/businesses/${selectedId}/links`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          links: links.map((l, idx) => ({
-            linkType: l.linkType,
-            label: l.label.trim() || HUB_LINK_LABELS[l.linkType],
-            destinationUrl: l.destinationUrl.trim(),
-            displayOrder: idx,
-            isEnabled: l.isEnabled,
-          })),
-        }),
-      });
-      setNotice('Smart Hub link stack updated.');
-      loadAll(selectedId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save Smart Hub links.');
-    } finally {
-      setSavingLinks(false);
-    }
-  };
-
-  const handleAttachQr = async () => {
-    if (selectedId === 'new' || !qrToLinkId) return;
-    setLinkingQr(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await apiFetch(`/api/admin/businesses/${selectedId}/link-qrs`, {
-        method: 'POST',
-        body: JSON.stringify({ qrCodeIds: [Number(qrToLinkId)] }),
-      });
-      setQrToLinkId('');
-      setNotice('QR code attached to business in Smart Hub mode.');
-      loadAll(selectedId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to attach QR code.');
-    } finally {
-      setLinkingQr(false);
-    }
-  };
-
-  const moveLink = (idx: number, delta: -1 | 1) => {
-    const nextIdx = idx + delta;
-    if (nextIdx < 0 || nextIdx >= links.length) return;
-    const copy = [...links];
-    const [removed] = copy.splice(idx, 1);
-    copy.splice(nextIdx, 0, removed);
-    setLinks(copy);
-  };
-
-  const selectedBiz =
-    selectedId !== 'new' ? businesses.find((b) => b.id === selectedId) ?? null : null;
-
   return (
     <WorkspaceShell
       mode="admin"
@@ -359,11 +253,11 @@ export function AdminBusinessesPage() {
       action={
         <button
           type="button"
-          onClick={() => populateForm(null)}
+          onClick={() => resetForm()}
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Business</span>
+          <span>New Shop + Stand</span>
         </button>
       }
     >
@@ -389,16 +283,29 @@ export function AdminBusinessesPage() {
               <div className="flex items-center gap-2 text-sm text-white">
                 <QrCode className="h-4 w-4 text-[#68EF3F]" aria-hidden="true" />
                 <span>
-                  New dynamic QR box:{' '}
+                  New dynamic QR stand:{' '}
                   <span className="font-mono font-semibold text-[#68EF3F]">{createdQr.publicCode}</span>
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  disabled={downloadingPdf}
+                  onClick={() => void handleDownloadPrintPdf()}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#68EF3F] px-3 py-1.5 font-semibold text-[#0B0B0C] hover:bg-[#56DC2E] disabled:opacity-50"
+                >
+                  {downloadingPdf ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Download className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>Download Print PDF</span>
+                </button>
                 <a
                   href={`/q/${encodeURIComponent(createdQr.publicCode)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#68EF3F] px-3 py-1.5 font-semibold text-[#0B0B0C] hover:bg-[#56DC2E]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.14] bg-white/[0.06] px-3 py-1.5 font-medium text-white/80 hover:bg-white/[0.10]"
                 >
                   <span>Open Smart Hub</span>
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -407,7 +314,7 @@ export function AdminBusinessesPage() {
                   href={`/admin/qr-codes/${createdQr.id}`}
                   className="rounded-lg border border-white/[0.14] bg-white/[0.06] px-3 py-1.5 font-medium text-white/80 hover:bg-white/[0.10]"
                 >
-                  Open Box Page
+                  Open QR Stand Page
                 </Link>
               </div>
             </div>
@@ -425,14 +332,11 @@ export function AdminBusinessesPage() {
                   <div className="p-6 text-xs text-white/50">No businesses created yet.</div>
                 ) : (
                   businesses.map((biz) => {
-                    const active = biz.id === selectedId;
                     const enabled = biz.isActive !== false;
                     return (
                       <div
                         key={biz.id}
-                        className={`group flex items-stretch transition-colors ${
-                          active ? 'bg-[#0B1A09]' : 'hover:bg-white/[0.04]'
-                        }`}
+                        className="group flex items-stretch transition-colors hover:bg-white/[0.04]"
                       >
                         <button
                           type="button"
@@ -441,7 +345,7 @@ export function AdminBusinessesPage() {
                           title="Open Smart Hub page editor"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className={`text-sm font-semibold truncate ${active ? 'text-[#68EF3F]' : 'text-white'}`}>
+                            <span className="text-sm font-semibold truncate text-white">
                               {biz.name}
                             </span>
                             <span className="text-[11px] font-mono text-white/55 shrink-0">
@@ -497,36 +401,8 @@ export function AdminBusinessesPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.10]">
                   <div className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
-                    <h1 className="text-base font-semibold text-white">
-                      {selectedId === 'new' ? 'Create Business Tenant' : `Manage: ${name}`}
-                    </h1>
-                    {selectedBiz && (
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-semibold rounded ${
-                          selectedBiz.isActive === false
-                            ? 'bg-[#230E18] text-[#FF77B4]'
-                            : selectedBiz.isPublished
-                              ? 'bg-[#0F241B] text-[#58B58C]'
-                              : 'bg-[#2A2110] text-[#FFB37A]'
-                        }`}
-                      >
-                        {selectedBiz.isActive === false
-                          ? 'Disabled'
-                          : selectedBiz.isPublished
-                            ? 'Published'
-                            : 'Draft'}
-                      </span>
-                    )}
+                    <h1 className="text-base font-semibold text-white">New Shop + First Stand</h1>
                   </div>
-                  {selectedBiz && (
-                    <Link
-                      href={`/admin/businesses/${selectedBiz.id}/links`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl"
-                    >
-                      <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Edit Smart Hub Page</span>
-                    </Link>
-                  )}
                 </div>
 
                 <form onSubmit={handleSaveBusiness} className="mt-4 space-y-4">
@@ -668,27 +544,44 @@ export function AdminBusinessesPage() {
                   <label className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.12] bg-[#141418] p-3 cursor-pointer">
                     <span className="text-xs">
                       <span className="block font-semibold text-white">Published</span>
-                      <span className="text-white/55">Customers see this page after scanning your QR boxes.</span>
+                      <span className="text-white/55">Customers see this page after scanning your QR stands.</span>
                     </span>
                     <Checkbox checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} />
                   </label>
 
-                  {selectedId === 'new' && (
-                    <label className="flex items-start justify-between gap-3 rounded-2xl border border-[#68EF3F]/30 bg-[#0B1712] p-3 cursor-pointer">
-                      <span className="text-xs">
-                        <span className="block font-semibold text-white">
-                          Create a new dynamic QR box now
+                  <label className="flex items-start justify-between gap-3 rounded-2xl border border-[#68EF3F]/30 bg-[#0B1712] p-3 cursor-pointer">
+                        <span className="text-xs">
+                          <span className="block font-semibold text-white">
+                            Create a new dynamic QR stand now
+                          </span>
+                          <span className="text-white/55">
+                            Makes one dynamic QR stand linked to this shop, ready to print. Its link never changes.
+                          </span>
                         </span>
-                        <span className="text-white/55">
-                          Makes one dynamic QR box linked to this shop, ready to print. Its link never changes.
-                        </span>
-                      </span>
-                      <Checkbox
-                        checked={createNewBox}
-                        onChange={(e) => setCreateNewBox(e.target.checked)}
-                      />
-                    </label>
-                  )}
+                        <Checkbox
+                          checked={createNewBox}
+                          onChange={(e) => setCreateNewBox(e.target.checked)}
+                        />
+                      </label>
+                      {createNewBox && (
+                        <div>
+                          <label htmlFor="first-stand-label" className="block text-xs font-medium text-white/75 mb-1">
+                            First stand label (optional)
+                          </label>
+                          <input
+                            id="first-stand-label"
+                            type="text"
+                            maxLength={120}
+                            value={firstStandLabel}
+                            onChange={(e) => setFirstStandLabel(e.target.value)}
+                            placeholder={`${name.trim() || 'Shop name'} Main Stand`}
+                            className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35"
+                          />
+                          <p className="mt-1.5 text-[11px] text-white/45">
+                            Only admins see this. It helps tell stands apart in lists and analytics.
+                          </p>
+                        </div>
+                      )}
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -726,209 +619,10 @@ export function AdminBusinessesPage() {
                     className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
                   >
                     {savingBiz ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                    <span>{selectedId === 'new' ? 'Create Business' : 'Update Business'}</span>
+                    <span>{createNewBox ? 'Create Shop + First Stand' : 'Create Shop'}</span>
                   </button>
                 </form>
               </section>
-
-              {selectedBiz && (
-                <>
-                  {/* Multi-Link Smart Hub Manager */}
-                  <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 space-y-4">
-                    <div className="flex items-center justify-between pb-3 border-b border-white/[0.10]">
-                      <div className="flex items-center gap-2">
-                        <Link2 className="w-4 h-4 text-[#68EF3F]" />
-                        <h2 className="text-sm font-semibold text-white">Smart Hub Action Links</h2>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLinks((prev) => [
-                            ...prev,
-                            {
-                              linkType: 'whatsapp',
-                              label: 'WhatsApp Us',
-                              destinationUrl: '',
-                              isEnabled: true,
-                            },
-                          ])
-                        }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#68EF3F] bg-white/[0.06] border border-white/[0.12] rounded-xl"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add Link</span>
-                      </button>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      {links.map((link, idx) => (
-                        <div
-                          key={idx}
-                          className="p-3.5 rounded-2xl bg-[#141418] border border-white/[0.12] space-y-2"
-                        >
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Select
-                              value={link.linkType}
-                              onChange={(e) => {
-                                const t = e.target.value as HubLinkType;
-                                setLinks((prev) =>
-                                  prev.map((row, i) =>
-                                    i === idx ? { ...row, linkType: t, label: HUB_LINK_LABELS[t] } : row
-                                  )
-                                );
-                              }}
-                              className="px-2.5 py-1.5 text-xs bg-[#0D0D10] border border-white/[0.14] rounded-xl text-white"
-                            >
-                              {HUB_LINK_TYPES.map((t) => (
-                                <option key={t} value={t}>
-                                  {HUB_LINK_LABELS[t]}
-                                </option>
-                              ))}
-                            </Select>
-
-                            <input
-                              type="text"
-                              value={link.label}
-                              onChange={(e) =>
-                                setLinks((prev) =>
-                                  prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
-                                )
-                              }
-                              placeholder="Button label"
-                              className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs bg-[#0D0D10] border border-white/[0.14] rounded-xl text-white"
-                            />
-
-                            <label className="inline-flex items-center gap-1.5 text-xs text-white/75 cursor-pointer">
-                              <Checkbox
-                                checked={link.isEnabled}
-                                onChange={(e) =>
-                                  setLinks((prev) =>
-                                    prev.map((row, i) =>
-                                      i === idx ? { ...row, isEnabled: e.target.checked } : row
-                                    )
-                                  )
-                                }
-                              />
-                              <span>Enabled</span>
-                            </label>
-
-                            <button
-                              type="button"
-                              onClick={() => moveLink(idx, -1)}
-                              aria-label="Move up"
-                              className="p-1.5 text-white/55 hover:text-white"
-                            >
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => moveLink(idx, 1)}
-                              aria-label="Move down"
-                              className="p-1.5 text-white/55 hover:text-white"
-                            >
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setLinks((prev) => prev.filter((_, i) => i !== idx))}
-                              aria-label="Delete link"
-                              className="p-1.5 text-white/55 hover:text-[#FF77B4]"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                          <input
-                            type="text"
-                            value={link.destinationUrl}
-                            onChange={(e) =>
-                              setLinks((prev) =>
-                                prev.map((row, i) =>
-                                  i === idx ? { ...row, destinationUrl: e.target.value } : row
-                                )
-                              )
-                            }
-                            placeholder={
-                              link.linkType === 'whatsapp'
-                                ? 'WhatsApp digits (e.g. 919876543210) or https://wa.me/...'
-                                : 'https://...'
-                            }
-                            className="w-full px-3 py-1.5 text-xs font-mono bg-[#0D0D10] border border-white/[0.14] rounded-xl text-white"
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={savingLinks}
-                      onClick={handleSaveLinks}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
-                    >
-                      {savingLinks && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      <span>Save Smart Hub Links</span>
-                    </button>
-                  </section>
-
-                  {/* QR Code Binding */}
-                  <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 space-y-4">
-                    <div className="flex items-center gap-2 pb-3 border-b border-white/[0.10]">
-                      <QrCode className="w-4 h-4 text-[#A9B2FF]" />
-                      <h2 className="text-sm font-semibold text-white">Linked Smart Hub QR Codes</h2>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <Select
-                        value={qrToLinkId}
-                        onChange={(e) => setQrToLinkId(Number(e.target.value) || '')}
-                        className="flex-1 min-w-[220px] px-3 py-2 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white"
-                      >
-                        <option value="">Select an unassigned QR code to bind…</option>
-                        {allQrs.filter((q) => q.businessId === null).map((q) => (
-                          <option key={q.id} value={q.id}>
-                            {q.publicCode} ({q.status})
-                          </option>
-                        ))}
-                      </Select>
-                      <button
-                        type="button"
-                        disabled={!qrToLinkId || linkingQr}
-                        onClick={handleAttachQr}
-                        className="px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
-                      >
-                        {linkingQr ? 'Linking…' : 'Attach & Enable Smart Hub'}
-                      </button>
-                    </div>
-
-                    {selectedBiz.qrCodes.length > 0 && (
-                      <div className="divide-y divide-white/[0.08] border border-white/[0.10] rounded-2xl bg-[#141418]">
-                        {selectedBiz.qrCodes.map((q) => (
-                          <div key={q.id} className="px-4 py-2.5 flex items-center justify-between text-xs">
-                            <span className="font-mono font-semibold text-white">{q.publicCode}</span>
-                            <div className="flex items-center gap-3">
-                              <Link
-                                href={`/hub/${encodeURIComponent(q.publicCode)}`}
-                                target="_blank"
-                                className="text-[#68EF3F] hover:underline inline-flex items-center gap-1"
-                              >
-                                <span>Preview Hub</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </Link>
-                              <Link
-                                href={`/review/${encodeURIComponent(q.publicCode)}`}
-                                target="_blank"
-                                className="text-[#A9B2FF] hover:underline"
-                              >
-                                Review Flow
-                              </Link>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                </>
-              )}
             </div>
           </div>
         </div>

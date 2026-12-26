@@ -1,6 +1,6 @@
 import { createQrSchema, QR_STATUSES, type QrStatus } from '@/lib/validation/qr.ts';
 import { HttpError } from '@/server/errors.ts';
-import { adminRoute, authRoute, categoryParam, json, parseBody, parsePositiveInt } from '@/server/http.ts';
+import { adminRoute, authRoute, json, parseBody, parsePositiveInt } from '@/server/http.ts';
 import { qrCreationRateLimiter } from '@/server/security/rate-limit.ts';
 import { createSingleQrCode, listQrCodes } from '@/server/services/qr-codes.ts';
 
@@ -17,7 +17,6 @@ export const GET = authRoute(async ({ request, profile }) => {
 
   const items = await listQrCodes({
     requester: profile,
-    category: categoryParam(request),
     status,
     batchId: parsePositiveInt(query.get('batchId')) ?? undefined,
     search: query.get('search') ?? undefined,

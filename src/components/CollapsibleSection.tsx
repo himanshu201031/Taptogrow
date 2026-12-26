@@ -13,7 +13,7 @@ export function CollapsibleSection(props: {
   description?: string;
   icon?: ReactNode;
   defaultOpen?: boolean;
-  // Opens the section when the page is reached with this #anchor (e.g. "Go to Print Cards")
+  // Opens the section when the page is reached with this #anchor
   anchorId?: string;
   children: ReactNode;
 }) {

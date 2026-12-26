@@ -36,6 +36,19 @@ SDK is needed.
 3. Copy the endpoint (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`), bucket name, access key ID
    and secret into the environment variables above. The bucket does not need public access.
 
+## Staging and migration checks
+
+Before a migration touches production, run it on a staging copy:
+
+1. Copy `.env.staging.example` to `.env.staging` and set `STAGING_DATABASE_URL` to a Neon branch or a
+   separate staging database.
+2. Back up both databases: `npm run db:backup` and `npm run db:backup -- --env .env.staging`.
+3. Apply migrations to staging only: `npm run db:migrate:staging`.
+4. Check the staging app with `SITE_NOINDEX=true`.
+5. Apply to production with `npm run db:migrate`.
+
+See `docs/database.md` for backup restore and rollback files.
+
 ## Option A: Vercel (recommended for Next.js)
 
 1. Import the GitHub repository in Vercel.

@@ -1,7 +1,7 @@
 // Shared rules for uploaded images kept in object storage. Client-safe (no Node imports).
 // A stored image is referenced as /media/<folder>/<uuid>.<ext>; the bytes live in object storage.
 
-export const MEDIA_FOLDERS = ['logos', 'banners', 'avatars', 'page-designs'] as const;
+export const MEDIA_FOLDERS = ['logos', 'banners', 'avatars', 'page-designs', 'stand-designs'] as const;
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';

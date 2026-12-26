@@ -123,12 +123,12 @@ export function AdminBatchesPage() {
                 <CheckCircle2 className="w-5 h-5 text-[#58B58C] mt-0.5 shrink-0" aria-hidden="true" />
                 <div>
                   <h2 className="text-sm font-semibold text-white">
-                    Batch {createdResult.batch.batchCode} created ({createdResult.items.length} boxes)
+                    Batch {createdResult.batch.batchCode} created ({createdResult.items.length} QR stands)
                   </h2>
                   <p className="text-xs text-white/70 mt-1">
                     {createdResult.items[0]?.qrCode.businessId
-                      ? 'These boxes are live and open the shop page.'
-                      : 'These boxes are unassigned stock. Link them to a shop from Businesses or from each box.'}
+                      ? 'These QR stands are live and open the shop page.'
+                      : 'These QR stands are unassigned stock. Link them to a shop from Businesses or from each QR stand.'}
                   </p>
                 </div>
               </div>
@@ -165,7 +165,7 @@ export function AdminBatchesPage() {
         <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
           <div className="flex items-center gap-2 pb-4 border-b border-white/[0.10]">
             <PackagePlus className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
-            <h2 className="text-base font-semibold text-white">Create a Batch of QR Boxes</h2>
+            <h2 className="text-base font-semibold text-white">Create a Batch of QR Stands</h2>
           </div>
 
           <form onSubmit={handleCreateBatch} className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -388,7 +388,7 @@ export function AdminBatchesPage() {
                     <span>QR Preview · {previewBatch.batchCode}</span>
                   </h2>
                   <p className="mt-1 text-xs text-white/55">
-                    {previewBatch.name} · {previewBatch.quantityCreated} QR boxes
+                    {previewBatch.name} · {previewBatch.quantityCreated} QR stands
                   </p>
                 </div>
                 <button
@@ -413,7 +413,7 @@ export function AdminBatchesPage() {
                   </div>
                 ) : previewItems.length === 0 ? (
                   <div className="py-10 text-center text-sm text-white/55">
-                    No QR boxes found in this batch.
+                    No QR stands found in this batch.
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -442,7 +442,7 @@ export function AdminBatchesPage() {
                           rel="noreferrer"
                           className="mt-1 inline-flex items-center rounded-lg border border-white/[0.14] bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-white/80 hover:bg-white/[0.12]"
                         >
-                          Open box page
+                          Open QR stand page
                         </a>
                       </div>
                     ))}

@@ -1,38 +1,50 @@
-# Dynamic QR Code Generator
+# QR Box Generator and Print Export
 
 ## Overview
 
-The Dynamic QR Code Generator allows authenticated users (both Customers and the Super Admin) to mint a specified quantity (`1–100`) of unique, permanent dynamic QR codes in a single operation, place all generated codes into a verified print template, preview individual placements, and export the entire batch together for production printing.
+The QR box generator is an admin tool. It creates a set of permanent QR/NFC boxes for one shop, or
+unassigned stock to link to a shop later. Every box opens the shop's page through `/q/<publicCode>`.
 
-## Core Invariants Preserved
+## Product rules
 
-1. **Permanent Platform URLs**: Every generated QR code encodes only its permanent `/q/[code]` resolver URL (`8`-character cryptographically random public code), never a raw destination URL.
-2. **Unified Generation & Rendering Engine**: All three supported categories (`google_review`, `social_media`, `custom_url`) share the same transaction generator, QR encoder, template composer, and PDF/ZIP export pipeline.
-3. **First-Save Destination Locking**:
-   - When generated without an initial destination URL, each code starts in `unconfigured` status with a unique, salted `scrypt`-hashed one-time activation credential.
-   - When generated with a validated HTTPS initial destination URL, the code is locked as `active` at creation; subsequent edits remain restricted to the Super Admin (or approved via Destination Change Requests).
-4. **Owner Isolation**: Customers can only view, update template placements for, and export batches they own. Activation secrets are returned once upon creation and omitted from database reads and CSV exports.
+1. **Permanent link.** Each box has one system-assigned `/q/<code>` URL. The admin cannot edit it.
+2. **Shop page.** Scanning a box opens the linked shop's page. The owner edits shop details, links and
+   each box's page design in the dashboard.
+3. **Admin only.** Only the admin creates boxes and exports print files. Shop owners keep their boxes
+   and can open their own box details, but cannot create or print boxes.
+4. **No categories or destination URLs.** Boxes do not choose a QR category and do not store a
+   destination URL. All print templates work for every box.
 
-## User Workflow (`/dashboard/generator`)
+## User flow (`/admin/batches`)
 
-1. **Configure Generation**:
-   - Enter a campaign or set name, select a QR category (`google_review`, `social_media`, or `custom_url`), enter a quantity (`1–100`), choose an initial print template, and optionally specify a business label or initial HTTPS destination URL.
-2. **Mint Unique Codes**:
-   - The backend generates the requested number of unique public codes inside an atomic database transaction (`qr_batches`, `qr_codes`, and `activation_credentials`).
-3. **Template Placement & Live Preview**:
-   - Users can switch the print template applied to all codes in the batch (`PATCH /api/batches/:id/template`) and click any generated code row to inspect its live millimeter-accurate SVG print preview.
-4. **Combined Export**:
-   - **Combined A4 Print Sheet PDF** (`/api/batches/:id/export-a4.pdf`): Places all generated codes onto multi-up A4 grid pages using the selected template dimensions and 4-module quiet zones.
-   - **Complete Print Package ZIP** (`/api/batches/:id/export.zip`): Bundles individual single-card template PDFs (`pdf/<CODE>.pdf`), vector QR SVGs (`svg/<CODE>.svg`), the combined A4 sheet PDF, and a secret-free inventory CSV.
-   - **Printable Activation Insert Sheet PDF** (`/api/batches/insert-sheet.pdf`): Generates an A4 2×4 cut-sheet pairing each newly minted unconfigured QR code with its one-time activation secret.
+1. Enter a batch name, quantity (`1–100`), optional order reference and optional shop.
+2. Pick a print template, or leave the default. The default is the A6 Menu & Link Poster, with the
+   first published template as the fallback.
+3. The backend creates one batch row and one `qr_codes` row per box in a single transaction.
+4. Export the batch:
+   - **ZIP** (`/api/admin/batches/:id/export.zip`): single-box PDFs, vector QR SVGs, A4 sheet and
+     inventory CSV.
+   - **A4 PDF** (`/api/admin/batches/:id/export-a4.pdf`): multi-up sheet for the batch.
+   - **CSV** (`/api/admin/batches/:id/inventory.csv`): box codes, permanent links and labels.
 
-## API Endpoints
+## Box print studio (`/admin/qr-codes/[id]`)
 
-- `GET /api/batches` — List batches owned by the authenticated user (or all batches for Super Admin).
-- `POST /api/batches/generate` — Generate `quantity` (`1–100`) unique dynamic QR codes into a new batch.
-- `GET /api/batches/:id` — Retrieve batch metadata and generated QR items (owner/admin enforced).
-- `PATCH /api/batches/:id/template` — Apply a compatible published print template across all codes in the batch.
-- `GET /api/batches/:id/export-a4.pdf` — Export all generated codes together on multi-up A4 template sheets.
-- `GET /api/batches/:id/export.zip` — Export all individual template PDFs, vector SVGs, A4 sheet, and inventory CSV together.
-- `GET /api/batches/:id/inventory.csv` — Export batch inventory CSV (without activation secrets).
-- `POST /api/batches/insert-sheet.pdf` — Generate an on-demand A4 activation insert cut-sheet for owned QR codes.
+- Upload a custom stand image and place the QR on it (`CustomStandStudio`).
+- Pick a ready-to-print template and export PDF, A4 sheet, PNG or SVG.
+- A box with no saved `template_id` uses the default template and shows a notice in the studio.
+
+## API endpoints
+
+- `GET /api/admin/batches` — List batches.
+- `POST /api/admin/batches` — Create a batch of boxes.
+- `GET /api/qr-codes?batchId=:id` — List boxes in a batch.
+- `GET /api/admin/batches/:id/export-a4.pdf` — A4 sheet PDF.
+- `GET /api/admin/batches/:id/export.zip` — Batch ZIP package.
+- `GET /api/admin/batches/:id/inventory.csv` — Inventory CSV.
+- `GET /api/qr-codes/:id/export.pdf` — Single-box template PDF.
+- `GET /api/qr-codes/:id/export-a4.pdf` — Single-box A4 sheet PDF.
+- `GET /api/qr-codes/:id/export-stand.pdf` — Custom stand PDF.
+- `GET /api/qr-codes/:id/preview.svg` — Template preview SVG.
+- `GET /api/qr-codes/:id/qr.png` and `/qr.svg` — Raw QR artwork.
+- `GET /api/public/templates` — Published print templates.
+- `PATCH /api/qr-codes/:id/template` — Save the box's template choice (admin only).

@@ -1,17 +1,10 @@
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { qrCodes, qrScanEvents } from '../../db/schema.ts';
-import { QR_CATEGORIES, type QrCategory } from '../../lib/validation/qr.ts';
 import { DomainError } from './qr-codes.ts';
 
 export interface DailyScanPoint {
   date: string;
-  scans: number;
-}
-
-export interface CategoryBreakdownItem {
-  category: QrCategory;
-  codes: number;
   scans: number;
 }
 
@@ -20,24 +13,13 @@ export interface DeviceBreakdownItem {
   scans: number;
 }
 
-export interface TopQrItem {
-  id: number;
-  publicCode: string;
-  category: QrCategory;
-  businessName: string | null;
-  destinationLabel: string | null;
-  scanCount: number;
-}
-
 export interface AnalyticsSummary {
   days: number;
   totalCodes: number;
   totalScansAllTime: number;
   totalScansInWindow: number;
   dailySeries: DailyScanPoint[];
-  byCategory: CategoryBreakdownItem[];
   byDevice: DeviceBreakdownItem[];
-  topCodes: TopQrItem[];
 }
 
 function formatDayKey(date: Date): string {
@@ -106,34 +88,10 @@ export async function getAnalyticsSummary(params: {
       deviceMap.set(ev.deviceType, (deviceMap.get(ev.deviceType) ?? 0) + 1);
     }
 
-    const categoryMap = new Map<QrCategory, { codes: number; scans: number }>();
-    for (const cat of QR_CATEGORIES) {
-      categoryMap.set(cat, { codes: 0, scans: 0 });
-    }
-
     let totalScansAllTime = 0;
     for (const c of ownedOrAllCodes) {
       totalScansAllTime += c.scanCount;
-      const cat = c.category as QrCategory;
-      const entry = categoryMap.get(cat);
-      if (entry) {
-        entry.codes += 1;
-        entry.scans += c.scanCount;
-      }
     }
-
-    const topCodes: TopQrItem[] = ownedOrAllCodes
-      .slice()
-      .sort((a, b) => b.scanCount - a.scanCount)
-      .slice(0, 8)
-      .map((c) => ({
-        id: c.id,
-        publicCode: c.publicCode,
-        category: c.category as QrCategory,
-        businessName: c.businessName,
-        destinationLabel: c.destinationLabel,
-        scanCount: c.scanCount,
-      }));
 
     return {
       days,
@@ -141,16 +99,10 @@ export async function getAnalyticsSummary(params: {
       totalScansAllTime,
       totalScansInWindow: events.length,
       dailySeries: Array.from(dailyMap.entries()).map(([date, scans]) => ({ date, scans })),
-      byCategory: QR_CATEGORIES.map((category) => ({
-        category,
-        codes: categoryMap.get(category)?.codes ?? 0,
-        scans: categoryMap.get(category)?.scans ?? 0,
-      })),
       byDevice: Array.from(deviceMap.entries()).map(([deviceType, scans]) => ({
         deviceType,
         scans,
       })),
-      topCodes,
     };
   } catch (error) {
     console.error('Database query failed in getAnalyticsSummary:', error);

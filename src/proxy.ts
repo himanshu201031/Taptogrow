@@ -30,13 +30,10 @@ function renderPage(request: NextRequest, status: number, headers: Record<string
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent): Promise<NextResponse> {
-  const [section, rawCode] = request.nextUrl.pathname.split('/').filter(Boolean);
+  const [, rawCode] = request.nextUrl.pathname.split('/').filter(Boolean);
   const code = safeDecode(rawCode ?? '');
 
   const decision = await resolvePublicQr(code);
-  if (section !== 'q') {
-    return renderPage(request, decision.statusCode, { 'Cache-Control': 'no-store' });
-  }
 
   if (decision.live && !isPrefetch(request)) {
     event.waitUntil(
@@ -45,9 +42,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
       )
     );
   }
+
   return renderPage(request, decision.statusCode, QR_CACHE_HEADERS);
 }
 
 export const config = {
-  matcher: ['/q/:code', '/hub/:code', '/review/:code'],
+  matcher: ['/q/:code'],
 };

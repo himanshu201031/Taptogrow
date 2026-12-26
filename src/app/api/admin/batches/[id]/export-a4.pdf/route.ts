@@ -6,7 +6,7 @@ import { generateA4SheetPdf } from '@/server/services/print-export.ts';
 export const GET = adminRoute<{ id: string }>(async ({ request, params, profile }) => {
   const id = requireId(params.id, 'Invalid batch ID.');
   const { batch, items } = await loadAdminBatch(id, profile);
-  const tpl = await findAdminBatchTemplate(batch, items);
+  const tpl = await findAdminBatchTemplate(items);
   if (!tpl) {
     throw new HttpError('No template available for A4 sheet export.', 400);
   }

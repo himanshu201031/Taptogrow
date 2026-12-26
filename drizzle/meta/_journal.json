@@ -22,6 +22,34 @@
       "when": 1797943747721,
       "tag": "0002_dear_diamondback",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798121867914,
+      "tag": "0003_lively_vampiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798125831542,
+      "tag": "0004_bored_vapor",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798200000000,
+      "tag": "0005_delete_old_review_card_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798291078032,
+      "tag": "0006_far_apocalypse",
+      "breakpoints": true
     }
   ]
 }

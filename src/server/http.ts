@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import { isIP } from 'node:net';
 import type { NextRequest } from 'next/server';
 import type { z } from 'zod';
-import { QR_CATEGORIES, type QrCategory } from '../lib/validation/qr.ts';
 import { requireAdmin, requireAuth } from './auth.ts';
 import { HttpError } from './errors.ts';
 import { logError } from './observability.ts';
@@ -142,11 +141,6 @@ export async function parseBody<S extends z.ZodType>(
 
 export function daysParam(request: NextRequest, fallback = 14): number {
   return parsePositiveInt(request.nextUrl.searchParams.get('days')) ?? fallback;
-}
-
-export function categoryParam(request: NextRequest): QrCategory | undefined {
-  const raw = request.nextUrl.searchParams.get('category');
-  return raw && (QR_CATEGORIES as readonly string[]).includes(raw) ? (raw as QrCategory) : undefined;
 }
 
 // Accepts a bare IP, an IPv4 address with a port, or a bracketed IPv6 address. Returns null for

@@ -12,20 +12,20 @@ import { buildPermanentQrUrl, generateQrSvg } from '../src/server/services/qr-re
 
 describe('Destination URL validation (no SSRF, strict HTTPS)', () => {
   it('rejects unsafe schemes, local/private hosts, and non-HTTPS URLs', () => {
-    expect(validateDestinationUrl('http://example.com', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('javascript:alert(1)', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('data:text/html,<script>', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://localhost:3000/test', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://127.0.0.1/admin', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://169.254.169.254/latest', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://192.168.1.10/menu', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://127.0.0.2/internal', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://0.0.0.0/internal', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://100.64.0.1/cgnat', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://[::ffff:127.0.0.1]/loopback', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://[fe80::1]/link-local', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://app.localhost/admin', 'custom_url').valid).toBe(false);
-    expect(validateDestinationUrl('https://user:pass@example.com', 'custom_url').valid).toBe(false);
+    expect(validateDestinationUrl('http://example.com').valid).toBe(false);
+    expect(validateDestinationUrl('javascript:alert(1)').valid).toBe(false);
+    expect(validateDestinationUrl('data:text/html,<script>').valid).toBe(false);
+    expect(validateDestinationUrl('https://localhost:3000/test').valid).toBe(false);
+    expect(validateDestinationUrl('https://127.0.0.1/admin').valid).toBe(false);
+    expect(validateDestinationUrl('https://169.254.169.254/latest').valid).toBe(false);
+    expect(validateDestinationUrl('https://192.168.1.10/menu').valid).toBe(false);
+    expect(validateDestinationUrl('https://127.0.0.2/internal').valid).toBe(false);
+    expect(validateDestinationUrl('https://0.0.0.0/internal').valid).toBe(false);
+    expect(validateDestinationUrl('https://100.64.0.1/cgnat').valid).toBe(false);
+    expect(validateDestinationUrl('https://[::ffff:127.0.0.1]/loopback').valid).toBe(false);
+    expect(validateDestinationUrl('https://[fe80::1]/link-local').valid).toBe(false);
+    expect(validateDestinationUrl('https://app.localhost/admin').valid).toBe(false);
+    expect(validateDestinationUrl('https://user:pass@example.com').valid).toBe(false);
   });
 
   it('validates google_review domains strictly', () => {
@@ -59,7 +59,7 @@ describe('Destination URL validation (no SSRF, strict HTTPS)', () => {
   });
 
   it('accepts valid HTTPS custom_url destinations', () => {
-    const res = validateDestinationUrl('  https://harborbistro.example/menu  ', 'custom_url');
+    const res = validateDestinationUrl('  https://harborbistro.example/menu  ');
     expect(res.valid).toBe(true);
     expect(res.normalizedUrl).toBe('https://harborbistro.example/menu');
   });
@@ -92,18 +92,15 @@ describe('Shared QR rendering & CSV inventory', () => {
         {
           id: 1,
           publicCode: 'A8F2K9M4',
-          category: 'google_review',
-          platform: null,
           ownerUid: null,
           createdByUid: 'admin-uid',
           businessId: null,
-          hubMode: false,
           batchId: 1,
           templateId: 1,
           status: 'unconfigured',
-          destinationUrl: null,
           destinationLabel: null,
           businessName: null,
+          targetUrl: null,
           configuredByUid: null,
           configuredAt: null,
           scanCount: 0,
@@ -125,18 +122,15 @@ describe('Shared QR rendering & CSV inventory', () => {
         {
           id: 2,
           publicCode: 'B9G3L8N5',
-          category: 'custom_url',
-          platform: null,
           ownerUid: '=CMD|"/C calc"!A0',
           createdByUid: 'admin-uid',
           businessId: null,
-          hubMode: false,
           batchId: 1,
           templateId: 1,
           status: 'active',
-          destinationUrl: 'https://example.com',
           destinationLabel: null,
           businessName: null,
+          targetUrl: null,
           configuredByUid: null,
           configuredAt: null,
           scanCount: 0,

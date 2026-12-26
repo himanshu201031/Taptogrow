@@ -1,30 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import QRCode from 'qrcode';
-import {
-  REVIEW_PRINT_CARDS,
-  type ReviewCardVariant,
-} from '../../lib/reviewPrintCards.ts';
 import type { QrTemplateRecord } from './templates.ts';
-
-const cardPngCache = new Map<ReviewCardVariant, Buffer>();
-
-export function loadReviewCardPngBuffer(variant: ReviewCardVariant): Buffer {
-  const cached = cardPngCache.get(variant);
-  if (cached) {
-    return cached;
-  }
-  const spec = REVIEW_PRINT_CARDS[variant];
-  if (!spec.publicFilePath.endsWith('.png')) {
-    throw new Error(
-      `Card variant "${variant}" uses vector artwork and cannot be embedded in server-side print templates.`
-    );
-  }
-  const fullPath = path.resolve(process.cwd(), spec.publicFilePath);
-  const buffer = fs.readFileSync(fullPath);
-  cardPngCache.set(variant, buffer);
-  return buffer;
-}
 
 export function buildPermanentQrUrl(origin: string, publicCode: string): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
@@ -81,30 +56,6 @@ export async function generateTemplateCompositeSvg(params: {
   businessName?: string | null;
 }): Promise<string> {
   const { permanentUrl, publicCode, template, businessName } = params;
-  const variant = template.themeConfig.cardImageVariant;
-
-  if (variant && REVIEW_PRINT_CARDS[variant]) {
-    const spec = REVIEW_PRINT_CARDS[variant];
-    const qrSvg = await generateQrSvg(permanentUrl, 1, '#000000');
-    const viewBoxMatch = qrSvg.match(/viewBox="([^"]+)"/);
-    const viewBox = viewBoxMatch ? viewBoxMatch[1] : '0 0 37 37';
-    const innerSvg = qrSvg
-      .replace(/^<svg[^>]*>/, '')
-      .replace(/<\/svg>\s*$/, '');
-    const cardBase64 = loadReviewCardPngBuffer(variant).toString('base64');
-
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${template.widthMm}mm" height="${template.heightMm}mm" viewBox="0 0 ${spec.imageWidthPx} ${spec.imageHeightPx}">
-  <rect x="0" y="0" width="${spec.imageWidthPx}" height="${spec.imageHeightPx}" fill="#FFFFFF" />
-  <image href="data:image/png;base64,${cardBase64}" x="0" y="0" width="${spec.imageWidthPx}" height="${spec.imageHeightPx}" />
-  <rect x="${spec.maskX}" y="${spec.maskY}" width="${spec.maskW}" height="${spec.maskH}" rx="${spec.maskRadius}" fill="#FFFFFF" />
-  <svg x="${spec.qrX}" y="${spec.qrY}" width="${spec.qrSize}" height="${spec.qrSize}" viewBox="${escapeXml(viewBox)}">
-    ${innerSvg}
-  </svg>
-  <text x="990" y="972" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="22" fill="#64748B">${escapeXml(publicCode)}</text>
-</svg>`;
-  }
-
   const qrSvg = await generateQrSvg(permanentUrl);
 
   // Extract inner SVG content & viewBox from qrcode's SVG output

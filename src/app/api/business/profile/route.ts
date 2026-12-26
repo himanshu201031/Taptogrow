@@ -10,7 +10,7 @@ import {
 export const GET = authRoute(async ({ profile }) => {
   const [ownerData, categories] = await Promise.all([
     getBusinessForOwner(profile.uid),
-    listCategoriesWithTags(false),
+    listCategoriesWithTags(),
   ]);
   return json({
     business: ownerData?.business ?? null,

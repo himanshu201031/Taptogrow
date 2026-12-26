@@ -1,10 +1,10 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { businesses, businessLinks, qrBatches, qrCodes, qrScanEvents, users } from '../../db/schema.ts';
-import type { QrCategory, QrStatus } from '../../lib/validation/qr.ts';
+import type { QrStatus } from '../../lib/validation/qr.ts';
 import { generateBatchCode, generatePublicCode } from '../security/crypto.ts';
 import { recordAuditLog } from './audit.ts';
-import { getDefaultTemplateForCategory, getTemplateById } from './templates.ts';
+import { getDefaultTemplate, getTemplateById } from './templates.ts';
 import type { UserProfile } from './users.ts';
 
 export class DomainError extends Error {
@@ -45,9 +45,7 @@ async function generateUniquePublicCode(
 }
 
 // Every QR box is a permanent, system-assigned URL that opens its shop's page.
-// New boxes share one stored category; what a scan shows is decided by the shop, not the box.
-const BOX_CATEGORY: QrCategory = 'custom_url';
-
+// What a scan shows is decided by the shop, not the box.
 type BusinessRow = typeof businesses.$inferSelect;
 
 // Boxes are created by admins: for a shop, or as unassigned stock to link to a shop later.
@@ -68,7 +66,7 @@ async function resolveBoxBusiness(
 
 async function resolveBoxTemplateId(actor: UserProfile, templateId?: number | null): Promise<number | null> {
   if (templateId == null) {
-    return (await getDefaultTemplateForCategory(BOX_CATEGORY))?.id ?? null;
+    return (await getDefaultTemplate())?.id ?? null;
   }
   const tpl = await getTemplateById(templateId);
   if (!tpl || (actor.role !== 'admin' && !tpl.isPublished)) {
@@ -78,19 +76,16 @@ async function resolveBoxTemplateId(actor: UserProfile, templateId?: number | nu
 }
 
 function boxValues(actor: UserProfile, biz: BusinessRow | null, label?: string | null) {
+  const live = Boolean(biz);
   return {
-    category: BOX_CATEGORY,
-    platform: null,
     ownerUid: biz?.ownerUid ?? null,
     businessId: biz?.id ?? null,
-    hubMode: true,
     createdByUid: actor.uid,
-    status: (biz ? 'active' : 'unconfigured') as QrStatus,
-    destinationUrl: null,
+    status: (live ? 'active' : 'unconfigured') as QrStatus,
     destinationLabel: label?.trim() || null,
     businessName: biz?.name ?? null,
-    configuredByUid: biz ? actor.uid : null,
-    configuredAt: biz ? new Date() : null,
+    configuredByUid: live ? actor.uid : null,
+    configuredAt: live ? new Date() : null,
   };
 }
 
@@ -151,7 +146,6 @@ export async function createQrBatch(params: {
         .values({
           batchCode: generateBatchCode(),
           name: params.name,
-          category: BOX_CATEGORY,
           orderReference: params.orderReference ?? null,
           quantityRequested: params.quantity,
           quantityCreated: params.quantity,
@@ -195,7 +189,6 @@ export async function createQrBatch(params: {
 
 export async function listQrCodes(params: {
   requester: UserProfile;
-  category?: QrCategory;
   status?: QrStatus | 'inactive';
   batchId?: number;
   search?: string;
@@ -205,9 +198,6 @@ export async function listQrCodes(params: {
 
     if (params.requester.role !== 'admin') {
       conditions.push(eq(qrCodes.ownerUid, params.requester.uid));
-    }
-    if (params.category) {
-      conditions.push(eq(qrCodes.category, params.category));
     }
     if (params.status === 'inactive') {
       conditions.push(inArray(qrCodes.status, ['unconfigured', 'disabled']));
@@ -382,7 +372,6 @@ export async function adminAssignBusiness(params: {
       businessId: biz?.id ?? null,
       ownerUid: biz?.ownerUid ?? null,
       businessName: biz?.name ?? null,
-      hubMode: true,
       status: wasLive ? (biz ? 'active' : 'unconfigured') : existing.status,
       configuredByUid: biz ? params.admin.uid : null,
       configuredAt: biz ? new Date() : null,
@@ -418,12 +407,8 @@ export async function updateQrTemplateSelection(params: {
   }
 
   const tpl = await getTemplateById(params.templateId);
-  if (
-    !tpl ||
-    (params.requester.role !== 'admin' && !tpl.isPublished) ||
-    !tpl.compatibleCategories.includes(existing.category)
-  ) {
-    throw new DomainError('Incompatible or unpublished print template.', 400);
+  if (!tpl || (params.requester.role !== 'admin' && !tpl.isPublished)) {
+    throw new DomainError('Unpublished or missing print template.', 400);
   }
 
   const updated = await db

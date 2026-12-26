@@ -9,7 +9,7 @@ export const GET = adminRoute<{ id: string }>(async ({ request, params, profile 
   if (items.length === 0) {
     throw new HttpError('No QR codes found in this batch.', 404);
   }
-  const tpl = await findAdminBatchTemplate(batch, items);
+  const tpl = await findAdminBatchTemplate(items);
   if (!tpl) {
     throw new HttpError('No template available for batch export.', 400);
   }

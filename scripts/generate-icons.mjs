@@ -1,5 +1,5 @@
-// Regenerates src/app/favicon.ico (16/32/48), src/app/apple-icon.png (180) and public/icons/*
-// from the Taptogrow logo mark (public/logo-mark.png).
+// Regenerates src/app/favicon.ico (16/32/48), src/app/icon.svg, src/app/apple-icon.png (180) and
+// public/icons/* from the Taptogrow logo mark (public/logo-mark.png).
 // Usage: node scripts/generate-icons.mjs   (uses sharp, which ships with Next.js)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -8,7 +8,8 @@ const mark = await readFile('public/logo-mark.png');
 const TILE = '#FFFFFF';
 
 async function tile(size, radius, markScale) {
-  const scaled = await sharp(mark).resize(Math.round(size * markScale), Math.round(size * markScale)).png().toBuffer();
+  const target = Math.round(size * markScale);
+  const scaled = await sharp(mark).resize({ width: target, height: target, fit: 'inside' }).png().toBuffer();
   return sharp(
     Buffer.from(
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect x="${Math.max(1, size * 0.02)}" y="${Math.max(1, size * 0.02)}" width="${size - Math.max(2, size * 0.04)}" height="${size - Math.max(2, size * 0.04)}" rx="${Math.max(0, radius - size * 0.02)}" fill="${TILE}" stroke="#1C1C1C" stroke-opacity="0.14" stroke-width="${Math.max(1, size * 0.04)}"/></svg>`
@@ -51,6 +52,11 @@ const icoImages = await Promise.all(
 );
 await writeFile('src/app/favicon.ico', ico(icoImages));
 await writeFile('src/app/apple-icon.png', await png(180, 'fullBleed'));
+const svgPng = await png(192);
+await writeFile(
+  'src/app/icon.svg',
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><image href="data:image/png;base64,${svgPng.toString('base64')}" width="192" height="192"/></svg>\n`
+);
 await writeFile('public/icons/icon-192.png', await png(192));
 await writeFile('public/icons/icon-512.png', await png(512));
 await writeFile('public/icons/icon-maskable-512.png', await png(512, 'fullBleed'));

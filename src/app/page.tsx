@@ -6,24 +6,22 @@ export const metadata = publicPageMetadata({ description: DEFAULT_DESCRIPTION, p
 
 const structuredData = {
   '@context': 'https://schema.org',
-  '@type': 'WebApplication',
+  '@type': 'Service',
   name: SITE_NAME,
   url: siteUrl(),
-  applicationCategory: 'BusinessApplication',
-  operatingSystem: 'All',
   description: DEFAULT_DESCRIPTION,
-  featureList: [
-    'Dynamic system-assigned /q/[code] link on every QR and NFC box',
-    'One editable shop page with Google review, WhatsApp, menu, maps and social buttons',
-    'Per-box page design with themes, fonts, cover image and custom layers',
-    'Print-ready A4 PDF, SVG and PNG exports with ISO quiet zones',
-    'Batch box creation with combined PDF, ZIP and CSV inventory exports',
-  ],
-  publisher: {
+  serviceType: 'Custom NFC + QR stands with a branded Smart Hub page',
+  provider: {
     '@type': 'Organization',
     name: SITE_NAME,
     url: siteUrl(),
   },
+  featureList: [
+    'Custom NFC + QR acrylic stand personalised with your logo and brand colours',
+    'One branded Smart Hub page for Google reviews, WhatsApp, menu, maps and social links',
+    'Tap with NFC or scan the QR code — no app needed for customers',
+    'Update links and page design anytime without reprinting the QR code',
+  ],
 };
 
 export default function Page() {

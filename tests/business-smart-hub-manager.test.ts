@@ -417,8 +417,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
       };
     },
     upsertCategoryAdmin: async () => undefined,
-    createCategoryTagAdmin: async () => undefined,
-    updateCategoryTagAdmin: async () => undefined,
   };
 });
 

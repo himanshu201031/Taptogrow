@@ -94,9 +94,7 @@ function Logo() {
       <span className="flex size-9 items-center justify-center rounded-xl border border-[#1C1C1C]/10 bg-white">
         <img src="/logo-mark.png" alt="" width={24} height={24} className="size-6 object-contain" />
       </span>
-      <span>
-        Trust <span className="text-[#005840]">to Grow</span>
-      </span>
+      <span className="text-[#005840]">Taptogrow</span>
     </Link>
   );
 }
@@ -126,7 +124,7 @@ export function LegalPage() {
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#1C1C1C]/70 sm:text-lg">
           The rules that keep Taptogrow reviews genuine — for customers, for business owners, and for
-          Google. Read this before you print a review card.
+          Google. Read this before you put a Taptogrow QR stand on your counter.
         </p>
 
         <ul className="mt-8 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-3">

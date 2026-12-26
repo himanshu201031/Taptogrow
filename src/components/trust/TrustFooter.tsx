@@ -23,13 +23,13 @@ export function TrustLookup() {
         <div className="mx-auto flex max-w-2xl flex-col items-center text-center" data-reveal>
           <span className="inline-flex items-center gap-2 rounded-full border border-[#1C1C1C]/12 bg-white px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#005840]">
             <QrCode className="size-3.5" aria-hidden="true" />
-            Have a box?
+            Already have a stand?
           </span>
           <h2 className="mt-4 text-2xl font-medium tracking-[-0.03em] text-[#1C1C1C] sm:text-3xl">
             Enter the code under your QR square.
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#5E5E5E] sm:text-base">
-            The code opens the shop page that belongs to that box.
+            The code opens the Smart Hub that belongs to that stand.
           </p>
           <form onSubmit={handleSubmit} className="mt-6 flex w-full max-w-md flex-col gap-2 sm:flex-row">
             <input
@@ -75,7 +75,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
       <section id="get-started" className="trust-wrap pt-16 sm:pt-24">
         <div className="flex flex-col items-center text-center" data-reveal>
           <div className="text-3xl font-medium tracking-[-0.04em] sm:text-5xl lg:text-6xl">
-            Trust to Grow
+            Taptogrow
           </div>
           <p className="mt-3 font-mono text-[11px] font-medium uppercase tracking-[0.24em] text-[#F9F9F9]/45">
             From counter to Google reviews
@@ -86,7 +86,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
               Have a shop? Let&apos;s get it reviewed.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#F9F9F9]/60 sm:text-lg">
-              Create your page, choose a design, and let your counter do the asking. No commitment.
+              Set up your shop page, add your links and design, and let your counter do the asking. No commitment.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
@@ -155,13 +155,8 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
               </a>
             </li>
             <li>
-              <a href="#how" className={LINK_CLASS}>
-                How It Works
-              </a>
-            </li>
-            <li>
               <a href="#process" className={LINK_CLASS}>
-                Process
+                How It Works
               </a>
             </li>
             <li>
@@ -194,7 +189,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
             )}
             <li>
               <a href="#lookup" className={LINK_CLASS}>
-                Look up a box
+                Look up your Smart Hub
               </a>
             </li>
             <li>
@@ -240,7 +235,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
 
       <div aria-hidden="true" className="pointer-events-none select-none overflow-hidden px-2">
         <p className="trust-wordmark -mb-[0.1em] text-center font-medium leading-[0.8] tracking-[-0.055em] text-[#F9F9F9]/[0.07]">
-          trust to grow
+          taptogrow
         </p>
       </div>
     </footer>

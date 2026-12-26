@@ -6,7 +6,6 @@ import { Checkbox } from '../../components/Checkbox.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { useDashboardEntrance } from '../../lib/animations.ts';
 import { apiFetch } from '../../lib/api.ts';
-import { CATEGORY_LABELS, QR_CATEGORIES, type QrCategory } from '../../lib/validation/qr.ts';
 import type { QrTemplateDto } from '../../types/domain.ts';
 
 export function AdminTemplatesPage() {
@@ -18,7 +17,6 @@ export function AdminTemplatesPage() {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
-  const [categories, setCategories] = useState<QrCategory[]>(['google_review']);
   const [widthMm, setWidthMm] = useState(85);
   const [heightMm, setHeightMm] = useState(110);
   const [qrXMm, setQrXMm] = useState(18);
@@ -58,12 +56,6 @@ export function AdminTemplatesPage() {
     }
   };
 
-  const toggleCat = (cat: QrCategory) => {
-    setCategories((prev) =>
-      prev.includes(cat) ? (prev.length > 1 ? prev.filter((c) => c !== cat) : prev) : [...prev, cat]
-    );
-  };
-
   const handleCreateTemplate = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -75,7 +67,6 @@ export function AdminTemplatesPage() {
           name: name.trim(),
           slug: slug.trim().toLowerCase(),
           description: description.trim(),
-          compatibleCategories: categories,
           widthMm: Number(widthMm),
           heightMm: Number(heightMm),
           qrXMm: Number(qrXMm),
@@ -166,28 +157,6 @@ export function AdminTemplatesPage() {
                   placeholder="High-contrast counter display card"
                   className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F]"
                 />
-              </div>
-
-              <div className="md:col-span-3">
-                <span className="block text-xs font-medium text-white/75 mb-1.5">
-                  Compatible Categories
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {QR_CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => toggleCat(cat)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-xl border ${
-                        categories.includes(cat)
-                          ? 'border-[#68EF3F] bg-[#68EF3F] text-[#0B0B0C] font-semibold'
-                          : 'border-white/[0.14] bg-[#141418] text-white/70 hover:text-white'
-                      }`}
-                    >
-                      {CATEGORY_LABELS[cat]}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2 md:col-span-3">
@@ -315,9 +284,8 @@ export function AdminTemplatesPage() {
                 <thead>
                   <tr className="border-b border-white/[0.10] bg-white/[0.04] text-xs font-medium text-white/55">
                     <th className="py-3 px-4">Template</th>
-                    <th className="py-3 px-4">Categories</th>
                     <th className="py-3 px-4">Dimensions</th>
-                    <th className="py-3 px-4">QR Box (mm)</th>
+                    <th className="py-3 px-4">QR Position (mm)</th>
                     <th className="py-3 px-4">Version</th>
                     <th className="py-3 px-4">State</th>
                     <th className="py-3 px-4 text-right">Action</th>
@@ -329,11 +297,6 @@ export function AdminTemplatesPage() {
                       <td className="py-3 px-4">
                         <div className="font-medium text-white">{tpl.name}</div>
                         <div className="text-white/55">{tpl.description}</div>
-                      </td>
-                      <td className="py-3 px-4 text-white/75">
-                        {tpl.compatibleCategories
-                          .map((c) => CATEGORY_LABELS[c])
-                          .join(' · ')}
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums text-white/80">
                         {tpl.widthMm} × {tpl.heightMm} mm

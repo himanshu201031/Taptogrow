@@ -227,8 +227,7 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
             <p className="trust-eyebrow">Selected designs</p>
             <h2 className="trust-h2 mt-3">Real designs for real counters.</h2>
             <p className="mt-4 text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-              Plus print explorations that show how we think. Every design holds one dynamic QR code and one NFC tap
-              point, and both open the same shop page.
+              Every design holds one dynamic QR code and one NFC tap point, and both open the same shop page.
             </p>
           </div>
           <a
@@ -236,7 +235,7 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
             className="group/all inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-base font-semibold text-[#1C1C1C] sm:self-auto"
           >
             <span className="relative">
-              View all designs
+              View print gallery
               <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-[#1C1C1C] transition-transform duration-300 group-hover/all:scale-x-100" />
             </span>
             <ArrowRight className="size-4 transition-transform duration-300 group-hover/all:translate-x-1" aria-hidden="true" />
@@ -372,7 +371,7 @@ export function TrustProfessions({ isSignedIn, workspacePath }: TrustProfessions
               Change it anytime without a reprint.
             </p>
             <a
-              href="#how"
+              href="#process"
               className="group/prof inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold leading-none text-[#005840] transition-colors hover:text-[#00412F]"
             >
               See how it works

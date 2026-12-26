@@ -1,21 +1,11 @@
 'use client';
 
 import { gsap } from 'gsap';
-import {
-  ArrowDown,
-  ArrowRight,
-  Facebook,
-  Globe,
-  Instagram,
-  MessageCircle,
-  Nfc,
-  QrCode,
-  Store,
-  ThumbsUp,
-  UtensilsCrossed,
-} from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Download, ExternalLink, MapPin, Nfc, QrCode, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import type { HubLinkType } from '../../lib/validation/qr.ts';
+import { GoogleGlyph, HubLinkTypeIcon, LINK_TILE_BG } from '../shop/hubLinkVisuals.tsx';
 
 interface TrustHeroProps {
   isSignedIn: boolean;
@@ -24,14 +14,14 @@ interface TrustHeroProps {
 
 type DemoMode = 'idle' | 'tap' | 'scan';
 
-const HUB_LINKS = [
-  { label: 'Google Reviews', icon: ThumbsUp, key: 'review' },
-  { label: 'Instagram', icon: Instagram, key: 'instagram' },
-  { label: 'Facebook', icon: Facebook, key: 'facebook' },
-  { label: 'WhatsApp', icon: MessageCircle, key: 'whatsapp' },
-  { label: 'Menu & Website', icon: UtensilsCrossed, key: 'menu' },
-  { label: 'Find us on Maps', icon: Globe, key: 'maps' },
-] as const;
+const HUB_LINKS: readonly { label: string; linkType: HubLinkType; key: string }[] = [
+  { label: 'Instagram', linkType: 'instagram', key: 'instagram' },
+  { label: 'Facebook', linkType: 'facebook', key: 'facebook' },
+  { label: 'WhatsApp', linkType: 'whatsapp', key: 'whatsapp' },
+  { label: 'YouTube', linkType: 'youtube', key: 'youtube' },
+  { label: 'LinkedIn', linkType: 'linkedin', key: 'linkedin' },
+  { label: 'Website', linkType: 'website', key: 'website' },
+];
 
 export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -59,8 +49,6 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
 
         const stand = q('[data-hero-stand]');
         const phone = q('[data-hero-phone]');
-        const sheen = q('[data-hero-sheen]');
-        const idle = q('[data-phone-idle]');
         const standLabel = q('[data-label-stand]');
         const hubLabel = q('[data-label-hub]');
         const tapLabel = q('[data-label-tap]');
@@ -68,8 +56,6 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
         const connector = q('[data-hero-connector]');
         const review = q('[data-hub-review]');
         const whatsapp = q('[data-hub-whatsapp]');
-        const hubCover = q('[data-hub-cover]');
-        const hubItems = all('[data-hub-item]');
 
         const tl = gsap.timeline({
           defaults: { ease: 'power3.out' },
@@ -88,17 +74,10 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
 
         // Scene 2 — focus on the stand (1.2–2.3s)
         if (stand) tl.to(stand, { y: -4, duration: 0.5, ease: 'power2.out' }, 1.2).to(stand, { y: 0, duration: 0.5 }, 1.7);
-        if (sheen) {
-          tl.fromTo(
-            sheen,
-            { xPercent: -160, autoAlpha: 0 },
-            { xPercent: 180, autoAlpha: 0.9, duration: 1.05, ease: 'power2.inOut' },
-            1.2,
-          ).set(sheen, { autoAlpha: 0 }, 2.3);
-        }
         if (standLabel) tl.from(standLabel, { autoAlpha: 0, y: 8, duration: 0.45 }, 1.35);
+        if (hubLabel) tl.from(hubLabel, { autoAlpha: 0, y: 8, duration: 0.45 }, 1.5);
 
-        // Scene 3 — phone interaction (2.3–3.5s)
+        // Scene 3 — tap or scan (2.3–3.1s)
         if (phone) {
           tl.to(phone, { x: -18, y: -5, duration: 0.55, ease: 'power2.inOut' }, 2.35)
             .to(phone, { x: 0, y: 0, duration: 0.6, ease: 'power2.inOut' }, 3.05);
@@ -119,36 +98,28 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
           );
         }
 
-        // Scene 4 — Smart Hub opens (3.5–5s)
-        if (idle) tl.to(idle, { autoAlpha: 0, duration: 0.45, ease: 'power2.out' }, 3.5);
-        if (hubCover) tl.from(hubCover, { autoAlpha: 0, y: 10, duration: 0.5 }, 3.65);
-        if (hubItems.length) {
-          tl.from(hubItems, { autoAlpha: 0, y: 10, duration: 0.42, stagger: 0.11 }, 3.85);
-        }
-        if (hubLabel) tl.from(hubLabel, { autoAlpha: 0, y: 8, duration: 0.45 }, 4.2);
-
-        // Scene 5 — review and link interaction (5–6.5s)
+        // Scene 4 — review and link interaction (3.2–4.6s)
         if (review) {
           tl.to(
             review,
             { boxShadow: '0 0 0 2px #E7FF25, 0 0 24px rgba(231,255,37,0.4)', duration: 0.35 },
-            4.95,
-          ).to(review, { boxShadow: '0 0 0 0 rgba(231,255,37,0)', duration: 0.35 }, 5.55);
+            3.3,
+          ).to(review, { boxShadow: '0 0 0 0 rgba(231,255,37,0)', duration: 0.35 }, 3.9);
         }
         if (whatsapp) {
           tl.to(
             whatsapp,
-            { boxShadow: '0 0 0 2px #005840, backgroundColor: #E4F3EA', duration: 0.35 },
-            5.75,
+            { boxShadow: '0 0 0 2px #25D366, 0 0 18px rgba(37,211,102,0.4)', borderColor: 'rgba(37,211,102,0.7)', duration: 0.35 },
+            4.05,
           ).to(
             whatsapp,
-            { boxShadow: '0 0 0 0 rgba(0,88,64,0)', backgroundColor: '#FFFFFF', duration: 0.35 },
-            6.3,
+            { boxShadow: '0 0 0 0 rgba(37,211,102,0)', borderColor: 'rgba(255,255,255,0.1)', duration: 0.35 },
+            4.6,
           );
         }
 
-        // Scene 6 — final composition settles (6.5–7.5s)
-        tl.to({}, { duration: 0.5 }, 6.5);
+        // Final composition settles (4.6–4.9s)
+        tl.to({}, { duration: 0.3 }, 4.6);
 
         if (mobile) tl.timeScale(1.4);
       },
@@ -169,11 +140,8 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
     const ctx = gsap.context(() => {
       const phone = root.querySelector<HTMLElement>('[data-hero-phone]');
       const pulse = root.querySelector<HTMLElement>('[data-hero-nfc]');
-      const idle = root.querySelector<HTMLElement>('[data-phone-idle]');
       const target = root.querySelector<HTMLElement>(demo === 'tap' ? '[data-hub-review]' : '[data-hub-whatsapp]');
 
-      gsap.set('[data-hub-cover], [data-hub-item]', { autoAlpha: 1, y: 0 });
-      if (idle) gsap.set(idle, { autoAlpha: 0 });
       if (phone) {
         gsap.to(phone, {
           x: demo === 'tap' ? -14 : 0,
@@ -192,8 +160,10 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
       }
       if (target) {
         gsap.to(target, {
-          boxShadow: '0 0 0 2px #005840, 0 0 20px rgba(0,88,64,0.25)',
-          backgroundColor: demo === 'tap' ? '#006B4C' : '#E4F3EA',
+          boxShadow:
+            demo === 'tap'
+              ? '0 0 0 2px #E7FF25, 0 0 22px rgba(231,255,37,0.45)'
+              : '0 0 0 2px #25D366, 0 0 20px rgba(37,211,102,0.45)',
           duration: 0.35,
           yoyo: true,
           repeat: 1,
@@ -242,21 +212,16 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
               </span>
             </h1>
 
-            <p data-hero-text className="mt-4 text-lg font-medium tracking-[-0.02em] text-[#005840] sm:text-xl">
-              Your Business, Connected.
-            </p>
-
             <p data-hero-text className="mt-4 max-w-[46ch] text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-              Turn every customer interaction into an opportunity to connect. Your custom NFC + QR stand opens a branded
-              Smart Hub with Google Reviews, social media, menus, WhatsApp and all your important business links in one
-              place.
+              One stand on your counter. Customers tap with their phone or scan the QR — no app needed — and your Google
+              reviews, WhatsApp, menu and socials open on one branded Smart Hub.
             </p>
 
-          <div className="mt-8 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <div className="mt-7 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
             <Link
               data-hero-text
               href={ctaHref}
-              className="group/cta inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#1C1C1C] px-6 text-sm font-semibold text-[#F9F9F9] shadow-[0_14px_34px_-16px_rgba(28,28,28,0.7)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#005840] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005840] sm:h-13 sm:px-7 sm:text-[15px]"
+              className="group/cta inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#1C1C1C] px-6 text-sm font-semibold text-[#F9F9F9] shadow-[0_14px_34px_-16px_rgba(28,28,28,0.7)] transition-[background-color,box-shadow] duration-200 hover:bg-[#005840] hover:shadow-[0_18px_36px_-16px_rgba(0,88,64,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005840] sm:h-13 sm:px-7 sm:text-[15px]"
             >
               Get Your Custom Stand
               <ArrowRight
@@ -266,7 +231,7 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
             </Link>
             <a
               data-hero-text
-              href="#how"
+              href="#process"
               className="group/see inline-flex h-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-[#1C1C1C] transition-colors duration-200 hover:text-[#005840] sm:h-13 sm:px-5 sm:text-[15px]"
             >
               <span className="relative">
@@ -284,7 +249,7 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
         <div data-hero-visual className="order-2 mt-10 w-full lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
             <div className="relative mx-auto w-full max-w-[600px]">
               <div
-                className="relative aspect-[10/11] w-full overflow-hidden rounded-[32px] border border-[#1C1C1C]/8 bg-[linear-gradient(160deg,#F6F2E7_0%,#EFEDE3_55%,#E9EFE2_100%)] sm:rounded-[38px]"
+                className="relative aspect-[2/3] w-full overflow-hidden rounded-[32px] border border-[#1C1C1C]/8 bg-[linear-gradient(160deg,#F6F2E7_0%,#EFEDE3_55%,#E9EFE2_100%)] min-[480px]:aspect-[10/11] sm:rounded-[38px]"
                 style={{ containerType: 'inline-size' }}
               >
                 <div
@@ -307,38 +272,22 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
                 {/* Physical stand */}
                 <div
                   data-hero-stand
-                  className="absolute bottom-[5%] left-[3%] w-[52%] max-w-[330px]"
-                  style={{ containerType: 'inline-size' }}
+                  className="absolute bottom-[4%] left-[1%] w-[46%] max-w-[305px] min-[480px]:w-[50%]"
                 >
-                  <div className="relative aspect-[720/968] w-full overflow-hidden rounded-[20px] shadow-[0_34px_60px_-26px_rgba(28,28,28,0.45)] sm:rounded-[24px]">
-                    <img
-                      src="/assets/taptogrow/hero-stand.webp"
-                      alt="Custom clear acrylic NFC and QR stand with black base on a counter"
-                      width={720}
-                      height={968}
-                      loading="eager"
-                      fetchPriority="high"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute left-[28%] top-[20.5%] flex h-[19%] w-[44%] rotate-[5.5deg] flex-col items-center justify-center bg-[#F3EDDA] font-serif uppercase tracking-[0.12em] text-[#2B2A26]"
-                      style={{
-                        fontFamily: 'Georgia, "Times New Roman", serif',
-                        fontSize: 'clamp(7px, 4.6cqw, 15px)',
-                        lineHeight: 1.2,
-                      }}
-                    >
-                      <span>Business</span>
-                      <span>Name</span>
-                    </div>
-                    <span
-                      data-hero-sheen
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/70 to-transparent opacity-0"
-                    />
-                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-[12%] bottom-[4%] h-[7%] rounded-[50%] bg-[#1C1C1C]/25 blur-lg"
+                  />
+                  <img
+                    src="/assets/print-gallery/monochrome-google-review-qr-stand.webp"
+                    alt="Taptogrow monochrome acrylic QR stand with Google review QR code and NFC tap badge"
+                    width={836}
+                    height={1254}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="relative z-10 h-auto w-full drop-shadow-[0_26px_32px_rgba(28,28,28,0.28)]"
+                  />
                 </div>
 
                 {/* Connector */}
@@ -347,7 +296,7 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
                   aria-hidden="true"
                   viewBox="0 0 90 60"
                   fill="none"
-                  className="pointer-events-none absolute left-[46%] top-[44%] w-[16%] text-[#005840]"
+                  className="pointer-events-none absolute left-[43%] top-[44%] hidden w-[15%] text-[#005840] sm:block"
                 >
                   <path
                     d="M4 44C24 12 60 10 84 28"
@@ -363,96 +312,136 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
                 <span
                   data-hero-nfc
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-[30%] left-[47%] size-[16cqw] rounded-full border-2 border-[#005840]/50 opacity-0"
+                  className="pointer-events-none absolute bottom-[30%] left-[44%] hidden size-[15cqw] rounded-full border-2 border-[#005840]/50 opacity-0 sm:block"
                 />
 
-                {/* Smartphone with Smart Hub */}
+                {/* Smartphone with real Smart Hub layout */}
                 <div
                   data-hero-phone
-                  className="absolute bottom-[4%] right-[4%] w-[41%] max-w-[236px]"
+                  className="absolute bottom-[3.5%] right-[2.5%] w-[60%] max-w-[264px] min-[480px]:w-[45.5%] sm:bottom-[4%] sm:right-[3%]"
                   style={{ containerType: 'inline-size' }}
                 >
-                  <div className="relative aspect-[9/19] w-full rounded-[14cqw] bg-[#1C1C1C] p-[2.4cqw] shadow-[0_36px_64px_-26px_rgba(28,28,28,0.55)]">
-                    <div className="relative h-full w-full overflow-hidden rounded-[11.6cqw] bg-[#F9F9F9]">
+                  <div className="relative aspect-[9/19] w-full rounded-[13.5cqw] bg-[#141416] p-[2.1cqw] shadow-[0_38px_70px_-24px_rgba(12,12,14,0.68),0_0_0_1px_rgba(255,255,255,0.08)]">
+                    <div className="relative h-full w-full overflow-hidden rounded-[11.4cqw] bg-[#0D0D10] text-[#F9F9F9]">
                       <span
                         aria-hidden="true"
-                        className="absolute left-1/2 top-[2cqw] z-20 h-[3.2cqw] w-[24cqw] -translate-x-1/2 rounded-full bg-[#1C1C1C]"
+                        className="absolute left-1/2 top-[2cqw] z-20 h-[2.8cqw] w-[22cqw] -translate-x-1/2 rounded-full bg-[#050506]"
                       />
 
-                      {/* Neutral branded screen before the hub opens */}
-                      <div
-                        data-phone-idle
-                        aria-hidden="true"
-                        className="trust-phone-idle absolute inset-0 z-10 flex flex-col items-center justify-center gap-[3cqw] bg-[linear-gradient(165deg,#005840,#0F6B4E_55%,#2E7D32)] text-center text-[#F9F9F9]"
-                      >
-                        <span className="grid size-[16cqw] place-items-center rounded-full bg-[#F9F9F9] text-[#1C1C1C]">
-                          <Store className="size-[7.5cqw]" aria-hidden="true" />
-                        </span>
-                        <span className="px-[6cqw] text-[5cqw] font-medium tracking-[-0.02em]">Business Name</span>
-                        <span className="inline-flex items-center gap-[1.6cqw] rounded-full bg-[#F9F9F9]/15 px-[3.4cqw] py-[1.6cqw] text-[3.4cqw] text-[#F9F9F9]/85">
-                          <Nfc className="size-[3.6cqw]" />
-                          Tap or scan the stand
-                        </span>
-                      </div>
-
-                      {/* Smart Hub screen */}
-                      <div className="flex h-full flex-col">
-                        <div
-                          data-hub-cover
-                          className="relative h-[22cqw] shrink-0 bg-[linear-gradient(135deg,#005840_0%,#0E6E4F_55%,#2E7D32_100%)]"
-                        >
+                      {/* Smart Hub screen matching the live Smart Business page */}
+                      <div className="flex h-full flex-col px-[4.2cqw] pb-[3.6cqw] pt-[6cqw]">
+                        {/* Top Smart Hub bar */}
+                        <div className="flex shrink-0 items-center justify-between gap-[2cqw]">
+                          <span className="truncate font-mono text-[2.55cqw] font-semibold uppercase tracking-[0.14em] text-white/75">
+                            Taptogrow · Smart Business
+                          </span>
                           <span
                             aria-hidden="true"
-                            className="absolute right-[4cqw] top-[4cqw] size-[14cqw] rounded-full bg-[#E7FF25]/15"
-                          />
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-[4cqw] top-[5cqw] rounded-full bg-[#F9F9F9]/15 px-[2.6cqw] py-[1cqw] font-mono text-[2.6cqw] uppercase tracking-[0.14em] text-[#F9F9F9]"
+                            className="grid size-[6.6cqw] shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.05] text-white/85"
                           >
-                            Smart Hub
+                            <Share2 className="size-[3.2cqw]" />
                           </span>
                         </div>
-                        <div className="flex min-h-0 flex-1 flex-col px-[4cqw]">
-                          <span
-                            aria-hidden="true"
-                            className="-mt-[6.5cqw] grid size-[14cqw] shrink-0 place-items-center rounded-full border-[0.8cqw] border-[#F9F9F9] bg-[#F1E9D6] text-[#1C1C1C]"
-                          >
-                            <Store className="size-[6.5cqw]" aria-hidden="true" />
-                          </span>
-                          <p className="mt-[2cqw] text-[5.2cqw] font-semibold leading-tight tracking-[-0.02em] text-[#1C1C1C]">
-                            Business Name
-                          </p>
-                          <p className="mt-[1cqw] text-[3.5cqw] leading-snug text-[#5E5E5E]">
-                            Tap to review us or connect with us.
-                          </p>
 
-                          <div className="mt-[3.6cqw] flex flex-col gap-[2.2cqw]">
-                            {HUB_LINKS.map((link, index) => {
-                              const Icon = link.icon;
-                              const primary = index === 0;
-                              const attrs: Record<string, string> = { 'data-hub-item': '' };
-                              if (link.key === 'review') attrs['data-hub-review'] = '';
-                              if (link.key === 'whatsapp') attrs['data-hub-whatsapp'] = '';
-                              return (
+                        {/* Taptogrow banner, centered logo and Save Contact */}
+                        <div className="relative mt-[2.2cqw] shrink-0">
+                          <div className="relative flex h-[30cqw] w-full flex-col items-center justify-center gap-[1.2cqw] overflow-hidden rounded-[4.5cqw] border border-[#E7FF25]/20 bg-[radial-gradient(circle_at_78%_18%,rgba(231,255,37,0.24),transparent_55%),radial-gradient(circle_at_12%_88%,rgba(0,88,64,0.55),transparent_55%),linear-gradient(135deg,#14231D_0%,#111311_55%,#0C1412_100%)] px-[4cqw] pb-[8cqw] text-center">
+                            <img
+                              src="/logo-mark-white.png"
+                              alt=""
+                              width={512}
+                              height={450}
+                              className="h-[12cqw] w-auto"
+                            />
+                            <span className="text-[4.4cqw] font-bold tracking-[0.01em] text-white">Taptogrow</span>
+                          </div>
+                          <div className="relative z-10 -mt-[6.2cqw] flex flex-col items-center">
+                            <span
+                              aria-hidden="true"
+                              className="grid size-[14.4cqw] shrink-0 place-items-center overflow-hidden rounded-full border-[0.8cqw] border-[#0D0D10] bg-white p-[2.4cqw] shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+                            >
+                              <img
+                                src="/logo-mark.png"
+                                alt=""
+                                width={512}
+                                height={450}
+                                className="h-auto w-full"
+                              />
+                            </span>
+                            <span className="mt-[1.6cqw] inline-flex items-center gap-[1.2cqw] rounded-full bg-[#E7FF25] px-[3.6cqw] py-[1.7cqw] text-[3.1cqw] font-bold text-[#1C1C1C] shadow-sm">
+                              <Download className="size-[2.9cqw]" aria-hidden="true" />
+                              Save Contact
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Identity block */}
+                        <div className="mt-[2.2cqw] shrink-0 text-left">
+                          <p className="text-[5.6cqw] font-extrabold leading-[1.06] tracking-[-0.025em] text-white">
+                            Taptogrow
+                          </p>
+                          <p className="mt-[0.8cqw] text-[3.3cqw] font-medium text-white/60">Smart Business Page</p>
+                          <p className="mt-[0.9cqw] inline-flex items-center gap-[1cqw] text-[3cqw] text-white/60">
+                            <MapPin className="size-[3cqw] shrink-0 text-[#E7FF25]" aria-hidden="true" />
+                            <span>Bengaluru, India</span>
+                          </p>
+                          <div className="mt-[2cqw]">
+                            <span className="inline-flex items-center gap-[1.1cqw] rounded-full border border-[#22C55E]/35 bg-[#052E16]/75 px-[2.8cqw] py-[1.1cqw] text-[2.65cqw] font-semibold text-[#6EE7B7]">
+                              <Check className="size-[2.7cqw]" aria-hidden="true" />
+                              Active Smart Business Page
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Google Review card */}
+                        <div
+                          data-hub-review
+                          className="mt-[2.6cqw] shrink-0 rounded-[4.6cqw] border border-white/10 bg-[#181613] px-[3.4cqw] py-[2.8cqw] text-center"
+                        >
+                          <span className="mx-auto grid size-[10cqw] place-items-center rounded-full bg-white shadow-sm">
+                            <GoogleGlyph className="size-[6.2cqw]" />
+                          </span>
+                          <p className="mt-[1.7cqw] text-[4.1cqw] font-extrabold leading-tight text-white">
+                            Review Us on Google
+                          </p>
+                          <p className="mt-[0.8cqw] text-[2.9cqw] leading-snug text-white/55">
+                            Share your honest experience with us.
+                          </p>
+                          <span className="mt-[2.3cqw] flex w-full items-center justify-center gap-[1.4cqw] rounded-full bg-[#E7FF25] py-[2.4cqw] text-[3.4cqw] font-bold text-[#1C1C1C]">
+                            <span>Write a Google Review</span>
+                            <ExternalLink className="size-[3.1cqw] shrink-0" aria-hidden="true" />
+                          </span>
+                        </div>
+
+                        {/* Connect With Us 3-column grid using exact Smart Hub icons */}
+                        <p className="mb-[1.8cqw] mt-[3cqw] shrink-0 text-left font-mono text-[2.75cqw] font-bold uppercase tracking-[0.16em] text-white/60">
+                          Connect With Us
+                        </p>
+                        <div className="grid shrink-0 grid-cols-3 gap-[2cqw]">
+                          {HUB_LINKS.map((link) => {
+                            return (
+                              <span
+                                key={link.key}
+                                {...(link.key === 'whatsapp' ? { 'data-hub-whatsapp': '' } : {})}
+                                className="flex min-h-[20cqw] flex-col items-center justify-center gap-[1.4cqw] rounded-[3.8cqw] border border-white/10 bg-[#181613] px-[1.2cqw] py-[2cqw] text-center"
+                              >
                                 <span
-                                  key={link.key}
-                                  {...attrs}
-                                  className={`flex items-center justify-center gap-[2cqw] rounded-full py-[3.2cqw] text-[4.1cqw] font-semibold ${
-                                    primary
-                                      ? 'bg-[#005840] text-[#F9F9F9]'
-                                      : 'border border-[#1C1C1C]/10 bg-white text-[#1C1C1C]'
-                                  }`}
+                                  className="grid size-[9cqw] shrink-0 place-items-center rounded-[2.4cqw] text-white shadow-sm [&_svg]:size-[5cqw] [&_svg]:text-white"
+                                  style={{ background: LINK_TILE_BG[link.linkType] }}
                                 >
-                                  <Icon className={`size-[4.4cqw] ${primary ? 'text-[#E7FF25]' : 'text-[#005840]'}`} />
+                                  <HubLinkTypeIcon linkType={link.linkType} />
+                                </span>
+                                <span className="line-clamp-2 w-full text-[2.8cqw] font-semibold leading-[1.15] text-white/90">
                                   {link.label}
                                 </span>
-                              );
-                            })}
-                          </div>
-                          <p className="mt-auto pb-[5cqw] text-center font-mono text-[2.7cqw] font-medium uppercase tracking-[0.16em] text-[#5E5E5E]/70">
-                            Powered by TapToGrow
-                          </p>
+                              </span>
+                            );
+                          })}
                         </div>
+
+                        <p className="mt-auto pt-[1.5cqw] text-center font-mono text-[2.4cqw] font-medium uppercase tracking-[0.16em] text-white/40">
+                          Powered by Taptogrow
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -461,7 +450,7 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
                 {/* Product annotations */}
                 <div
                   data-label-stand
-                  className="absolute left-[4%] top-[5%] flex items-center gap-1.5 rounded-full border border-[#1C1C1C]/10 bg-white/95 px-2.5 py-1.5 font-medium text-[#1C1C1C] shadow-[0_12px_26px_-16px_rgba(28,28,28,0.4)]"
+                  className="absolute left-[4%] top-[3%] flex items-center gap-1.5 rounded-full border border-[#1C1C1C]/10 bg-white/95 px-2.5 py-1.5 font-medium text-[#1C1C1C] shadow-[0_12px_26px_-16px_rgba(28,28,28,0.4)] sm:top-[3.5%]"
                   style={{ fontSize: 'clamp(8px, 1.9cqw, 12px)' }}
                 >
                   <QrCode className="size-[1.4em] text-[#005840]" aria-hidden="true" />
@@ -469,7 +458,7 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
                 </div>
                 <div
                   data-label-hub
-                  className="absolute right-[4%] top-[5%] flex items-center gap-1.5 rounded-full border border-[#1C1C1C]/10 bg-white/95 px-2.5 py-1.5 font-medium text-[#1C1C1C] shadow-[0_12px_26px_-16px_rgba(28,28,28,0.4)]"
+                  className="absolute right-[4%] top-[3%] flex items-center gap-1.5 rounded-full border border-[#1C1C1C]/10 bg-white/95 px-2.5 py-1.5 font-medium text-[#1C1C1C] shadow-[0_12px_26px_-16px_rgba(28,28,28,0.4)] sm:top-[3.5%]"
                   style={{ fontSize: 'clamp(8px, 1.9cqw, 12px)' }}
                 >
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-[#E7FF25] ring-1 ring-[#005840]/30" />
@@ -487,8 +476,8 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
 
               {/* Optional interactive demo */}
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5E5E5E]">
-                  Explore the Smart Hub
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#3B3F3C]">
+                  Try the Smart Hub
                 </span>
                 <div className="inline-flex rounded-full border border-[#1C1C1C]/10 bg-white p-1 shadow-[0_10px_24px_-18px_rgba(28,28,28,0.4)]">
                   <button
@@ -521,16 +510,19 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
             </div>
           </div>
 
-        <p
+        <ul
           data-hero-text
-          className="order-3 mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-[#5E5E5E] lg:col-start-1 lg:row-start-2 lg:mt-0 lg:justify-start lg:text-left"
+          className="order-3 mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-center text-[13px] text-[#3B3F3C] sm:text-sm lg:col-start-1 lg:row-start-2 lg:mt-0 lg:justify-start lg:text-left"
         >
-          <span>Custom branded</span>
-          <span aria-hidden="true" className="size-1 rounded-full bg-[#005840]/40" />
-          <span>QR + NFC</span>
-          <span aria-hidden="true" className="size-1 rounded-full bg-[#005840]/40" />
-          <span>Your own Smart Hub</span>
-        </p>
+          {['Design approved before print', 'No app for customers', 'Update links without reprinting'].map((point) => (
+            <li key={point} className="inline-flex items-center gap-1.5">
+              <span className="grid size-4 shrink-0 place-items-center rounded-full bg-[#E4F3EA] text-[#005840]">
+                <Check className="size-2.5" aria-hidden="true" />
+              </span>
+              {point}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

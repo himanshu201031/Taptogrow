@@ -226,5 +226,43 @@ export async function shrinkImageFile(file: File, maxSide: number, maxChars: num
   throw new Error('That image is too detailed to store. Try a smaller or simpler one.');
 }
 
+// Stand artwork uses PNG or JPEG only so it can be exported to PDF. No WebP output.
+export async function shrinkStandImageFile(file: File, maxSide: number, maxChars: number): Promise<string> {
+  if (!['image/png', 'image/jpeg'].includes(file.type)) {
+    throw new Error('Only PNG or JPEG images are supported for a printed stand.');
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error('That file is over 8 MB. Pick a smaller image.');
+  }
+  const source = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Unable to read the image.')));
+    reader.onerror = () => reject(new Error('Unable to read the image.'));
+    reader.readAsDataURL(file);
+  });
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Unable to open the image.'));
+    el.src = source;
+  });
+  const keepAlpha = file.type === 'image/png';
+  for (const side of [maxSide, Math.round(maxSide * 0.7), Math.round(maxSide * 0.5)]) {
+    const scale = Math.min(1, side / Math.max(img.width || 1, img.height || 1));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Image processing is unavailable in this browser.');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const candidates = keepAlpha
+      ? [canvas.toDataURL('image/png')]
+      : [canvas.toDataURL('image/jpeg', 0.85)];
+    const fit = candidates.find((c) => c.length <= maxChars);
+    if (fit) return fit;
+  }
+  throw new Error('That image is too detailed to store. Try a smaller or simpler one.');
+}
+
 export const COVER_IMAGE_LIMITS = { maxSide: 900, maxChars: MAX_COVER_CHARS } as const;
 export const LAYER_IMAGE_LIMITS = { maxSide: 360, maxChars: MAX_LAYER_IMAGE_CHARS } as const;

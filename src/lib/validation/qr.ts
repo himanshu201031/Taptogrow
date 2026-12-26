@@ -2,9 +2,6 @@ import { z } from 'zod';
 import { isStoredImageRef } from '../media.ts';
 import { ownerLoginSchema } from './auth.ts';
 
-export const QR_CATEGORIES = ['google_review', 'social_media', 'custom_url'] as const;
-export type QrCategory = (typeof QR_CATEGORIES)[number];
-
 export const BUSINESS_CATEGORIES = [
   'cafe',
   'restaurant',
@@ -252,12 +249,6 @@ export type QrStatusFilter = 'all' | 'active' | 'inactive' | 'archived';
 export const USER_ROLES = ['admin', 'customer'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-export const CATEGORY_LABELS: Record<QrCategory, string> = {
-  google_review: 'Google Reviews',
-  social_media: 'Social Media',
-  custom_url: 'Custom URL',
-};
-
 export const PLATFORM_LABELS: Record<SocialPlatform, string> = {
   instagram: 'Instagram',
   facebook: 'Facebook',
@@ -344,7 +335,7 @@ export interface UrlValidationResult {
 
 export function validateDestinationUrl(
   rawUrl: string,
-  category: QrCategory,
+  mode: 'general' | 'google_review' | 'social_media' = 'general',
   platform?: SocialPlatform | null
 ): UrlValidationResult {
   const trimmed = rawUrl.trim();
@@ -375,7 +366,7 @@ export function validateDestinationUrl(
     return { valid: false, error: 'Embedded URL credentials are not permitted.' };
   }
 
-  if (category === 'google_review') {
+  if (mode === 'google_review') {
     if (!isGoogleReviewHost(parsed.hostname)) {
       return {
         valid: false,
@@ -385,7 +376,7 @@ export function validateDestinationUrl(
     }
   }
 
-  if (category === 'social_media') {
+  if (mode === 'social_media') {
     if (!platform) {
       return { valid: false, error: 'Select a social media platform.' };
     }
@@ -458,7 +449,7 @@ export function validateHubLinkUrl(linkType: HubLinkType, rawInput: string): Url
   ) {
     return validateDestinationUrl(trimmed, 'social_media', linkType);
   }
-  return validateDestinationUrl(trimmed, 'custom_url');
+  return validateDestinationUrl(trimmed);
 }
 
 function validateBusinessImageInput(
@@ -499,7 +490,7 @@ function validateBusinessImageInput(
       error: `Only PNG, JPEG, or WebP ${label} images are allowed (SVG data URLs are blocked).`,
     };
   }
-  const urlCheck = validateDestinationUrl(trimmed, 'custom_url');
+  const urlCheck = validateDestinationUrl(trimmed);
   if (!urlCheck.valid || !urlCheck.normalizedUrl) {
     return {
       valid: false,
@@ -518,7 +509,7 @@ export function validateBusinessBannerInput(rawInput?: string | null) {
   return validateBusinessImageInput(rawInput, 524_288, 'banner');
 }
 
-// A QR box only needs to know which shop it belongs to. Its URL is assigned by the system.
+// A QR box opens its shop page. Its printed URL is assigned by the system and never changes.
 export const createQrSchema = z.object({
   businessId: z.number().int().positive().nullable().optional(),
   label: z.string().trim().max(120).nullable().optional(),
@@ -559,7 +550,6 @@ export const createTemplateSchema = z.object({
   name: z.string().trim().min(2).max(100),
   slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9-]+$/),
   description: z.string().trim().min(2).max(240),
-  compatibleCategories: z.array(z.enum(QR_CATEGORIES)).min(1),
   widthMm: z.number().int().min(30).max(420),
   heightMm: z.number().int().min(30).max(420),
   qrXMm: z.number().int().min(4).max(380),
@@ -648,27 +638,6 @@ export const createCategorySchema = z.object({
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().min(2).max(240),
   isActive: z.boolean().default(true),
-});
-
-export const createCategoryTagSchema = z.object({
-  categoryId: z.number().int().positive(),
-  tagKey: z
-    .string()
-    .trim()
-    .min(2)
-    .max(60)
-    .regex(/^[a-z0-9_]+$/),
-  label: z.string().trim().min(2).max(60),
-  sentiment: z.enum(TAG_SENTIMENTS),
-  isCore: z.boolean().default(true),
-  isActive: z.boolean().default(true),
-});
-
-export const updateCategoryTagSchema = z.object({
-  label: z.string().trim().min(2).max(60).optional(),
-  sentiment: z.enum(TAG_SENTIMENTS).optional(),
-  isCore: z.boolean().optional(),
-  isActive: z.boolean().optional(),
 });
 
 export const createPromptTemplateSchema = z.object({

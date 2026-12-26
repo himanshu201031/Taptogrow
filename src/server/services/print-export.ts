@@ -1,13 +1,11 @@
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import { csvCell } from '../csv.ts';
-import { REVIEW_PRINT_CARDS } from '../../lib/reviewPrintCards.ts';
 import type { QrCodeRow } from './qr-codes.ts';
 import {
   buildPermanentQrUrl,
   generateQrPngBuffer,
   generateQrSvg,
-  loadReviewCardPngBuffer,
 } from './qr-render.ts';
 import type { QrTemplateRecord } from './templates.ts';
 
@@ -65,53 +63,6 @@ async function drawTemplateCardOnPage(params: {
 
   const widthPt = template.widthMm * MM_TO_PT;
   const heightPt = template.heightMm * MM_TO_PT;
-
-  const variant = template.themeConfig.cardImageVariant;
-  if (variant && REVIEW_PRINT_CARDS[variant]) {
-    const spec = REVIEW_PRINT_CARDS[variant];
-    const cardPngBytes = loadReviewCardPngBuffer(variant);
-    const embeddedCard = await pdfDoc.embedPng(cardPngBytes);
-    page.drawImage(embeddedCard, {
-      x: offsetXPt,
-      y: offsetYPt,
-      width: widthPt,
-      height: heightPt,
-    });
-
-    const scaleX = widthPt / spec.imageWidthPx;
-    const scaleY = heightPt / spec.imageHeightPx;
-
-    const maskXPt = offsetXPt + spec.maskX * scaleX;
-    const maskYPt = offsetYPt + heightPt - (spec.maskY + spec.maskH) * scaleY;
-    page.drawRectangle({
-      x: maskXPt,
-      y: maskYPt,
-      width: spec.maskW * scaleX,
-      height: spec.maskH * scaleY,
-      color: rgb(1, 1, 1),
-    });
-
-    const qrPng = await generateQrPngBuffer(permanentUrl, 1024, 1, '#000000');
-    const embeddedQr = await pdfDoc.embedPng(qrPng);
-    const qrXPt = offsetXPt + spec.qrX * scaleX;
-    const qrYPt = offsetYPt + heightPt - (spec.qrY + spec.qrSize) * scaleY;
-    page.drawImage(embeddedQr, {
-      x: qrXPt,
-      y: qrYPt,
-      width: spec.qrSize * scaleX,
-      height: spec.qrSize * scaleY,
-    });
-
-    const codeWidth = monoFont.widthOfTextAtSize(qr.publicCode, 6);
-    page.drawText(qr.publicCode, {
-      x: offsetXPt + widthPt - codeWidth - 3 * MM_TO_PT,
-      y: offsetYPt + 2.2 * MM_TO_PT,
-      size: 6,
-      font: monoFont,
-      color: rgb(0.39, 0.45, 0.55),
-    });
-    return;
-  }
 
   const bgColor = hexToRgb(template.themeConfig.backgroundHex);
   const accentColor = hexToRgb(template.themeConfig.accentHex);

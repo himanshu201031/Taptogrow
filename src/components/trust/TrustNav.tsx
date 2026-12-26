@@ -8,20 +8,12 @@ import { ArrowUpRight, Menu, X } from 'lucide-react'
 const NAV_LINKS = [
   { label: 'Designs', href: '#bestsellers' },
   { label: 'Professions', href: '#professions' },
-  { label: 'Process', href: '#process' },
+  { label: 'How It Works', href: '#process' },
   { label: 'Care', href: '#care' },
   { label: 'FAQ', href: '#faq' },
 ]
 
-const MENU_LINKS = [
-  { label: 'Designs', href: '#bestsellers' },
-  { label: 'Print Gallery', href: '#print-gallery' },
-  { label: 'Shop by Profession', href: '#professions' },
-  { label: 'How It Works', href: '#how' },
-  { label: 'Process', href: '#process' },
-  { label: 'Care', href: '#care' },
-  { label: 'FAQ', href: '#faq' },
-]
+const MENU_LINKS = NAV_LINKS
 
 export function TrustNav({ isSignedIn, workspacePath }: { isSignedIn: boolean; workspacePath: string }) {
   const [open, setOpen] = useState(false)

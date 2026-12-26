@@ -1,9 +1,17 @@
-import { Pool } from '@neondatabase/serverless';
+import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import * as schema from './schema.ts';
 
 declare global {
   var _postgresPool: Pool | undefined;
+}
+
+// Browser tests route the Neon WebSocket driver to a local Postgres-compatible test database.
+const e2eWsProxy = process.env.E2E_NEON_WS_PROXY;
+if (e2eWsProxy) {
+  neonConfig.wsProxy = e2eWsProxy;
+  neonConfig.useSecureWebSocket = false;
+  neonConfig.pipelineConnect = false;
 }
 
 // Uses the Neon WebSocket Pool rather than the `neon()` HTTP client: the services rely on

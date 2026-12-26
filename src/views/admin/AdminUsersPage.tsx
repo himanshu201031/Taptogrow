@@ -40,7 +40,7 @@ export function AdminUsersPage() {
     if (disabling) {
       const ok = await confirm({
         title: `Disable ${u.email}?`,
-        message: 'They will be signed out on every device and cannot log back in until you enable the account again. Their shops and QR boxes are not deleted.',
+        message: 'They will be signed out on every device and cannot log back in until you enable the account again. Their shops and QR stands are not deleted.',
         confirmLabel: 'Disable account',
         cancelLabel: 'Keep it active',
         tone: 'danger',

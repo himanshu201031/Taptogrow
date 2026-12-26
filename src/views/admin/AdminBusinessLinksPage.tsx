@@ -46,7 +46,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { BusinessLogoUploader } from '../../components/shop/BusinessLogoUploader.tsx';
 import { Checkbox } from '../../components/Checkbox.tsx';
-import { HubLinkTypeIcon, SmartHubView } from '../../components/shop/SmartHubView.tsx';
+import { SmartHubView } from '../../components/shop/SmartHubView.tsx';
+import { HubLinkTypeIcon } from '../../components/shop/hubLinkVisuals.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { ThemePresetPicker } from '../../components/shop/ThemePresetPicker.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
@@ -725,7 +726,7 @@ export function AdminBusinessLinksPage() {
                     <h2 className="text-base font-semibold text-white">Business Profile Settings</h2>
                     <p className="text-[11px] text-white/50">
                       This is the Smart Hub page customers see after scanning this business&apos;s QR
-                      boxes.
+                      stands.
                     </p>
                   </div>
                 </div>
@@ -1040,7 +1041,7 @@ export function AdminBusinessLinksPage() {
                       </span>
                       <span className="text-[11px] text-white/50">
                         {isPublished
-                          ? 'The public page is live on every linked QR box.'
+                          ? 'The public page is live on every linked QR stand.'
                           : 'Scans show an unavailable message until this is turned on.'}
                       </span>
                     </div>

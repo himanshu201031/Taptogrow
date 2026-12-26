@@ -11,4 +11,7 @@ next-env.d.ts
 *.tsbuildinfo
 .DS_Store
 *.log
+backups/
+playwright-report/
+test-results/
 

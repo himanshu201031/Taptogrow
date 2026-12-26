@@ -9,8 +9,7 @@ export interface QrShopOption {
   name: string;
 }
 
-// Creates one QR box. The permanent URL is assigned by the system; the only choices are
-// which shop it belongs to (admins) and an optional label to tell boxes apart.
+// Creates one QR box. The permanent URL is assigned by the system and opens the chosen shop page.
 export function QrCreateModal(props: {
   open: boolean;
   isAdmin: boolean;
@@ -59,7 +58,7 @@ export function QrCreateModal(props: {
       <div className="bg-[#0D0D10] border border-white/[0.14] rounded-3xl w-full max-w-lg p-6 shadow-2xl">
         <div className="flex items-center justify-between pb-4 border-b border-white/[0.10]">
           <h2 id="create-qr-title" className="text-lg font-semibold text-white">
-            New QR Box
+            New QR Stand
           </h2>
           <button
             type="button"
@@ -79,9 +78,9 @@ export function QrCreateModal(props: {
           )}
 
           <p className="text-xs text-white/60 leading-relaxed">
-            The box gets its own permanent link, assigned automatically. It cannot be changed
-            later, so it is safe to print. Scanning it opens{' '}
-            {isAdmin ? "the shop's page" : 'your shop page'}.
+            {`The QR stand gets its own permanent link, assigned automatically. It cannot be changed later, so it is safe to print. Scanning it opens ${
+              isAdmin ? "the shop's page" : 'your shop page'
+            }.`}
           </p>
 
           {isAdmin && (
@@ -107,7 +106,7 @@ export function QrCreateModal(props: {
 
           <div>
             <label htmlFor="qr-box-label" className="block text-xs font-medium text-white/75 mb-1.5">
-              Box label (optional)
+              Stand label (optional)
             </label>
             <input
               id="qr-box-label"
@@ -119,7 +118,7 @@ export function QrCreateModal(props: {
               className="w-full px-3 py-2 text-sm bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
             />
             <p className="text-xs text-white/50 mt-1.5">
-              Only you see this. It helps tell your boxes apart in the list and in analytics.
+              Only you see this. It helps tell your QR stands apart in the list and in analytics.
             </p>
           </div>
 
@@ -137,7 +136,7 @@ export function QrCreateModal(props: {
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] disabled:opacity-50 rounded-xl"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Create QR Box</span>
+              <span>Create QR Stand</span>
             </button>
           </div>
         </form>

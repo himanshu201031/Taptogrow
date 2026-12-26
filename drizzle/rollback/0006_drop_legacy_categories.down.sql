@@ -1,0 +1,14 @@
+-- Down migration note for 0006_far_apocalypse.sql.
+-- 0006 drops legacy columns and tables. The safest rollback is to restore the
+-- backup made before the migration:
+--
+--   scripts/db-backup.mjs
+--   psql "$DATABASE_URL" < backups/<timestamp>.sql
+--
+-- The dropped columns were:
+--   qr_batches.category
+--   qr_codes.category, qr_codes.platform, qr_codes.hub_mode, qr_codes.destination_url
+--   qr_templates.compatible_categories
+-- The dropped tables were:
+--   activation_credentials, category_catalog, category_tags,
+--   destination_change_logs, destination_change_requests, custom_urls

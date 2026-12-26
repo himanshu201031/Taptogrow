@@ -120,7 +120,7 @@ export function ShopPageDetailsForm({
         <div>
           <h2 className="text-base font-semibold text-white">Shop Page Details</h2>
           <p className="text-[11px] text-white/50">
-            This is the Smart Hub page customers see after scanning your QR box.
+            This is the Smart Hub page customers see after scanning your QR stand.
           </p>
         </div>
       </div>
@@ -200,7 +200,7 @@ export function ShopPageDetailsForm({
               onChange={(bannerUrl) => onChange({ bannerUrl })}
               label="Business Banner (optional)"
               kind="banner"
-              hint="Shown across the top of your page. A box cover image overrides this banner."
+              hint="Shown across the top of your page. A QR stand cover image overrides this banner."
             />
 
             <BusinessLogoUploader
@@ -383,7 +383,7 @@ export function ShopPageDetailsForm({
             </span>
             <span className="text-[11px] text-white/50">
               {values.isPublished
-                ? 'Your public page is live on every linked QR box.'
+                ? 'Your public page is live on every linked QR stand.'
                 : 'Scans show an unavailable message until you turn this on.'}
             </span>
           </div>

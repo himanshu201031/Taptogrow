@@ -34,7 +34,7 @@ export function AdminQrListPage() {
         setItems(qrRes.qrCodes);
         setShops(bizRes.businesses.map((b) => ({ id: b.id, name: b.name })));
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load QR boxes.'))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load QR stands.'))
       .finally(() => setLoading(false));
   }, [search]);
 
@@ -67,7 +67,7 @@ export function AdminQrListPage() {
   return (
     <WorkspaceShell
       mode="admin"
-      breadcrumb="Admin / QR Boxes"
+      breadcrumb="Admin / QR Stands"
       action={
         <button
           type="button"
@@ -75,7 +75,7 @@ export function AdminQrListPage() {
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>New QR Box</span>
+          <span>New QR Stand</span>
         </button>
       }
     >
@@ -101,7 +101,7 @@ export function AdminQrListPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search code, shop, or label…"
-                aria-label="Search QR boxes"
+                aria-label="Search QR stands"
                 className="pl-8 pr-3 py-1.5 text-xs bg-[#141418] border border-white/[0.16] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#68EF3F] focus:border-[#68EF3F]"
               />
             </div>
@@ -118,16 +118,16 @@ export function AdminQrListPage() {
           {loading ? (
             <div className="p-10 flex items-center justify-center gap-2 text-sm text-white/60">
               <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-              <span>Loading QR boxes…</span>
+              <span>Loading QR stands…</span>
             </div>
           ) : filteredItems.length === 0 ? (
             <div className="p-10 text-center">
               <QrCode className="w-8 h-8 text-white/35 mx-auto" aria-hidden="true" />
-              <div className="text-sm font-medium text-white mt-3">No QR boxes found</div>
+              <div className="text-sm font-medium text-white mt-3">No QR stands found</div>
               <p className="text-xs text-white/55 mt-1">
                 {hasFilters
                   ? 'Try another status tab or clear the search.'
-                  : 'Create a box above, or several at once under Batches & Export.'}
+                  : 'Create a QR stand above, or several at once under Batches & Export.'}
               </p>
               {hasFilters && (
                 <button
@@ -149,7 +149,7 @@ export function AdminQrListPage() {
                   <tr className="border-b border-white/[0.10] bg-white/[0.04] text-xs font-medium text-white/55">
                     <th className="py-3 px-4">Permanent Link</th>
                     <th className="py-3 px-4">Shop</th>
-                    <th className="py-3 px-4">Box Label</th>
+                    <th className="py-3 px-4">Stand Label</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4 text-right">Scans</th>
                     <th className="py-3 px-4 text-right">Actions</th>
@@ -161,9 +161,11 @@ export function AdminQrListPage() {
                       <td className="py-3 px-4 font-mono text-xs font-semibold text-[#68EF3F] tabular-nums whitespace-nowrap">
                         /q/{qr.publicCode}
                       </td>
-                      <td className="py-3 px-4 text-xs text-white truncate max-w-[220px]">
+                      <td className="py-3 px-4 text-xs text-white max-w-[220px]">
                         {qr.businessId ? (
-                          (shopNameById.get(qr.businessId) ?? qr.businessName ?? '—')
+                          <span className="block truncate">
+                            {shopNameById.get(qr.businessId) ?? qr.businessName ?? '—'}
+                          </span>
                         ) : (
                           <span className="text-[#FFB37A]">Unassigned stock</span>
                         )}

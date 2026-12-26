@@ -8,12 +8,12 @@ import {
   Circle,
   Copy,
   ExternalLink,
-  LayoutTemplate,
   Loader2,
   MousePointerClick,
+  QrCode,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import Link from 'next/link';
+import { QrStylePreview } from '../../components/QrStylePreview.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { ShopLinksEditor } from '../../components/shop/ShopLinksEditor.tsx';
@@ -69,6 +69,10 @@ export function CustomerBusinessPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState<ShopPageFormValues>(EMPTY_FORM);
   const [copied, setCopied] = useState(false);
+  const [previewQr, setPreviewQr] = useState<{ publicCode: string; label: string | null } | null>(
+    null
+  );
+  const closePreview = useCallback(() => setPreviewQr(null), []);
 
   const patchForm = useCallback((patch: Partial<ShopPageFormValues>) => {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -258,7 +262,7 @@ export function CustomerBusinessPage() {
                 </h1>
                 <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/65">
                   Your one-page Smart Hub. Set shop details, banner, logo, theme and shop links here.
-                  To design a single QR box, open its box page from Your QR Boxes below.
+                  Use QR Preview in Your QR Stands below to see your QR codes in three styles.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -310,7 +314,7 @@ export function CustomerBusinessPage() {
               <div className="text-xs font-medium text-white/55">Business Category</div>
               <div className="mt-1.5 text-xl font-bold text-white">{categoryName}</div>
               <div className="mt-1 font-mono text-xs text-[#68EF3F]">
-                {boxes.length} QR box{boxes.length === 1 ? '' : 'es'} linked
+                {boxes.length} QR stand{boxes.length === 1 ? '' : 's'} linked
               </div>
             </div>
 
@@ -392,13 +396,13 @@ export function CustomerBusinessPage() {
                 <div className="flex items-center justify-between gap-3 border-b border-white/[0.10] px-6 py-4">
                   <div className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 text-[#68EF3F]" aria-hidden="true" />
-                    <h2 className="text-sm font-semibold text-white">Your QR Boxes</h2>
+                    <h2 className="text-sm font-semibold text-white">Your QR Stands</h2>
                   </div>
-                  <span className="text-[11px] text-white/45">Open a box to design its page</span>
+                  <span className="text-[11px] text-white/45">See your QR codes in three styles</span>
                 </div>
                 {!boxes.length ? (
                   <div className="p-6 text-xs text-white/55">
-                    No QR boxes yet. Taptogrow sets them up for your shop.
+                    No QR stands yet. Taptogrow sets them up for your shop.
                   </div>
                 ) : (
                   <div className="divide-y divide-white/[0.08]">
@@ -419,13 +423,19 @@ export function CustomerBusinessPage() {
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-3">
-                          <Link
-                            href={`/dashboard/qr-codes/${qr.id}`}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewQr({
+                                publicCode: qr.publicCode,
+                                label: qr.destinationLabel ?? null,
+                              })
+                            }
                             className="inline-flex items-center gap-1 text-xs font-medium text-[#68EF3F] hover:underline"
                           >
-                            <LayoutTemplate className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Design this box</span>
-                          </Link>
+                            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>QR Preview</span>
+                          </button>
                           <a
                             href={`/q/${encodeURIComponent(qr.publicCode)}`}
                             target="_blank"
@@ -445,6 +455,14 @@ export function CustomerBusinessPage() {
 
             <ShopPagePreview hub={previewHub} liveHref={liveHref} isPublished={form.isPublished} />
           </div>
+
+          {previewQr && (
+            <QrStylePreview
+              publicCode={previewQr.publicCode}
+              label={previewQr.label}
+              onClose={closePreview}
+            />
+          )}
         </div>
       )}
     </WorkspaceShell>

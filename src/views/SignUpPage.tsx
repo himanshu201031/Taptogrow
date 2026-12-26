@@ -106,7 +106,7 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
           Create your account
         </h1>
         <p className="text-sm text-[#1C1C1C]/60 mt-2 leading-relaxed">
-          Set up your shop page, edit its links and design, and follow every scan of your QR boxes.
+          Set up your shop page, edit its links and design, and follow every scan of your QR stands.
         </p>
 
         {error && (

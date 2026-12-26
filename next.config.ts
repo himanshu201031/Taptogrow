@@ -25,7 +25,7 @@ const contentSecurityPolicy = [
 const securityHeaders = [
   { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
-  // Nothing on FolioQR is meant to be embedded, so refusing frames blocks clickjacking outright.
+  // Nothing on Taptogrow is meant to be embedded, so refusing frames blocks clickjacking outright.
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },

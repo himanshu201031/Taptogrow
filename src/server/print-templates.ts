@@ -1,10 +1,9 @@
 import type { NextRequest } from 'next/server';
-import type { QrCategory } from '../lib/validation/qr.ts';
 import { HttpError } from './errors.ts';
 import { parsePositiveInt } from './http.ts';
 import { listBatchesForAdmin, listQrCodes } from './services/qr-codes.ts';
 import {
-  getDefaultTemplateForCategory,
+  getDefaultTemplate,
   getTemplateById,
   type QrTemplateRecord,
 } from './services/templates.ts';
@@ -16,35 +15,25 @@ function templateIdParam(request: NextRequest): number | null {
 
 export async function findQrTemplate(
   request: NextRequest,
-  detail: { template: QrTemplateRecord | null; qrCode: { category: string } }
+  detail: { template: QrTemplateRecord | null }
 ): Promise<QrTemplateRecord | null> {
   const templateId = templateIdParam(request);
-  return templateId
-    ? getTemplateById(templateId)
-    : detail.template ?? (await getDefaultTemplateForCategory(detail.qrCode.category as QrCategory));
+  return templateId ? getTemplateById(templateId) : (detail.template ?? (await getDefaultTemplate()));
 }
 
 export async function findBatchTemplate(
   request: NextRequest,
-  batch: { category: string },
   items: { templateId: number | null }[]
 ): Promise<QrTemplateRecord | null> {
-  const templateId = templateIdParam(request) ?? items[0].templateId;
-  return templateId
-    ? getTemplateById(templateId)
-    : getDefaultTemplateForCategory(batch.category as QrCategory);
+  const templateId = templateIdParam(request) ?? items[0]?.templateId;
+  return templateId ? getTemplateById(templateId) : getDefaultTemplate();
 }
 
 export function isExportableTemplate(
   template: QrTemplateRecord | null,
-  profile: UserProfile,
-  category: string
+  profile: UserProfile
 ): template is QrTemplateRecord {
-  return Boolean(
-    template &&
-      (profile.role === 'admin' || template.isPublished) &&
-      template.compatibleCategories.includes(category)
-  );
+  return Boolean(template && (profile.role === 'admin' || template.isPublished));
 }
 
 export async function loadAdminBatch(id: number, profile: UserProfile) {
@@ -56,11 +45,10 @@ export async function loadAdminBatch(id: number, profile: UserProfile) {
 }
 
 export async function findAdminBatchTemplate(
-  batch: { category: string },
   items: { templateId: number | null }[]
 ): Promise<QrTemplateRecord | null> {
   return (
     (items[0]?.templateId ? await getTemplateById(items[0].templateId) : null) ??
-    (await getDefaultTemplateForCategory(batch.category as QrCategory))
+    (await getDefaultTemplate())
   );
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ndjsonResponse } from '../src/server/http.ts';
 import { readPartialJsonString } from '../src/server/partial-json.ts';
 import { DomainError } from '../src/server/services/qr-codes.ts';
@@ -45,15 +45,20 @@ describe('Streaming review drafts', () => {
     expect(events).toHaveLength(2);
     expect(events[1]).toEqual({ type: 'error', error: 'The AI assistant is busy right now.' });
 
-    const unexpected = ndjsonResponse(
-      (async function* () {
-        throw new Error('database password leaked in message');
-        yield 0;
-      })()
-    );
-    expect(JSON.parse((await unexpected.text()).trim())).toEqual({
-      type: 'error',
-      error: 'An unexpected server error occurred.',
-    });
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const unexpected = ndjsonResponse(
+        (async function* () {
+          throw new Error('database password leaked in message');
+          yield 0;
+        })()
+      );
+      expect(JSON.parse((await unexpected.text()).trim())).toEqual({
+        type: 'error',
+        error: 'An unexpected server error occurred.',
+      });
+    } finally {
+      errorLog.mockRestore();
+    }
   });
 });

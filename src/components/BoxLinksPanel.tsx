@@ -53,7 +53,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
         setData(links);
         setPreview(hub ? { ...hub, isPreview: true } : null);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load this box.'))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load this QR stand.'))
       .finally(() => setLoading(false));
   }, [basePath, publicCode]);
 
@@ -104,7 +104,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
     const ok = await confirm({
       title: 'Reset this page design?',
       message: savedDesign
-        ? 'Fonts, colours, images and stickers on this box will be removed and it will use the shop theme. Links are not affected.'
+        ? 'Fonts, colours, images and stickers on this QR stand will be removed and it will use the shop theme. Links are not affected.'
         : 'Your unsaved changes will be discarded.',
       confirmLabel: 'Reset',
       cancelLabel: 'Keep it',
@@ -123,7 +123,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
       await apiFetch(`/api/qr-codes/${qrCodeId}/design`, { method: 'DELETE' });
       setSavedDesign(null);
       setDesign(DEFAULT_PAGE_DESIGN);
-      setDesignNotice('Design reset. This box uses the shop theme again.');
+      setDesignNotice('Design reset. This QR stand uses the shop theme again.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reset the design.');
     } finally {
@@ -138,7 +138,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
       await action();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update this box.');
+      setError(err instanceof Error ? err.message : 'Unable to update this QR stand.');
     } finally {
       setSwitching(false);
     }
@@ -149,8 +149,8 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
 
   const handleReset = async () => {
     const ok = await confirm({
-      title: 'Use the shop links on this box?',
-      message: "This box's own links will be removed and it will show the same links as your shop page.",
+      title: 'Use the shop links on this QR stand?',
+      message: "This QR stand's own links will be removed and it will show the same links as your shop page.",
       confirmLabel: 'Use shop links',
       cancelLabel: 'Keep its own',
       tone: 'danger',
@@ -162,7 +162,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
     return (
       <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-8 flex items-center justify-center gap-2 text-sm text-white/60">
         <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-        <span>Loading what this box shows…</span>
+        <span>Loading what this QR stand shows…</span>
       </section>
     );
   }
@@ -170,7 +170,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
   if (!data) {
     return (
       <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 text-sm text-white/65">
-        {error ?? 'This box is not linked to a shop yet, so it has nothing to show.'}
+        {error ?? 'This QR stand is not linked to a shop yet, so it has nothing to show.'}
       </section>
     );
   }
@@ -220,14 +220,14 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
         {data.usesShopLinks ? (
           <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.10]">
-              <h2 className="text-sm font-semibold text-white">Links on This Box</h2>
+              <h2 className="text-sm font-semibold text-white">Links on This QR Stand</h2>
               <span className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white/[0.08] text-white/75">
                 Same as shop page
               </span>
             </div>
             <p className="text-xs text-white/60 mt-3 leading-relaxed">
-              This box shows your shop&apos;s links. Give it its own links if it should show something
-              different, for example a menu on table boxes and reviews at the counter.
+              This QR stand shows your shop&apos;s links. Give it its own links if it should show
+              something different, for example a menu on one QR stand and reviews on another.
             </p>
 
             {data.shopLinks.length > 0 && (
@@ -258,7 +258,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
                 ) : (
                   <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
-                <span>Give This Box Its Own Links</span>
+                <span>Give This Stand Its Own Links</span>
               </button>
               <a
                 href={shopLinksHref}
@@ -269,7 +269,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
             </div>
             {data.shopLinks.length === 0 && (
               <p className="text-xs text-white/50 mt-3">
-                Your shop page has no links yet. You can add them there, or add links just for this box.
+                Your shop page has no links yet. You can add them there, or add links just for this stand.
               </p>
             )}
           </section>
@@ -278,8 +278,8 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
             <ShopLinksEditor
               links={data.links}
               basePath={basePath}
-              title="Links on This Box"
-              hint="Only this box shows these links. Your other boxes are not affected. Changes go live straight away."
+              title="Links on This Stand"
+              hint="Only this stand shows these links. Your other stands are not affected. Changes go live straight away."
               onChanged={() => void load()}
             />
             <button
@@ -303,7 +303,7 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
         <div className="flex items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
             <Smartphone className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
-            <span>What this box shows</span>
+            <span>What this stand shows</span>
           </div>
           <a
             href={`/q/${encodeURIComponent(publicCode)}`}

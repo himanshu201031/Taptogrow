@@ -1,11 +1,9 @@
 import type {
   BusinessCategorySlug,
   HubLinkType,
-  QrCategory,
   QrStatus,
   ReviewLanguage,
   SmartHubThemePreset,
-  SocialPlatform,
   TagSentiment,
   UserRole,
 } from '../lib/validation/qr.ts';
@@ -40,7 +38,6 @@ export interface QrTemplateDto {
   slug: string;
   name: string;
   description: string;
-  compatibleCategories: QrCategory[];
   widthMm: number;
   heightMm: number;
   qrXMm: number;
@@ -60,16 +57,12 @@ export interface QrTemplateDto {
 export interface QrCodeDto {
   id: number;
   publicCode: string;
-  category: QrCategory;
-  platform: SocialPlatform | null;
   ownerUid: string | null;
   businessId?: number | null;
-  hubMode?: boolean;
   createdByUid: string;
   batchId: number | null;
   templateId: number | null;
   status: QrStatus;
-  destinationUrl: string | null;
   destinationLabel: string | null;
   businessName: string | null;
   configuredByUid: string | null;
@@ -89,7 +82,6 @@ export interface QrBatchDto {
   id: number;
   batchCode: string;
   name: string;
-  category: QrCategory;
   orderReference: string | null;
   quantityRequested: number;
   quantityCreated: number;
@@ -114,16 +106,7 @@ export interface AnalyticsSummaryDto {
   totalScansAllTime: number;
   totalScansInWindow: number;
   dailySeries: Array<{ date: string; scans: number }>;
-  byCategory: Array<{ category: QrCategory; codes: number; scans: number }>;
   byDevice: Array<{ deviceType: string; scans: number }>;
-  topCodes: Array<{
-    id: number;
-    publicCode: string;
-    category: QrCategory;
-    businessName: string | null;
-    destinationLabel: string | null;
-    scanCount: number;
-  }>;
 }
 
 export interface BusinessLinkDto {

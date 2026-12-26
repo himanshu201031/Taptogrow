@@ -20,7 +20,6 @@ export interface TemplateThemeConfig {
   mutedTextHex: string;
   borderHex: string;
   layoutVariant: 'sticker' | 'tent' | 'counter' | 'poster' | 'card';
-  cardImageVariant?: 'white_review_card' | 'black_review_card';
 }
 
 export const users = pgTable('users', {
@@ -148,7 +147,6 @@ export const qrBatches = pgTable('qr_batches', {
   id: serial('id').primaryKey(),
   batchCode: text('batch_code').notNull().unique(),
   name: text('name').notNull(),
-  category: text('category').notNull(), // 'google_review' | 'social_media' | 'custom_url'
   orderReference: text('order_reference'),
   quantityRequested: integer('quantity_requested').notNull(),
   quantityCreated: integer('quantity_created').notNull(),
@@ -161,7 +159,6 @@ export const qrTemplates = pgTable('qr_templates', {
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   description: text('description').notNull(),
-  compatibleCategories: jsonb('compatible_categories').$type<string[]>().notNull(),
   widthMm: integer('width_mm').notNull(),
   heightMm: integer('height_mm').notNull(),
   qrXMm: integer('qr_x_mm').notNull(),
@@ -184,18 +181,17 @@ export const qrCodes = pgTable(
   {
     id: serial('id').primaryKey(),
     publicCode: text('public_code').notNull().unique(),
-    category: text('category').notNull(), // 'google_review' | 'social_media' | 'custom_url'
-    platform: text('platform'), // optional social media platform
     ownerUid: text('owner_uid'), // users.uid of assigned/owning customer
     businessId: integer('business_id').references(() => businesses.id, { onDelete: 'set null' }),
-    hubMode: boolean('hub_mode').notNull().default(false),
     createdByUid: text('created_by_uid').notNull(),
     batchId: integer('batch_id').references(() => qrBatches.id, { onDelete: 'set null' }),
     templateId: integer('template_id').references(() => qrTemplates.id, { onDelete: 'set null' }),
     status: text('status').notNull().default('unconfigured'), // 'unconfigured' | 'unclaimed' | 'active' | 'disabled' | 'archived' | 'revoked' | 'expired'
-    destinationUrl: text('destination_url'),
     destinationLabel: text('destination_label'),
     businessName: text('business_name'),
+    // Set = this box opens the link directly (307 redirect) instead of the shop page. The printed
+    // /q/<publicCode> link stays the same when the target changes.
+    targetUrl: text('target_url'),
     configuredByUid: text('configured_by_uid'),
     configuredAt: timestamp('configured_at'),
     scanCount: integer('scan_count').notNull().default(0),
@@ -205,7 +201,6 @@ export const qrCodes = pgTable(
   (table) => [
     index('idx_qr_codes_owner_uid').on(table.ownerUid),
     index('idx_qr_codes_business_id').on(table.businessId),
-    index('idx_qr_codes_category').on(table.category),
     index('idx_qr_codes_status').on(table.status),
   ]
 );
@@ -220,39 +215,19 @@ export const qrPageDesigns = pgTable('qr_page_designs', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-export const activationCredentials = pgTable(
-  'activation_credentials',
-  {
-    id: serial('id').primaryKey(),
-    qrCodeId: integer('qr_code_id')
-      .references(() => qrCodes.id, { onDelete: 'cascade' })
-      .notNull(),
-    secretHash: text('secret_hash').notNull(),
-    hint: text('hint').notNull(),
-    expiresAt: timestamp('expires_at'),
-    usedAt: timestamp('used_at'),
-    revokedAt: timestamp('revoked_at'),
-    failedAttempts: integer('failed_attempts').notNull().default(0),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (table) => [index('idx_activation_credentials_qr_code_id').on(table.qrCodeId)]
-);
-
-export const destinationChangeLogs = pgTable(
-  'destination_change_logs',
-  {
-    id: serial('id').primaryKey(),
-    qrCodeId: integer('qr_code_id')
-      .references(() => qrCodes.id, { onDelete: 'cascade' })
-      .notNull(),
-    changedByUid: text('changed_by_uid').notNull(),
-    oldDestinationUrl: text('old_destination_url'),
-    newDestinationUrl: text('new_destination_url').notNull(),
-    reason: text('reason').notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (table) => [index('idx_dest_change_logs_qr_code_id').on(table.qrCodeId)]
-);
+// The custom printed stand image for one QR box: an uploaded image with the box's QR placed on it.
+export const qrStandDesigns = pgTable('qr_stand_designs', {
+  qrCodeId: integer('qr_code_id')
+    .primaryKey()
+    .references(() => qrCodes.id, { onDelete: 'cascade' }),
+  image: text('image').notNull(),
+  qrX: integer('qr_x').notNull().default(40),
+  qrY: integer('qr_y').notNull().default(40),
+  qrSize: integer('qr_size').notNull().default(20),
+  pageWidthMm: integer('page_width_mm').notNull().default(100),
+  pageHeightMm: integer('page_height_mm').notNull().default(150),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
 
 export const auditLogs = pgTable(
   'audit_logs',
@@ -283,61 +258,6 @@ export const qrScanEvents = pgTable(
   (table) => [
     index('idx_scan_events_qr_code_id').on(table.qrCodeId),
     index('idx_scan_events_scanned_at').on(table.scannedAt),
-  ]
-);
-
-export const destinationChangeRequests = pgTable(
-  'destination_change_requests',
-  {
-    id: serial('id').primaryKey(),
-    qrCodeId: integer('qr_code_id')
-      .references(() => qrCodes.id, { onDelete: 'cascade' })
-      .notNull(),
-    requesterUid: text('requester_uid').notNull(),
-    requesterEmail: text('requester_email').notNull(),
-    requestedUrl: text('requested_url').notNull(),
-    requestedPlatform: text('requested_platform'),
-    reason: text('reason').notNull(),
-    status: text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
-    adminNote: text('admin_note'),
-    reviewedByUid: text('reviewed_by_uid'),
-    reviewedAt: timestamp('reviewed_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('idx_change_requests_qr_code_id').on(table.qrCodeId),
-    index('idx_change_requests_status').on(table.status),
-  ]
-);
-
-export const categoryCatalog = pgTable('category_catalog', {
-  id: serial('id').primaryKey(),
-  slug: text('slug').notNull().unique(), // 'cafe' | 'restaurant' | 'hotel' | 'salon' | 'retail' | 'other'
-  name: text('name').notNull(),
-  description: text('description').notNull(),
-  isActive: boolean('is_active').notNull().default(true),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
-
-export const categoryTags = pgTable(
-  'category_tags',
-  {
-    id: serial('id').primaryKey(),
-    categoryId: integer('category_id')
-      .references(() => categoryCatalog.id, { onDelete: 'cascade' })
-      .notNull(),
-    tagKey: text('tag_key').notNull(),
-    label: text('label').notNull(),
-    sentiment: text('sentiment').notNull(), // 'positive' | 'neutral' | 'negative'
-    isCore: boolean('is_core').notNull().default(true),
-    isActive: boolean('is_active').notNull().default(true),
-    version: integer('version').notNull().default(1),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('idx_category_tags_category_id').on(table.categoryId),
-    uniqueIndex('uq_category_tags_cat_key_ver').on(table.categoryId, table.tagKey, table.version),
   ]
 );
 
@@ -474,20 +394,6 @@ export const qrCodesRelations = relations(qrCodes, ({ one, many }) => ({
     fields: [qrCodes.businessId],
     references: [businesses.id],
   }),
-  activationCredentials: many(activationCredentials),
-  destinationChanges: many(destinationChangeLogs),
-  changeRequests: many(destinationChangeRequests),
   scanEvents: many(qrScanEvents),
   reviewJobs: many(reviewGenerationJobs),
-}));
-
-export const categoryCatalogRelations = relations(categoryCatalog, ({ many }) => ({
-  tags: many(categoryTags),
-}));
-
-export const categoryTagsRelations = relations(categoryTags, ({ one }) => ({
-  category: one(categoryCatalog, {
-    fields: [categoryTags.categoryId],
-    references: [categoryCatalog.id],
-  }),
 }));

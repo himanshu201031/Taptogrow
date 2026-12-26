@@ -18,7 +18,7 @@ type BoxStatus = 'active' | 'disabled' | 'archived' | 'revoked' | 'expired';
 const STATUS_ACTIONS: Array<{ status: BoxStatus; label: string; className: string }> = [
   {
     status: 'disabled',
-    label: 'Disable Box',
+    label: 'Disable Stand',
     className: 'text-[#FF77B4] bg-[#230E18] border border-[#FF77B4]/35 hover:bg-[#331323]',
   },
   {
@@ -79,7 +79,7 @@ export function AdminQrDetailPage() {
         method: 'PATCH',
         body: JSON.stringify({ status, reason: `Admin set status to ${status}` }),
       });
-      setNotice(`QR box status updated to ${status}.`);
+      setNotice(`QR stand status updated to ${status}.`);
       loadDetail();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update status.');
@@ -99,7 +99,7 @@ export function AdminQrDetailPage() {
         method: 'PATCH',
         body: JSON.stringify({ businessId: businessId ? Number(businessId) : null }),
       });
-      setNotice(businessId ? 'Box linked to the shop.' : 'Box moved back to unassigned stock.');
+      setNotice(businessId ? 'QR stand linked to the shop.' : 'QR stand moved back to unassigned stock.');
       loadDetail();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to assign the shop.');
@@ -113,21 +113,21 @@ export function AdminQrDetailPage() {
   return (
     <WorkspaceShell
       mode="admin"
-      breadcrumb={`Admin / QR Boxes / ${qr?.publicCode ?? id}`}
+      breadcrumb={`Admin / QR Stands / ${qr?.publicCode ?? id}`}
       action={
         <Link
           href="/admin/qr-codes"
           className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-white/[0.07] border border-white/[0.14] hover:bg-white/[0.12] rounded-xl whitespace-nowrap"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Back to QR Boxes</span>
+          <span>Back to QR Stands</span>
         </Link>
       }
     >
       {loading ? (
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-12 flex items-center justify-center gap-2 text-sm text-white/60">
           <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-          <span>Loading QR box…</span>
+          <span>Loading QR stand…</span>
         </div>
       ) : !detail || !qr ? (
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-8 text-center text-sm text-[#FF77B4]">
@@ -149,7 +149,7 @@ export function AdminQrDetailPage() {
           <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="text-xs text-white/55">{qr.destinationLabel || 'QR box'}</div>
+                <div className="text-xs text-white/55">{qr.destinationLabel || 'QR stand'}</div>
                 <div className="flex items-center gap-3 mt-1">
                   <h1 className="text-xl font-bold font-mono text-white tabular-nums">
                     {qr.publicCode}
@@ -206,8 +206,7 @@ export function AdminQrDetailPage() {
               <h2 className="text-base font-semibold text-white">Shop</h2>
             </div>
             <p className="text-xs text-white/60 mt-3 leading-relaxed">
-              Scanning this box opens the page of the shop it is linked to. The shop owner edits
-              that page. Moving a box to another shop keeps the same printed link.
+              Scanning this QR stand opens the page of the shop it is linked to. The shop owner edits that page. Moving a QR stand to another shop keeps the same printed link.
             </p>
             <form onSubmit={handleAssignShop} className="mt-4 flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[220px]">
@@ -251,7 +250,7 @@ export function AdminQrDetailPage() {
           {qr.businessId && (
             <CollapsibleSection
               storageKey="box-page"
-              title="Page This Box Opens"
+              title="Page This QR Stand Opens"
               description="Design, links and a live preview of what customers see after scanning"
               icon={<Smartphone className="w-4 h-4" aria-hidden="true" />}
             >

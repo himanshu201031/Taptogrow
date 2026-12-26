@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Link2, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { apiFetch } from '../../lib/api.ts';
-import { HubLinkTypeIcon, LINK_TILE_BG } from './SmartHubView.tsx';
+import { HubLinkTypeIcon, LINK_TILE_BG } from './hubLinkVisuals.tsx';
 import {
   HUB_LINK_LABELS,
   HUB_LINK_TYPES,
@@ -37,7 +37,7 @@ export function ShopLinksEditor(props: {
     disabled = false,
     basePath = '/api/business/links',
     title = 'Links on Your Shop Page',
-    hint = 'Customers see these buttons after scanning your QR boxes, unless a box has its own links. Changes go live straight away.',
+    hint = 'Customers see these buttons after scanning your QR stands, unless a QR stand has its own links. Changes go live straight away.',
     onChanged,
   } = props;
   const confirm = useConfirm();

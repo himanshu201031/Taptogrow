@@ -87,7 +87,7 @@ export function LoginPage({ nextPath, initialError }: { nextPath: string | null;
           Welcome back
         </h1>
         <p className="text-sm text-[#1C1C1C]/60 mt-2 leading-relaxed">
-          Sign in to edit your shop page, its links, and the design of each QR box.
+          Sign in to edit your shop page, its links, and the design of each QR stand.
         </p>
 
         {error && (

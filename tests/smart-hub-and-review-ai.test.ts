@@ -170,14 +170,6 @@ vi.mock('../src/server/services/smart-hub.ts', async () => {
       if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
       return { id: 1, ...input };
     },
-    createCategoryTagAdmin: async (admin: any, input: any) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      return { id: 200, ...input, version: 1 };
-    },
-    updateCategoryTagAdmin: async (admin: any, id: number, input: any) => {
-      if (admin.role !== 'admin') throw new DomainError('Forbidden', 403);
-      return { id, ...input };
-    },
     getPublicSmartHubByCode: async (code: string) => {
       const qr = hubTestState.qrs.get(code.toUpperCase());
       if (!qr) {
@@ -364,19 +356,25 @@ describe('Smart Hub', () => {
 
 
   it('serves the shop page with 200 on /q/:code for every live box, never a redirect, and 410 for revoked/expired boxes', async () => {
-    const hubRes = await fetch(`${baseUrl}/q/HUB00001`, { redirect: 'manual' });
-    expect(hubRes.status).toBe(200);
-    expect(hubRes.headers.get('location')).toBeNull();
+    // The scan recorder tries the database; this test checks the proxy status codes only.
+    const scanError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const hubRes = await fetch(`${baseUrl}/q/HUB00001`, { redirect: 'manual' });
+      expect(hubRes.status).toBe(200);
+      expect(hubRes.headers.get('location')).toBeNull();
 
-    const dirRes = await fetch(`${baseUrl}/q/DIR00001`, { redirect: 'manual' });
-    expect(dirRes.status).toBe(200);
-    expect(dirRes.headers.get('location')).toBeNull();
+      const dirRes = await fetch(`${baseUrl}/q/DIR00001`, { redirect: 'manual' });
+      expect(dirRes.status).toBe(200);
+      expect(dirRes.headers.get('location')).toBeNull();
 
-    const revokedRes = await fetch(`${baseUrl}/q/REVOKED1`, { redirect: 'manual' });
-    expect(revokedRes.status).toBe(410);
+      const revokedRes = await fetch(`${baseUrl}/q/REVOKED1`, { redirect: 'manual' });
+      expect(revokedRes.status).toBe(410);
 
-    const expiredRes = await fetch(`${baseUrl}/q/EXPIRED1`, { redirect: 'manual' });
-    expect(expiredRes.status).toBe(410);
+      const expiredRes = await fetch(`${baseUrl}/q/EXPIRED1`, { redirect: 'manual' });
+      expect(expiredRes.status).toBe(410);
+    } finally {
+      scanError.mockRestore();
+    }
   });
 
   it('serves /api/public/business/:code cleanly with active, unclaimed, and revoked/expired states', async () => {
