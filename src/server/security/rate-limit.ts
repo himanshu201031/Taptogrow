@@ -220,5 +220,9 @@ export async function releaseReviewSessionLock(sessionId: string): Promise<void>
 // Account sign-in & sign-up brute-force limiters
 export const loginRateLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000, 'login');
 export const signupRateLimiter = new SlidingWindowRateLimiter(10, 60 * 60 * 1000, 'signup');
+// Google OAuth initiation and callback, per client IP
+export const googleOAuthRateLimiter = new SlidingWindowRateLimiter(20, 15 * 60 * 1000, 'google_oauth');
+// Public scan page views, per client IP, to stop scan abuse
+export const qrScanRateLimiter = new SlidingWindowRateLimiter(60, 5 * 60 * 1000, 'qr_scan');
 // Password and email changes from the profile screen, per account
 export const accountChangeRateLimiter = new SlidingWindowRateLimiter(8, 15 * 60 * 1000, 'account_change');

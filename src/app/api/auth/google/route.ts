@@ -9,11 +9,17 @@ import {
   OAUTH_COOKIE_MAX_AGE_SECONDS,
   OAUTH_COOKIE_PATH,
 } from '@/server/google-oauth.ts';
-import { publicRoute, resolvePublicOrigin } from '@/server/http.ts';
+import { clientIp, publicRoute, resolvePublicOrigin } from '@/server/http.ts';
+import { googleOAuthRateLimiter } from '@/server/security/rate-limit.ts';
 import { cookieBaseOptions } from '@/server/session.ts';
 
 // Starts the Google OAuth authorization-code flow (state + PKCE kept in a short-lived cookie)
-export const GET = publicRoute(({ request }) => {
+export const GET = publicRoute(async ({ request }) => {
+  const limit = await googleOAuthRateLimiter.consume(clientIp(request));
+  if (!limit.allowed) {
+    const origin = resolvePublicOrigin(request.headers);
+    return NextResponse.redirect(`${origin}/login?error=rate_limited`);
+  }
   const origin = resolvePublicOrigin(request.headers);
   const config = googleOAuthConfig();
   if (!config) {

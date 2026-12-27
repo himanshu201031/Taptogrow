@@ -1,4 +1,6 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
+import { clientIp } from './server/http.ts';
+import { qrScanRateLimiter } from './server/security/rate-limit.ts';
 import { recordScanForPublicCode, resolvePublicQr } from './server/public-resolver.ts';
 
 const QR_CACHE_HEADERS = {
@@ -31,6 +33,18 @@ function renderPage(request: NextRequest, status: number, headers: Record<string
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent): Promise<NextResponse> {
+  const ip = clientIp(request);
+  const scanLimit = await qrScanRateLimiter.consume(ip);
+  if (!scanLimit.allowed) {
+    return new NextResponse('Too many requests. Please try again later.', {
+      status: 429,
+      headers: {
+        'Retry-After': String(scanLimit.retryAfterSeconds),
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
   const [, rawCode] = request.nextUrl.pathname.split('/').filter(Boolean);
   const code = safeDecode(rawCode ?? '');
 

@@ -8,11 +8,17 @@ import {
   statesMatch,
   type GoogleIdentity,
 } from '@/server/google-oauth.ts';
-import { publicRoute, resolvePublicOrigin } from '@/server/http.ts';
+import { clientIp, publicRoute, resolvePublicOrigin } from '@/server/http.ts';
+import { googleOAuthRateLimiter } from '@/server/security/rate-limit.ts';
 import { upsertGoogleUser } from '@/server/services/users.ts';
 import { createSession, setSessionCookie } from '@/server/session.ts';
 
 export const GET = publicRoute(async ({ request }) => {
+  const limit = await googleOAuthRateLimiter.consume(clientIp(request));
+  if (!limit.allowed) {
+    const origin = resolvePublicOrigin(request.headers);
+    return NextResponse.redirect(`${origin}/login?error=rate_limited`);
+  }
   const origin = resolvePublicOrigin(request.headers);
   const query = request.nextUrl.searchParams;
   const redirect = (path: string) => {
