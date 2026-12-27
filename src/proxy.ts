@@ -24,9 +24,10 @@ function isPrefetch(request: NextRequest): boolean {
 }
 
 function renderPage(request: NextRequest, status: number, headers: Record<string, string>): NextResponse {
-  return status === 200
-    ? NextResponse.next({ headers })
-    : NextResponse.rewrite(request.nextUrl, { status, headers });
+  if (status === 200) return NextResponse.next({ headers });
+  // Rewriting to the same URL hangs the dev server (it proxies the request to itself).
+  // Continue to the same page instead and set the status on the response.
+  return NextResponse.next({ status, headers });
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent): Promise<NextResponse> {

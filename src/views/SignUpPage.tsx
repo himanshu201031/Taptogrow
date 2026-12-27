@@ -269,7 +269,14 @@ export function SignUpPage({ nextPath }: { nextPath: string | null }) {
             href="/terms"
             className="font-medium text-[#005840] underline-offset-2 hover:underline"
           >
-            Terms &amp; Privacy Policy
+            Terms of Service
+          </Link>{' '}
+          and{' '}
+          <Link
+            href="/privacy"
+            className="font-medium text-[#005840] underline-offset-2 hover:underline"
+          >
+            Privacy Policy
           </Link>
           .
         </p>

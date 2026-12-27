@@ -61,8 +61,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/signin', destination: '/login', permanent: true },
-      // One policy page, two familiar entry points.
-      { source: '/privacy', destination: '/terms#privacy', permanent: true },
+      // Legacy printed links: /hub/:code and /review/:code now resolve to the permanent /q/:code page.
+      { source: '/hub/:code', destination: '/q/:code', permanent: true },
+      { source: '/review/:code', destination: '/q/:code', permanent: true },
     ];
   },
 };

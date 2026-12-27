@@ -7,6 +7,7 @@ import { TrustHero } from '../components/trust/TrustHero.tsx';
 import { TrustNav } from '../components/trust/TrustNav.tsx';
 import { TrustProcess } from '../components/trust/TrustProcess.tsx';
 import { TrustBestsellers, TrustGallery, TrustProfessions } from '../components/trust/TrustWork.tsx';
+import { Preloader } from '../components/Preloader.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 
 export function LandingPage({ supportEmail }: { supportEmail: string }) {
@@ -115,8 +116,10 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
     <div
       ref={rootRef}
       data-keep-theme
-      className={`trust-root relative flex min-h-screen flex-col bg-[#F9F9F9] text-[#1C1C1C] antialiased ${motionOn ? 'trust-motion' : ''}`}
+      className={`trust-root relative flex min-h-screen flex-col overflow-x-clip bg-[#F9F9F9] text-[#1C1C1C] antialiased ${motionOn ? 'trust-motion' : ''}`}
     >
+      <Preloader />
+
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-full focus:bg-[#005840] focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-[#F9F9F9]"

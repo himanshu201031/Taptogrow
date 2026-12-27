@@ -2,12 +2,12 @@ import { publicPageMetadata } from '@/lib/seo.ts';
 import { LegalPage } from '@/views/LegalPage.tsx';
 
 export const metadata = publicPageMetadata({
-  title: 'Terms & Privacy Policy',
+  title: 'Terms of Service',
   description:
-    'What customers control, the Google and Indian consumer rules we follow, and what business owners are responsible for.',
+    'Order, design approval, delivery, refund, warranty and acceptable use rules for Taptogrow stands and Smart Hub pages.',
   path: '/terms',
 });
 
 export default function Page() {
-  return <LegalPage />;
+  return <LegalPage page="terms" />;
 }

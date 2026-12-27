@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Download, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { TableSkeleton } from '../../components/Skeleton.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch, downloadAuthorizedFile } from '../../lib/api.ts';
 import type { AuditLogDto } from '../../types/domain.ts';
@@ -98,10 +99,7 @@ export function AdminAuditLogsPage() {
 
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
           {loading && !data ? (
-            <div className="p-10 flex items-center justify-center gap-2 text-sm text-white/60">
-              <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-              <span>Loading audit trail…</span>
-            </div>
+            <TableSkeleton rows={7} columns={5} />
           ) : (
             <>
               <div className="overflow-x-auto">

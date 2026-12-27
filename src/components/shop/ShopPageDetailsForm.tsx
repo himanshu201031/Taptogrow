@@ -110,11 +110,7 @@ export function ShopPageDetailsForm({
   return (
     <section className="overflow-hidden rounded-3xl border border-white/[0.12] bg-[#0D0D10] shadow-[0_24px_60px_-38px_rgba(104,239,63,0.35)]">
       <div className="relative flex items-center gap-3 border-b border-white/[0.10] px-6 py-4">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#68EF3F]/45 to-transparent"
-        />
-        <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#12301F] to-[#0B1712] text-[#68EF3F] ring-1 ring-[#68EF3F]/25">
+        <span className="grid size-9 place-items-center rounded-xl bg-[#12301F] text-[#68EF3F] ring-1 ring-[#68EF3F]/25">
           <Building2 className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>

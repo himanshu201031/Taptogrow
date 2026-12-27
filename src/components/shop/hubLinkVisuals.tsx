@@ -25,7 +25,7 @@ function SocialGlyph({ path, className = '' }: { path: string; className?: strin
 export const LINK_TILE_BG: Record<HubLinkType, string> = {
   google_review: '#4285F4',
   whatsapp: '#25D366',
-  instagram: 'linear-gradient(135deg, #F58529 0%, #DD2A7B 50%, #8134AF 100%)',
+  instagram: '#DD2A7B',
   facebook: '#1877F2',
   youtube: '#FF0000',
   linkedin: '#0A66C2',

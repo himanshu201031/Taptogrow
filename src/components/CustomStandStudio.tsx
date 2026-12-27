@@ -3,6 +3,7 @@
 import { Download, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, downloadAuthorizedFile } from '../lib/api.ts';
+import { PanelSkeleton } from './Skeleton.tsx';
 import { shrinkStandImageFile } from '../lib/pageDesign.ts';
 import type { QrCodeDto } from '../types/domain.ts';
 
@@ -261,10 +262,7 @@ export function CustomStandStudio({ qrCode }: { qrCode: QrCodeDto }) {
   if (loading) {
     return (
       <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
-        <div className="flex items-center gap-2 text-sm text-white/60">
-          <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-          <span>Loading custom stand…</span>
-        </div>
+        <PanelSkeleton lines={4} />
       </section>
     );
   }

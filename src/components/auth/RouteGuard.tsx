@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
-import { RouteSpinner } from '../RouteSpinner.tsx';
+import { RouteSkeleton } from '../Skeleton.tsx';
 
 export function RouteGuard({ adminOnly = false, children }: { adminOnly?: boolean; children: ReactNode }) {
   const { profile, loading } = useAuth();
@@ -23,7 +23,7 @@ export function RouteGuard({ adminOnly = false, children }: { adminOnly?: boolea
   }, [redirectTo, router]);
 
   if (!profile || redirectTo) {
-    return <RouteSpinner label={adminOnly ? 'Verifying admin privileges…' : 'Verifying session…'} />;
+    return <RouteSkeleton />;
   }
 
   return <>{children}</>;

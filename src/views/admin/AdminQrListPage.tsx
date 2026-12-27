@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { QrCreateModal, type QrShopOption } from '../../components/QrCreateModal.tsx';
 import { QrStatusFilterBar, type QrStatusCounts } from '../../components/QrStatusFilterBar.tsx';
 import { QrStatusIndicator } from '../../components/QrStatusIndicator.tsx';
+import { TableSkeleton } from '../../components/Skeleton.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import type { QrStatusFilter } from '../../lib/validation/qr.ts';
@@ -116,10 +117,7 @@ export function AdminQrListPage() {
 
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl overflow-hidden">
           {loading ? (
-            <div className="p-10 flex items-center justify-center gap-2 text-sm text-white/60">
-              <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-              <span>Loading QR stands…</span>
-            </div>
+            <TableSkeleton rows={6} columns={5} />
           ) : filteredItems.length === 0 ? (
             <div className="p-10 text-center">
               <QrCode className="w-8 h-8 text-white/35 mx-auto" aria-hidden="true" />

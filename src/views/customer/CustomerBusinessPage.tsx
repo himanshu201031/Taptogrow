@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { QrStylePreview } from '../../components/QrStylePreview.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
+import { PageSkeleton } from '../../components/Skeleton.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { ShopLinksEditor } from '../../components/shop/ShopLinksEditor.tsx';
 import {
@@ -222,10 +223,7 @@ export function CustomerBusinessPage() {
   return (
     <WorkspaceShell mode="customer" breadcrumb="Dashboard / Shop Page">
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-3xl border border-white/[0.12] bg-[#0D0D10] p-12 text-sm text-white/60">
-          <Loader2 className="h-4 w-4 animate-spin text-[#68EF3F]" />
-          <span>Loading business workspace…</span>
-        </div>
+        <PageSkeleton cards={2} rows={2} />
       ) : (
         <div className="space-y-6">
           {error && (
@@ -241,14 +239,6 @@ export function CustomerBusinessPage() {
 
           {/* Shop page hero */}
           <section className="relative overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#0B1712] p-6 sm:p-7">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'radial-gradient(circle at 88% 12%, rgba(104,239,63,0.28), transparent 42%), radial-gradient(circle at 4% 96%, rgba(255,255,255,0.08), transparent 40%)',
-              }}
-            />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#68EF3F]">

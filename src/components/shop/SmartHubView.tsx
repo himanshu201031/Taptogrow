@@ -294,15 +294,6 @@ export function SmartHubView({
             <div
               className={`relative flex h-36 w-full items-center justify-center overflow-hidden rounded-2xl border ${theme.cardBorder} ${theme.subCardBg}`}
             >
-              <div
-                aria-hidden="true"
-                className="absolute inset-0"
-                style={{
-                  background: isLight
-                    ? 'radial-gradient(circle at 82% 18%, rgba(0,0,0,0.12), transparent 55%), radial-gradient(circle at 8% 92%, rgba(0,0,0,0.05), transparent 48%)'
-                    : 'radial-gradient(circle at 82% 18%, rgba(255,255,255,0.20), transparent 55%), radial-gradient(circle at 8% 92%, rgba(255,255,255,0.07), transparent 48%)',
-                }}
-              />
               <div className="relative text-center px-4 pb-12">
                 <span className={`text-3xl font-black tracking-tight ${theme.pageText}`}>
                   {title}
@@ -418,7 +409,7 @@ export function SmartHubView({
 
           <main aria-label="Business links">
             {/* Google review card */}
-            {(reviewLink || googleReviewUrl) && (
+            {(reviewLink?.destinationUrl || googleReviewUrl) && (
               <section
                 className={`mt-4 rounded-2xl border ${theme.cardBorder} ${theme.subCardBg} px-4 py-4 text-center`}
                 style={reviewCardStyle}
@@ -433,7 +424,7 @@ export function SmartHubView({
                   Share your genuine experience. Your honest feedback matters to us.
                 </p>
                 <a
-                  href={reviewLink?.destinationUrl ?? googleReviewUrl ?? '#'}
+                  href={(reviewLink?.destinationUrl ?? googleReviewUrl) as string}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={reviewLink ? () => trackLinkClick(hub.publicCode, reviewLink.id, isPreview) : undefined}

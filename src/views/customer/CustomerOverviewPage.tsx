@@ -98,7 +98,11 @@ export function CustomerOverviewPage() {
               </span>
             </div>
             <div className="text-4xl font-light tracking-tight mt-3 tabular-nums">
-              {loading ? '—' : data?.totalCodes ?? 0}
+              {loading ? (
+                <span className="inline-block h-9 w-16 align-middle rounded-lg bg-current opacity-20 animate-pulse motion-reduce:animate-none" />
+              ) : (
+                data?.totalCodes ?? 0
+              )}
             </div>
           </div>
 
@@ -116,9 +120,13 @@ export function CustomerOverviewPage() {
             </div>
             <div className="flex items-baseline justify-between gap-2 mt-3">
               <div className="text-4xl font-light tracking-tight text-white tabular-nums">
-                {loading ? '—' : data?.activeCount ?? 0}
+                {loading ? (
+                  <span className="inline-block h-9 w-16 align-middle rounded-lg bg-current opacity-20 animate-pulse motion-reduce:animate-none" />
+                ) : (
+                  data?.activeCount ?? 0
+                )}
               </div>
-              <span className="font-mono text-xs text-[#58B58C] tabular-nums">{activePct}% live</span>
+              {!loading && <span className="font-mono text-xs text-[#58B58C] tabular-nums">{activePct}% live</span>}
             </div>
           </div>
 
@@ -136,7 +144,11 @@ export function CustomerOverviewPage() {
             </div>
             <div className="flex items-baseline justify-between gap-2 mt-3">
               <div className="text-4xl font-light tracking-tight text-white tabular-nums">
-                {loading ? '—' : data?.unconfiguredCount ?? 0}
+                {loading ? (
+                  <span className="inline-block h-9 w-16 align-middle rounded-lg bg-current opacity-20 animate-pulse motion-reduce:animate-none" />
+                ) : (
+                  data?.unconfiguredCount ?? 0
+                )}
               </div>
             </div>
           </div>
@@ -154,7 +166,11 @@ export function CustomerOverviewPage() {
               </span>
             </div>
             <div className="text-4xl font-light tracking-tight mt-3 tabular-nums">
-              {loading ? '—' : data?.totalScans ?? 0}
+              {loading ? (
+                <span className="inline-block h-9 w-16 align-middle rounded-lg bg-current opacity-20 animate-pulse motion-reduce:animate-none" />
+              ) : (
+                data?.totalScans ?? 0
+              )}
             </div>
           </div>
         </div>

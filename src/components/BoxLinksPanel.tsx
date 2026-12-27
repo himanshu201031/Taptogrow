@@ -6,6 +6,7 @@ import { HUB_LINK_LABELS } from '../lib/validation/qr.ts';
 import type { BusinessLinkDto, PublicSmartHubDto } from '../types/domain.ts';
 import { useConfirm } from './ConfirmDialog.tsx';
 import { PageStudio } from './PageStudio.tsx';
+import { PanelSkeleton } from './Skeleton.tsx';
 import { ShopLinksEditor } from './shop/ShopLinksEditor.tsx';
 import { SmartHubView } from './shop/SmartHubView.tsx';
 
@@ -160,9 +161,8 @@ export function BoxLinksPanel(props: { qrCodeId: number; publicCode: string; sho
 
   if (loading) {
     return (
-      <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-8 flex items-center justify-center gap-2 text-sm text-white/60">
-        <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-        <span>Loading what this QR stand shows…</span>
+      <section className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6">
+        <PanelSkeleton lines={4} />
       </section>
     );
   }

@@ -147,7 +147,11 @@ export function AdminOverviewPage() {
                   </span>
                 </div>
                 <div className={`text-2xl font-bold mt-2.5 tabular-nums ${card.textColor}`}>
-                  {loading ? '—' : card.value}
+                  {loading ? (
+                    <span className="inline-block h-7 w-12 align-middle rounded-lg bg-current opacity-20 animate-pulse motion-reduce:animate-none" />
+                  ) : (
+                    card.value
+                  )}
                 </div>
               </div>
             );

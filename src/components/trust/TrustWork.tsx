@@ -62,44 +62,28 @@ interface BestsellerItem {
   src: string;
   alt: string;
   tint: string;
+  fit?: 'cover' | 'contain';
 }
 
 const BESTSELLERS: readonly BestsellerItem[] = [
   {
     rank: '01',
-    title: 'Google Review NFC + QR Poster',
-    caption: 'Black counter poster with a review QR code and NFC tap badge.',
-    tags: ['Poster', 'NFC + QR'],
-    src: '/assets/print-gallery/review-nfc-qr-poster.webp',
-    alt: 'Black Google review poster with NFC tap badge and QR code',
-    tint: '#EDEFEC',
+    title: 'Customized QR NFC Stand',
+    caption: 'Custom shape, colours and branding for every type of business.',
+    tags: ['Custom design', 'NFC + QR'],
+    src: '/assets/print-gallery/customized-qr-nfc-stands.webp',
+    alt: 'Ten custom-shaped Taptogrow NFC and QR stands for a fashion boutique, optical store, restaurant, coffee shop, bakery, beauty salon, gaming studio, gym, real estate and pet care',
+    tint: '#E9E1D3',
   },
   {
     rank: '02',
-    title: 'Black & Gold Review Card',
-    caption: 'Premium card for the bill tray and the cash counter.',
-    tags: ['Counter card', 'NFC + QR'],
-    src: '/assets/print-gallery/review-card-black-desk.webp',
-    alt: 'Black and gold Google review NFC card with QR code on a wooden desk',
-    tint: '#F1EEE6',
-  },
-  {
-    rank: '03',
-    title: 'White Review Card',
-    caption: 'Clean white card that fits any counter.',
-    tags: ['Counter card', 'NFC + QR'],
-    src: '/assets/print-gallery/review-card-white-desk.webp',
-    alt: 'White Google review NFC card with QR code on a wooden desk',
-    tint: '#EDEFEC',
-  },
-  {
-    rank: '04',
     title: 'Google Review + Social Follow',
     caption: 'Reviews and social icons together on one poster.',
     tags: ['Poster', 'Reviews + socials'],
     src: '/assets/print-gallery/review-social-follow-poster.webp',
     alt: 'Black Google review and social follow poster with Instagram, WhatsApp and Facebook icons and a QR code',
-    tint: '#E3EFE8',
+    tint: '#141414',
+    fit: 'contain',
   },
 ];
 
@@ -119,26 +103,6 @@ const GALLERY: readonly GalleryItem[] = [
     src: '/assets/print-gallery/review-social-follow-poster.webp',
     alt: 'Black Google review and social follow poster with review and social icons and a QR code',
     title: 'Review + Social Follow',
-  },
-  {
-    src: '/assets/print-gallery/review-card-white-desk.webp',
-    alt: 'White Google review NFC card with QR code on a wooden desk',
-    title: 'White Review Card',
-  },
-  {
-    src: '/assets/print-gallery/review-card-black-desk.webp',
-    alt: 'Black and gold Google review NFC card with QR code on a wooden desk',
-    title: 'Black & Gold Card',
-  },
-  {
-    src: '/assets/print-gallery/review-card-white-flat.webp',
-    alt: 'Flat print layout of the white Google review NFC card',
-    title: 'White Card · Print Layout',
-  },
-  {
-    src: '/assets/print-gallery/review-card-black-flat.webp',
-    alt: 'Flat print layout of the black and gold Google review NFC card',
-    title: 'Black Card · Print Layout',
   },
   {
     src: '/assets/print-gallery/glossy-google-review-social-signage.webp',
@@ -195,10 +159,10 @@ const GALLERY: readonly GalleryItem[] = [
 const PRINT_SHOTS = {
   reviewPoster: { src: '/assets/print-gallery/review-nfc-qr-poster.webp', bg: '#141414' },
   socialPoster: { src: '/assets/print-gallery/review-social-follow-poster.webp', bg: '#1C1C1C' },
-  blackDesk: { src: '/assets/print-gallery/review-card-black-desk.webp', bg: '#2A2417' },
-  whiteDesk: { src: '/assets/print-gallery/review-card-white-desk.webp', bg: '#EDEFEC' },
-  blackFlat: { src: '/assets/print-gallery/review-card-black-flat.webp', bg: '#101010' },
-  whiteFlat: { src: '/assets/print-gallery/review-card-white-flat.webp', bg: '#E4E6E3' },
+  qrStand: { src: '/assets/print-gallery/monochrome-google-review-qr-stand.webp', bg: '#EDEFEC' },
+  customStands: { src: '/assets/print-gallery/customized-qr-nfc-stands.webp', bg: '#E9E1D3' },
+  standee: { src: '/assets/print-gallery/google-review-and-social-links-standee.webp', bg: '#EDEFEC' },
+  signage: { src: '/assets/print-gallery/glossy-google-review-social-signage.webp', bg: '#EDEFEC' },
 } as const;
 
 type PrintShotKey = keyof typeof PRINT_SHOTS;
@@ -213,42 +177,42 @@ const PROFESSIONS: readonly Profession[] = [
   {
     name: 'Restaurants & Cafes',
     line: 'Menu, Google reviews and WhatsApp on one tap.',
-    files: ['reviewPoster', 'socialPoster', 'blackDesk'],
+    files: ['reviewPoster', 'customStands', 'socialPoster'],
   },
   {
     name: 'Salons & Spas',
     line: 'Reviews and booking links right on the counter.',
-    files: ['whiteDesk', 'socialPoster', 'blackDesk'],
+    files: ['socialPoster', 'standee', 'customStands'],
   },
   {
     name: 'Dental & Clinics',
     line: 'Patients tap to leave a review or call the clinic.',
-    files: ['whiteFlat', 'reviewPoster', 'socialPoster'],
+    files: ['qrStand', 'reviewPoster', 'socialPoster'],
   },
   {
     name: 'Gyms & Studios',
     line: 'Member reviews and class links in one place.',
-    files: ['blackDesk', 'reviewPoster', 'whiteFlat'],
+    files: ['customStands', 'reviewPoster', 'standee'],
   },
   {
     name: 'Jewellers',
     line: 'Reviews, social links and store details.',
-    files: ['blackFlat', 'blackDesk', 'whiteDesk'],
+    files: ['signage', 'socialPoster', 'qrStand'],
   },
   {
     name: 'Boutiques & Clothing',
     line: 'New arrivals and Instagram from one code.',
-    files: ['socialPoster', 'whiteDesk', 'reviewPoster'],
+    files: ['socialPoster', 'customStands', 'signage'],
   },
   {
     name: 'Hotels & Banquets',
     line: 'Reviews, room details and map directions.',
-    files: ['reviewPoster', 'blackDesk', 'whiteDesk'],
+    files: ['reviewPoster', 'standee', 'qrStand'],
   },
   {
     name: 'Electronics & Mobile',
     line: 'Payment, support and review links together.',
-    files: ['whiteDesk', 'blackFlat', 'socialPoster'],
+    files: ['qrStand', 'customStands', 'socialPoster'],
   },
 ];
 
@@ -292,7 +256,7 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
           </a>
         </div>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:gap-6">
           {BESTSELLERS.map((item) => {
             const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent(`Question about printing ${item.title}`)}`;
             return (
@@ -302,13 +266,13 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
                 className="group flex flex-col rounded-[28px] border border-[#1C1C1C]/8 bg-white p-3 transition-shadow duration-300 hover:shadow-[0_34px_70px_-36px_rgba(28,28,28,0.35)]"
               >
                 <div className="relative overflow-hidden rounded-[20px]" style={{ backgroundColor: item.tint }}>
-                  <div className="aspect-square w-full overflow-hidden">
+                  <div className="aspect-[3/2] w-full overflow-hidden">
                     <DeferredImage
                       src={item.src}
                       alt={item.alt}
-                      width={720}
-                      height={720}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]"
+                      width={item.fit === 'contain' ? 720 : 960}
+                      height={item.fit === 'contain' ? 720 : 640}
+                      className={`h-full w-full ${item.fit === 'contain' ? 'object-contain' : 'object-cover'} transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]`}
                     />
                   </div>
                   <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#1C1C1C] backdrop-blur">
@@ -549,7 +513,7 @@ export function TrustGallery() {
                       className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]"
                     />
                   </div>
-                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1C1C]/85 via-[#1C1C1C]/30 to-transparent p-4 pt-12 text-sm font-medium text-[#F9F9F9]">
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-[#1C1C1C]/85 p-4 text-sm font-medium text-[#F9F9F9]">
                     {item.title}
                   </figcaption>
                 </figure>

@@ -3,6 +3,7 @@
 import { Loader2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Checkbox } from '../../components/Checkbox.tsx';
+import { TableSkeleton } from '../../components/Skeleton.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { useDashboardEntrance } from '../../lib/animations.ts';
 import { apiFetch } from '../../lib/api.ts';
@@ -274,10 +275,7 @@ export function AdminTemplatesPage() {
           </div>
 
           {loading ? (
-            <div className="p-10 flex items-center justify-center gap-2 text-sm text-white/60">
-              <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-              <span>Loading templates…</span>
-            </div>
+            <TableSkeleton rows={4} columns={5} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">

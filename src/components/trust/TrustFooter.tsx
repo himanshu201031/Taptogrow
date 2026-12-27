@@ -194,7 +194,12 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
             </li>
             <li>
               <Link href="/terms" className={LINK_CLASS}>
-                Terms &amp; privacy
+                Terms of Service
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy" className={LINK_CLASS}>
+                Privacy Policy
               </Link>
             </li>
           </ul>

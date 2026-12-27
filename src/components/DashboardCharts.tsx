@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { prefersReducedMotion } from '../lib/animations.ts';
+import { ChartSkeleton } from './Skeleton.tsx';
 
 const PRIMARY_TREND_COLOR = 'var(--chart-line)';
 const GRID_STROKE = 'var(--chart-grid)';
@@ -106,11 +107,13 @@ export function DailyScanTrendChart({
             <TrendingUp className="w-4 h-4 text-[#68EF3F]" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-white">{title}</h2>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/50 tabular-nums">
-            <span>{subtitle ?? `${totalScans} scans in window`}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono text-white/70">Peak {loading ? '—' : peakScans} / day</span>
-          </div>
+          {!loading && (
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/50 tabular-nums">
+              <span>{subtitle ?? `${totalScans} scans in window`}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-white/70">Peak {peakScans} / day</span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -138,9 +141,7 @@ export function DailyScanTrendChart({
 
       <div className="mt-5" style={{ height }}>
         {loading ? (
-          <div className="h-full w-full rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-xs text-white/50">
-            Loading daily scan trend…
-          </div>
+          <ChartSkeleton height={height} />
         ) : chartData.length === 0 ? (
           <div className="h-full w-full rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-xs text-white/50">
             No scan trend records yet.

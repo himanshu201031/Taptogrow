@@ -8,6 +8,7 @@ import { BoxLinksPanel } from '../../components/BoxLinksPanel.tsx';
 import { CollapsibleSection } from '../../components/CollapsibleSection.tsx';
 import { QrPrintStudio } from '../../components/QrPrintStudio.tsx';
 import { Select } from '../../components/Select.tsx';
+import { PageSkeleton } from '../../components/Skeleton.tsx';
 import { StatusText } from '../../components/StatusText.tsx';
 import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch } from '../../lib/api.ts';
@@ -125,10 +126,7 @@ export function AdminQrDetailPage() {
       }
     >
       {loading ? (
-        <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-12 flex items-center justify-center gap-2 text-sm text-white/60">
-          <Loader2 className="w-4 h-4 animate-spin text-[#68EF3F]" />
-          <span>Loading QR stand…</span>
-        </div>
+        <PageSkeleton cards={2} rows={2} />
       ) : !detail || !qr ? (
         <div className="bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-8 text-center text-sm text-[#FF77B4]">
           {error ?? 'QR code not found.'}

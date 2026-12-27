@@ -206,9 +206,7 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
       className="relative overflow-clip rounded-t-[36px] bg-[#005840] py-16 text-[#F9F9F9] sm:rounded-t-[48px] sm:py-24"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="process-aura absolute -right-28 top-10 size-[460px] rounded-full bg-[#E7FF25]/[0.08] blur-3xl" />
-        <div className="process-aura absolute -left-36 top-1/2 size-[560px] -translate-y-1/2 rounded-full bg-[#12A37C]/20 blur-3xl [animation-delay:-4.5s]" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E7FF25]/40 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-px bg-[#E7FF25]/25" />
       </div>
 
       <div className="trust-dark trust-wrap relative">
@@ -296,10 +294,6 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
         <div className="col-span-5">
           <div className="sticky top-24 xl:top-28">
             <div className="relative">
-              <div
-                aria-hidden="true"
-                className="process-aura pointer-events-none absolute -inset-8 -z-10 rounded-[48px] bg-[radial-gradient(circle_at_30%_20%,rgba(231,255,37,0.16),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(16,138,101,0.45),transparent_60%)] blur-2xl"
-              />
               <FootprintGlyph className="process-float pointer-events-none absolute -left-6 top-16 z-0 hidden w-7 text-[#E7FF25]/70 xl:block" />
               <FootprintGlyph className="process-float process-float-delayed pointer-events-none absolute -right-7 bottom-16 z-0 hidden w-9 text-[#E7FF25]/50 xl:block" />
 
@@ -324,12 +318,8 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
                     />
                   ))}
                   <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,40,29,0)_35%,rgba(0,40,29,0.88)_100%)]"
-                  />
-                  <div
                     key={PROCESS_STEPS[active].n}
-                    className="process-caption absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6"
+                    className="process-caption absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 rounded-b-[24px] bg-[#00281D]/90 p-5 sm:p-6"
                   >
                     <div>
                       <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
@@ -379,7 +369,7 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
           >
             <span
               data-process-line-fill
-              className="absolute inset-0 origin-top bg-gradient-to-b from-[#E7FF25] to-[#E7FF25]/35"
+              className="absolute inset-0 origin-top bg-[#E7FF25]"
             />
           </span>
           {PROCESS_STEPS.map((step, index) => {
@@ -543,8 +533,8 @@ export function TrustStory({ isSignedIn, workspacePath, supportEmail }: TrustSto
           <div className="relative rounded-[32px] bg-[#005840] p-3 shadow-[0_40px_80px_-40px_rgba(0,88,64,0.6)] sm:p-4">
             <div className="overflow-hidden rounded-[24px]">
               <img
-                src="/assets/print-gallery/review-card-black-desk.webp"
-                alt="Black and gold Google review NFC card with QR code on a wooden desk"
+                src="/assets/print-gallery/customized-qr-nfc-stands.webp"
+                alt="Custom-shaped Taptogrow NFC and QR stands for different types of business"
                 width={1024}
                 height={1024}
                 loading="lazy"
@@ -554,7 +544,7 @@ export function TrustStory({ isSignedIn, workspacePath, supportEmail }: TrustSto
             </div>
             <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between gap-3 rounded-2xl bg-[#F9F9F9] px-4 py-3 shadow-lg sm:bottom-8 sm:left-8 sm:right-8">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#1C1C1C]">NFC + QR review card</p>
+                <p className="text-sm font-semibold text-[#1C1C1C]">Customized QR + NFC stand</p>
                 <p className="text-xs text-[#5E5E5E]">One tap opens your shop page</p>
               </div>
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#E7FF25] text-[#1C1C1C]" aria-hidden="true">

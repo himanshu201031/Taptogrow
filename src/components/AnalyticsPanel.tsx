@@ -4,11 +4,12 @@ import { Activity, QrCode, TrendingUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useDashboardEntrance } from '../lib/animations.ts';
 import { apiFetch } from '../lib/api.ts';
+import { Skeleton } from './Skeleton.tsx';
 import type { AnalyticsSummaryDto } from '../types/domain.ts';
 import dynamic from 'next/dynamic';
 const DailyScanTrendChart = dynamic(
   () => import('./DashboardCharts.tsx').then((m) => m.DailyScanTrendChart),
-  { ssr: false, loading: () => <div className="h-[280px] rounded-3xl bg-[#0D0D10] border border-white/[0.12]" aria-hidden="true" /> }
+  { ssr: false, loading: () => <Skeleton className="h-[280px] w-full rounded-3xl" /> }
 );
 
 const DEVICE_BAR_COLORS: Record<string, string> = {

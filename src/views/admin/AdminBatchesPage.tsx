@@ -6,6 +6,7 @@ import { WorkspaceShell } from '../../components/WorkspaceShell.tsx';
 import { apiFetch, downloadAuthorizedFile } from '../../lib/api.ts';
 import type { QrBatchDto, QrCodeDto, QrTemplateDto } from '../../types/domain.ts';
 import { Select } from '../../components/Select.tsx';
+import { TableSkeleton } from '../../components/Skeleton.tsx';
 
 interface BatchCreateResponse {
   batch: QrBatchDto;
@@ -272,7 +273,7 @@ export function AdminBatchesPage() {
           </div>
 
           {loading ? (
-            <div className="p-8 text-center text-sm text-white/55">Loading batches…</div>
+            <TableSkeleton rows={5} columns={5} />
           ) : batches.length === 0 ? (
             <div className="p-8 text-center text-xs text-white/55">
               No batches generated yet.
