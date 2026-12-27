@@ -2,7 +2,57 @@
 
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+
+function DeferredImage({
+  src,
+  alt,
+  width,
+  height,
+  className,
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  className: string;
+}) {
+  const imageRef = useRef<HTMLImageElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
+
+  useEffect(() => {
+    if (shouldLoad) return;
+    const image = imageRef.current;
+    if (!image) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setShouldLoad(true);
+        observer.disconnect();
+      },
+      { rootMargin: '160px 0px' }
+    );
+    observer.observe(image);
+    return () => observer.disconnect();
+  }, [shouldLoad]);
+
+  return (
+    <img
+      ref={imageRef}
+      src={shouldLoad ? src : undefined}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      className={className}
+    />
+  );
+}
 
 interface BestsellerItem {
   rank: string;
@@ -253,13 +303,11 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
               >
                 <div className="relative overflow-hidden rounded-[20px]" style={{ backgroundColor: item.tint }}>
                   <div className="aspect-square w-full overflow-hidden">
-                    <img
+                    <DeferredImage
                       src={item.src}
                       alt={item.alt}
-                      width={1024}
-                      height={1024}
-                      loading="lazy"
-                      decoding="async"
+                      width={720}
+                      height={720}
                       className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]"
                     />
                   </div>
@@ -421,13 +469,11 @@ export function TrustProfessions({ isSignedIn, workspacePath }: TrustProfessions
                         style={{ backgroundColor: shot.bg }}
                         aria-hidden="true"
                       >
-                        <img
+                        <DeferredImage
                           src={shot.src}
                           alt=""
-                          width={1024}
-                          height={1024}
-                          loading="lazy"
-                          decoding="async"
+                          width={720}
+                          height={720}
                           className="block size-full object-cover"
                         />
                       </span>
