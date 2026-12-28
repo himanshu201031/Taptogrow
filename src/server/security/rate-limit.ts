@@ -1,5 +1,5 @@
 import { logWarn } from '../observability.ts';
-import { getRedis } from './redis.ts';
+import { getRedis, resetRedisConnection } from './redis.ts';
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -21,6 +21,10 @@ const INCREMENT_SCRIPT = [
   'return {count, ttl}',
 ].join('\n');
 
+// After a Redis failure, skip Redis for this long so requests use the in-memory window at once.
+const REDIS_RETRY_COOLDOWN_MS = 15_000;
+let redisOutage: { url: string; until: number } | null = null;
+
 // Returns the remaining block time in ms, or 0 when the caller may start a new cooldown window.
 const COOLDOWN_SCRIPT = [
   "local ttl = redis.call('PTTL', KEYS[1])",
@@ -31,8 +35,10 @@ const COOLDOWN_SCRIPT = [
 
 const REVIEW_LOCK_TTL_MS = 120_000;
 
-function redisWarn(event: string, fields: Record<string, unknown>): void {
-  logWarn(event, fields);
+function markRedisOutage(url: string, error: unknown, namespace: string): void {
+  redisOutage = { url, until: Date.now() + REDIS_RETRY_COOLDOWN_MS };
+  resetRedisConnection();
+  logWarn('rate_limit.redis_failed', { namespace, message: errorMessage(error) });
 }
 
 function errorMessage(error: unknown): string {
@@ -48,36 +54,38 @@ export class SlidingWindowRateLimiter {
     private readonly namespace = 'default'
   ) {}
 
-  // Uses the shared Redis counter when REDIS_URL is configured, and the in-memory window otherwise
-  // (or if Redis cannot be reached, so a Redis outage does not lock everyone out).
+  // Uses the shared Redis counter when REDIS_URL is configured, and the in-memory window otherwise.
+  // Any Redis failure (down, slow, error reply) falls back to memory and pauses Redis retries for a
+  // short cooldown, so a blocked request still gets its normal 429 instead of a 500 or a long hang.
   async consume(key: string): Promise<RateLimitResult> {
-    const redis = getRedis();
-    if (redis) {
+    const rawUrl = process.env.REDIS_URL?.trim();
+    const coolingDown = redisOutage !== null && redisOutage.url === rawUrl && Date.now() < redisOutage.until;
+    if (rawUrl && !coolingDown) {
       try {
-        const reply = await redis.eval(
-          INCREMENT_SCRIPT,
-          [`folioqr:rl:${this.namespace}:${key}`],
-          [String(this.windowMs)]
-        );
-        if (Array.isArray(reply) && reply.length === 2) {
-          const count = Number(reply[0]);
-          const ttlMs = Number(reply[1]);
-          if (Number.isFinite(count) && Number.isFinite(ttlMs)) {
-            if (count <= this.maxRequests) {
-              return { allowed: true, retryAfterSeconds: 0, remaining: Math.max(0, this.maxRequests - count) };
+        const redis = getRedis();
+        if (redis) {
+          const reply = await redis.eval(
+            INCREMENT_SCRIPT,
+            [`folioqr:rl:${this.namespace}:${key}`],
+            [String(this.windowMs)]
+          );
+          if (Array.isArray(reply) && reply.length === 2) {
+            const count = Number(reply[0]);
+            const ttlMs = Number(reply[1]);
+            if (Number.isFinite(count) && Number.isFinite(ttlMs)) {
+              if (count <= this.maxRequests) {
+                return { allowed: true, retryAfterSeconds: 0, remaining: Math.max(0, this.maxRequests - count) };
+              }
+              return {
+                allowed: false,
+                retryAfterSeconds: Math.max(1, Math.ceil((ttlMs > 0 ? ttlMs : this.windowMs) / 1000)),
+                remaining: 0,
+              };
             }
-            return {
-              allowed: false,
-              retryAfterSeconds: Math.max(1, Math.ceil((ttlMs > 0 ? ttlMs : this.windowMs) / 1000)),
-              remaining: 0,
-            };
           }
         }
       } catch (error) {
-        redisWarn('rate_limit.redis_failed', {
-          namespace: this.namespace,
-          message: errorMessage(error),
-        });
+        markRedisOutage(rawUrl, error, this.namespace);
       }
     }
     return this.consumeInMemory(key);
@@ -155,7 +163,7 @@ export async function checkAndStartSessionCooldown(
         return { allowed: true, retryAfterSeconds: 0 };
       }
     } catch (error) {
-      redisWarn('rate_limit.redis_failed', { namespace: 'cooldown', message: errorMessage(error) });
+      logWarn('rate_limit.redis_failed', { namespace: 'cooldown', message: errorMessage(error) });
     }
   }
 
@@ -198,7 +206,7 @@ export async function acquireReviewSessionLock(sessionId: string): Promise<{ all
         return { allowed: false, reason: 'A review draft is already being generated for this session.' };
       }
     } catch (error) {
-      redisWarn('rate_limit.redis_failed', { namespace: 'review_lock', message: errorMessage(error) });
+      logWarn('rate_limit.redis_failed', { namespace: 'review_lock', message: errorMessage(error) });
     }
   }
   activeSessionJobs.add(sessionId);
@@ -212,7 +220,7 @@ export async function releaseReviewSessionLock(sessionId: string): Promise<void>
     try {
       await redis.command(['DEL', `folioqr:review_lock:${sessionId}`]);
     } catch (error) {
-      redisWarn('rate_limit.redis_failed', { namespace: 'review_lock', message: errorMessage(error) });
+      logWarn('rate_limit.redis_failed', { namespace: 'review_lock', message: errorMessage(error) });
     }
   }
 }

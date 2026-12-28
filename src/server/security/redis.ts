@@ -95,13 +95,12 @@ class RedisConnection {
         },
       };
       const timer = setTimeout(() => {
-        const idx = this.pending.indexOf(entry);
-        if (idx >= 0) this.pending.splice(idx, 1);
-        entry.reject(new Error('Redis command timed out.'));
+        // Drop the connection so a late reply cannot be matched to a newer command.
+        this.handleClose(new Error('Redis command timed out.'), socket);
       }, COMMAND_TIMEOUT_MS);
       this.pending.push(entry);
       socket.write(encodeCommand(args), (error) => {
-        if (error) this.handleClose(error);
+        if (error) this.handleClose(error, socket);
       });
     });
   }
@@ -152,9 +151,11 @@ class RedisConnection {
       socket.once('error', onError);
     });
 
-    socket.on('data', (chunk: Buffer) => this.handleData(chunk));
-    socket.on('error', (error) => this.handleClose(error));
-    socket.on('close', () => this.handleClose(new Error('Redis connection closed.')));
+    socket.on('data', (chunk: Buffer) => {
+      if (this.socket === socket) this.handleData(chunk);
+    });
+    socket.on('error', (error) => this.handleClose(error, socket));
+    socket.on('close', () => this.handleClose(new Error('Redis connection closed.'), socket));
     this.socket = socket;
 
     const password = decodeURIComponent(url.password);
@@ -181,11 +182,20 @@ class RedisConnection {
     }
   }
 
-  private handleClose(error: Error): void {
+  // Ignores late events from a socket that was already replaced or reset.
+  private handleClose(error: Error, source?: net.Socket): void {
+    if (source && this.socket !== source) {
+      if (!source.destroyed) source.destroy();
+      return;
+    }
     if (this.socket && !this.socket.destroyed) this.socket.destroy();
     this.socket = null;
     this.buffer = '';
     for (const waiting of this.pending.splice(0)) waiting.reject(error);
+  }
+
+  close(): void {
+    this.handleClose(new Error('Redis connection reset.'));
   }
 }
 
@@ -207,4 +217,11 @@ export function getRedis(): RedisConnection | null {
   const connection = new RedisConnection(parsed);
   cachedConnection = { url: raw, connection };
   return connection;
+}
+
+// Drops the shared connection after a failure so the next attempt opens a clean socket.
+export function resetRedisConnection(): void {
+  const current = cachedConnection;
+  cachedConnection = null;
+  current?.connection.close();
 }
