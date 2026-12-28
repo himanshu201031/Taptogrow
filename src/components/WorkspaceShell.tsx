@@ -4,8 +4,8 @@ import {
   BarChart3,
   Building2,
   FileText,
-  FolderKanban,
   LayoutDashboard,
+  Link2,
   Layers,
   Loader2,
   LogOut,
@@ -50,7 +50,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: 'Batches & Export', to: '/admin/batches', icon: Layers, iconColor: 'text-[#A9B2FF]' },
   { label: 'Analytics', to: '/admin/analytics', icon: BarChart3, iconColor: 'text-[#58B58C]' },
   { label: 'Users', to: '/admin/users', icon: Users, iconColor: 'text-white/75' },
-  { label: 'Print Templates', to: '/admin/templates', icon: FolderKanban, iconColor: 'text-[#FFB37A]' },
+  { label: 'Link to dynamic code', to: '/admin/link-to-dynamic-code', icon: Link2, iconColor: 'text-[#FFB37A]' },
   { label: 'Audit Logs', to: '/admin/audit-logs', icon: FileText, iconColor: 'text-white/60' },
   { label: 'Profile', to: '/admin/profile', icon: User, iconColor: 'text-white/70' },
 ];

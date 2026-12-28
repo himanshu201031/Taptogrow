@@ -8,7 +8,7 @@ const UNAVAILABLE_STATUSES = new Set(['disabled', 'archived', 'revoked', 'expire
 export interface PublicQrDecision {
   publicCode: string;
   statusCode: 200 | 404 | 410;
-  // Live means the box is active and linked to a shop, so the scan is counted.
+  // Live means the box is active and has a shop or a direct target URL, so the scan is counted.
   live: boolean;
   qrCodeId?: number;
 }
@@ -23,7 +23,9 @@ export async function resolvePublicQr(code: string): Promise<PublicQrDecision> {
   return {
     publicCode: resolution.publicCode,
     statusCode: unavailable ? 410 : 200,
-    live: resolution.status === 'active' && resolution.businessId != null,
+    live:
+      resolution.status === 'active' &&
+      (resolution.businessId != null || resolution.targetUrl != null),
     qrCodeId: resolution.id,
   };
 }

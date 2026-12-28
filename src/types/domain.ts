@@ -65,6 +65,7 @@ export interface QrCodeDto {
   status: QrStatus;
   destinationLabel: string | null;
   businessName: string | null;
+  targetUrl?: string | null;
   configuredByUid: string | null;
   configuredAt: string | null;
   scanCount: number;

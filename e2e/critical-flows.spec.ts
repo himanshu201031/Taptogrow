@@ -71,27 +71,19 @@ test('login rejects a bad password and signs an admin in', async ({ page }) => {
   await expect(page).toHaveURL(/\/admin$/);
 });
 
-test('admin creates a template and toggles its published state', async ({ page }) => {
+test('admin generates a dynamic QR code from a pasted URL', async ({ page }) => {
   await signInAsAdmin(page);
-  await page.goto('/admin/templates', { waitUntil: 'domcontentloaded' });
+  await page.goto('/admin/link-to-dynamic-code', { waitUntil: 'domcontentloaded' });
 
-  const suffix = Date.now().toString(36);
-  const templateName = `E2E Template ${suffix}`;
-  await page.getByRole('button', { name: 'New Template' }).click();
-  await page.getByPlaceholder('e.g., Retail Counter Stand (85 × 110 mm)').fill(templateName);
-  await page.getByPlaceholder('retail-counter-stand').fill(`e2e-${suffix}`);
-  await page.getByPlaceholder('High-contrast counter display card').fill('Created by browser test');
-  await page.getByRole('button', { name: 'Publish Template' }).click();
+  const label = `E2E Dynamic ${Date.now().toString(36)}`;
+  await page.fill('#dynamic-url', 'https://example.com/offer');
+  await page.fill('#dynamic-label', label);
+  await page.getByRole('button', { name: 'Generate Dynamic QR Code' }).click();
 
-  const row = page.locator('tbody tr', { hasText: templateName });
+  const row = page.locator('tbody tr', { hasText: label });
   await expect(row).toBeVisible();
-  await expect(row.getByText('Published', { exact: true })).toBeVisible();
-
-  await row.getByRole('button', { name: 'Unpublish', exact: true }).click();
-  await expect(row.getByText('Unpublished', { exact: true })).toBeVisible();
-
-  await row.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(row.getByText('Published', { exact: true })).toBeVisible();
+  await expect(row).toContainText('/q/');
+  await expect(row).toContainText('https://example.com/offer');
 });
 
 test('admin creates a QR stand from the list and opens it', async ({ page }) => {

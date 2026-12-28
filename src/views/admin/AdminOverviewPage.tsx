@@ -6,8 +6,8 @@ import {
   BarChart3,
   CheckCircle2,
   Clock,
-  FolderKanban,
   Layers,
+  Link2,
   QrCode,
   ShieldAlert,
   Users,
@@ -194,14 +194,14 @@ export function AdminOverviewPage() {
           </Link>
 
           <Link
-            href="/admin/templates"
+            href="/admin/link-to-dynamic-code"
             className="group rounded-3xl bg-[#0D0D10] border border-white/[0.12] hover:border-[#68EF3F]/50 p-5 text-white transition-all hover:-translate-y-0.5 flex items-center justify-between"
           >
             <div>
-              <div className="text-sm font-semibold">Print Templates</div>
-              <div className="text-[11px] text-white/55 mt-0.5">Commercial millimeter specs</div>
+              <div className="text-sm font-semibold">Link to dynamic code</div>
+              <div className="text-[11px] text-white/55 mt-0.5">Paste a URL, get a QR code</div>
             </div>
-            <FolderKanban className="size-5 text-[#68EF3F] group-hover:scale-110 transition-transform" />
+            <Link2 className="size-5 text-[#68EF3F] group-hover:scale-110 transition-transform" />
           </Link>
         </div>
 

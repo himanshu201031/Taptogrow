@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { businesses, businessLinks, qrBatches, qrCodes, qrScanEvents, users } from '../../db/schema.ts';
-import type { QrStatus } from '../../lib/validation/qr.ts';
+import { validateDestinationUrl, type QrStatus } from '../../lib/validation/qr.ts';
 import { generateBatchCode, generatePublicCode } from '../security/crypto.ts';
 import { recordAuditLog } from './audit.ts';
 import { getDefaultTemplate, getTemplateById } from './templates.ts';
@@ -26,6 +26,7 @@ export interface PublicQrResolution {
   status?: QrStatus;
   businessName?: string | null;
   businessId?: number | null;
+  targetUrl?: string | null;
 }
 
 async function generateUniquePublicCode(
@@ -128,6 +129,110 @@ export async function createSingleQrCode(params: {
 }
 
 // A batch is a set of boxes printed together, for one shop or as unassigned stock.
+// A dynamic code is a permanent /q/<publicCode> link that opens a target URL directly.
+// The printed link never changes; the admin can edit the target later.
+export async function createDynamicCode(params: {
+  actor: UserProfile;
+  targetUrl: string;
+  label?: string | null;
+}): Promise<{ qrCode: QrCodeRow }> {
+  const { actor } = params;
+  if (actor.role !== 'admin') {
+    throw new DomainError('Only the Taptogrow admin can create dynamic QR codes.', 403);
+  }
+  const check = validateDestinationUrl(params.targetUrl);
+  if (!check.valid || !check.normalizedUrl) {
+    throw new DomainError(check.error ?? 'Enter a valid HTTPS URL.', 400);
+  }
+  const targetUrl = check.normalizedUrl;
+  const label = params.label?.trim() || new URL(targetUrl).hostname;
+
+  try {
+    const created = await db.transaction(async (tx) => {
+      const publicCode = await generateUniquePublicCode(tx);
+      const [row] = await tx
+        .insert(qrCodes)
+        .values({
+          publicCode,
+          ownerUid: null,
+          businessId: null,
+          createdByUid: actor.uid,
+          status: 'active',
+          destinationLabel: label,
+          businessName: null,
+          targetUrl,
+          configuredByUid: actor.uid,
+          configuredAt: new Date(),
+        })
+        .returning();
+      return row;
+    });
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      action: 'dynamic_code.create',
+      targetType: 'qr_code',
+      targetId: created.publicCode,
+      metadata: { targetUrl },
+    });
+
+    return { qrCode: created };
+  } catch (error) {
+    if (error instanceof DomainError) throw error;
+    console.error('Database error in createDynamicCode:', error);
+    throw new DomainError('Failed to create dynamic QR code.', 500);
+  }
+}
+
+export async function listDynamicCodesForAdmin(): Promise<QrCodeRow[]> {
+  try {
+    return await db
+      .select()
+      .from(qrCodes)
+      .where(isNotNull(qrCodes.targetUrl))
+      .orderBy(desc(qrCodes.createdAt))
+      .limit(200);
+  } catch (error) {
+    console.error('Database query failed in listDynamicCodesForAdmin:', error);
+    throw new DomainError('Failed to load dynamic QR codes.', 500);
+  }
+}
+
+export async function updateDynamicCodeTarget(params: {
+  actor: UserProfile;
+  id: number;
+  targetUrl: string;
+}): Promise<QrCodeRow> {
+  if (params.actor.role !== 'admin') {
+    throw new DomainError('Only the Taptogrow admin can edit dynamic QR codes.', 403);
+  }
+  const check = validateDestinationUrl(params.targetUrl);
+  if (!check.valid || !check.normalizedUrl) {
+    throw new DomainError(check.error ?? 'Enter a valid HTTPS URL.', 400);
+  }
+  const [existing] = await db.select().from(qrCodes).where(eq(qrCodes.id, params.id)).limit(1);
+  if (!existing || existing.targetUrl == null) {
+    throw new DomainError('Dynamic QR code not found.', 404);
+  }
+  const [updated] = await db
+    .update(qrCodes)
+    .set({ targetUrl: check.normalizedUrl, updatedAt: new Date() })
+    .where(eq(qrCodes.id, existing.id))
+    .returning();
+
+  await recordAuditLog({
+    actorUid: params.actor.uid,
+    actorEmail: params.actor.email,
+    action: 'dynamic_code.update_target',
+    targetType: 'qr_code',
+    targetId: existing.publicCode,
+    metadata: { previousTargetUrl: existing.targetUrl, targetUrl: check.normalizedUrl },
+  });
+
+  return updated;
+}
+
 export async function createQrBatch(params: {
   actor: UserProfile;
   name: string;
@@ -286,6 +391,7 @@ export async function getPublicQrByCode(publicCode: string): Promise<PublicQrRes
       status: qr.status as QrStatus,
       businessName: qr.businessName,
       businessId: qr.businessId,
+      targetUrl: qr.targetUrl,
     };
   } catch (error) {
     console.error('Database query failed in getPublicQrByCode:', error);

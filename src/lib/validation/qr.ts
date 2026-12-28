@@ -516,6 +516,15 @@ export const createQrSchema = z.object({
   templateId: z.number().int().positive().nullable().optional(),
 });
 
+export const createDynamicCodeSchema = z.object({
+  targetUrl: z.string().trim().min(1).max(2048),
+  label: z.string().trim().max(120).nullable().optional(),
+});
+
+export const updateDynamicCodeTargetSchema = z.object({
+  targetUrl: z.string().trim().min(1).max(2048),
+});
+
 export const createBatchSchema = z.object({
   name: z.string().trim().min(2).max(120),
   quantity: z.number().int().min(1).max(100),

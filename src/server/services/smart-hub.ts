@@ -1258,6 +1258,8 @@ export interface PublicSmartHubPayload {
   publicCode: string;
   status: QrStatus | 'unpublished' | 'not_found';
   isPreview?: boolean;
+  // Set for a dynamic code: the box opens this URL directly instead of a shop page.
+  targetUrl?: string | null;
   business: {
     name: string;
     categorySlug: BusinessCategorySlug;
@@ -1408,6 +1410,20 @@ export async function getPublicSmartHubByCode(code: string): Promise<PublicSmart
   }
   if (qr.status !== 'active') {
     return unavailable(qr.status as QrStatus);
+  }
+
+  // A dynamic code opens its target URL directly, with no shop page in between.
+  if (qr.targetUrl) {
+    return {
+      found: true,
+      publicCode: qr.publicCode,
+      status: 'active',
+      targetUrl: qr.targetUrl,
+      business: null,
+      links: [],
+      googleReviewUrl: null,
+      tags: [],
+    };
   }
 
   // A box that is not linked to a shop has nothing to show yet.

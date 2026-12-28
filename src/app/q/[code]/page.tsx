@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { SmartHubView } from '@/components/shop/SmartHubView.tsx';
 import { privatePageMetadata } from '@/lib/seo.ts';
@@ -35,5 +36,8 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 export default async function Page({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const hub = await loadHub(code);
+  if (hub.targetUrl) {
+    redirect(hub.targetUrl);
+  }
   return <SmartHubView hub={hub} />;
 }
