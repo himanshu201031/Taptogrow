@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { gsap } from 'gsap'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { lockSmoothScroll, unlockSmoothScroll } from '../../lib/smoothScroll.ts'
 
 const NAV_LINKS = [
   { label: 'Designs', href: '#bestsellers' },
@@ -36,6 +37,7 @@ export function TrustNav({ isSignedIn, workspacePath }: { isSignedIn: boolean; w
     }
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
+    lockSmoothScroll()
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let ctx: gsap.Context | undefined
     if (!reduce) {
@@ -46,6 +48,7 @@ export function TrustNav({ isSignedIn, workspacePath }: { isSignedIn: boolean; w
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      unlockSmoothScroll()
       ctx?.revert()
     }
   }, [open])

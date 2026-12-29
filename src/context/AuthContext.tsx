@@ -29,6 +29,25 @@ interface AuthContextValue {
 }
 
 const PROFILE_CACHE_KEY = 'folioqr:session_profile';
+const GUEST_MARK_KEY = 'folioqr:session_guest';
+
+// Remembers a confirmed guest for this tab, so the one-time session check runs only once.
+function readGuestMark(): boolean {
+  try {
+    return window.sessionStorage.getItem(GUEST_MARK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeGuestMark(isGuest: boolean): void {
+  try {
+    if (isGuest) window.sessionStorage.setItem(GUEST_MARK_KEY, '1');
+    else window.sessionStorage.removeItem(GUEST_MARK_KEY);
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function readCachedProfile(): UserProfileDto | null {
   if (typeof window === 'undefined') return null;
@@ -72,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyProfile = useCallback((next: UserProfileDto | null) => {
     writeCachedProfile(next);
+    if (next) writeGuestMark(false);
     setProfile(next);
   }, []);
 
@@ -82,7 +102,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setImpersonating(Boolean(data.impersonating));
       setError(null);
     } catch (err) {
-      if (!(err instanceof ApiError && err.status === 401)) {
+      if (err instanceof ApiError && err.status === 401) {
+        // The session ended or is invalid. Mark this tab as a guest so the next load skips /api/me.
+        writeGuestMark(true);
+      } else {
         setError(err instanceof Error ? err.message : 'Unable to load account profile.');
       }
       applyProfile(null);
@@ -95,9 +118,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (cached) {
       setProfile(cached);
       setLoading(false);
+      void refreshProfile();
+      return;
     }
-    refreshProfile().finally(() => setLoading(false));
-  }, [refreshProfile]);
+    if (readGuestMark()) {
+      setLoading(false);
+      return;
+    }
+
+    // First load in this tab: ask once with a normal 200 reply, so guests get no 401
+    // in the console and sessions that started on another device or visit are still found.
+    let cancelled = false;
+    apiFetch<{ profile: UserProfileDto | null; impersonating?: boolean }>('/api/auth/session')
+      .then((data) => {
+        if (cancelled) return;
+        if (data.profile) {
+          applyProfile(data.profile);
+          setImpersonating(Boolean(data.impersonating));
+        } else {
+          writeGuestMark(true);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshProfile, applyProfile]);
 
   const authenticate = useCallback(
     async (path: string, payload: unknown): Promise<UserProfileDto | null> => {
@@ -137,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await apiFetch('/api/auth/logout', { method: 'POST' });
     writeCachedProfile(null);
+    writeGuestMark(true);
     // Full reload so nothing from the signed-out account stays in memory.
     window.location.assign('/');
   }, []);

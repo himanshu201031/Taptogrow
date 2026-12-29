@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { TrustCare, TrustFaq } from '../components/trust/TrustCare.tsx';
 import { TrustFooter, TrustLookup } from '../components/trust/TrustFooter.tsx';
 import { TrustHero } from '../components/trust/TrustHero.tsx';
@@ -13,7 +13,6 @@ import { useAuth } from '../context/AuthContext.tsx';
 export function LandingPage({ supportEmail }: { supportEmail: string }) {
   const { profile } = useAuth();
   const rootRef = useRef<HTMLDivElement>(null);
-  const [motionOn, setMotionOn] = useState(false);
   const isSignedIn = Boolean(profile);
   const workspacePath = profile?.role === 'admin' ? '/admin' : '/dashboard';
 
@@ -21,40 +20,61 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let cancelled = false;
     let cleanup: (() => void) | undefined;
+    let startTimer: number | undefined;
 
-    // Load the animation library after first paint so it does not delay page load.
-    const startTimer = window.setTimeout(() => {
-      void Promise.all([import('gsap'), import('gsap/ScrollTrigger'), import('lenis')])
-        .then(([{ gsap }, scrollTriggerModule, { default: Lenis }]) => {
+    // Load the animation library only after the preloader has gone, so it does not block the first paint.
+    // Smooth scrolling (Lenis) is set up once for the whole site in SiteMotion.
+    const startMotion = () => {
+      startTimer = window.setTimeout(() => {
+      void Promise.all([import('gsap'), import('gsap/ScrollTrigger')])
+        .then(([{ gsap }, scrollTriggerModule]) => {
           if (cancelled) return;
           const ScrollTrigger = scrollTriggerModule.ScrollTrigger ?? scrollTriggerModule.default;
           gsap.registerPlugin(ScrollTrigger);
-          setMotionOn(true);
-
-          // Lenis smooth scroll, synced with GSAP ScrollTrigger.
-          const lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
-          lenis.on('scroll', ScrollTrigger.update);
-          const tick = (time: number) => {
-            lenis.raf(time * 1000);
-          };
-          gsap.ticker.add(tick);
-          gsap.ticker.lagSmoothing(0);
 
           const mm = gsap.matchMedia(rootRef);
+          const revealItems = gsap.utils.toArray<HTMLElement>('[data-reveal]', rootRef.current);
+          // One batched trigger for all reveal blocks instead of one trigger per block.
+          // Blocks fade and rise in one after another when they scroll into view, and fade
+          // back out in reverse order when the visitor scrolls back up.
           const revealSections = (mobile: boolean) => {
-            gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
-              gsap.from(el, {
-                y: mobile ? 22 : 32,
-                autoAlpha: 0,
-                duration: mobile ? 0.65 : 0.8,
-                ease: 'power3.out',
-                scrollTrigger: { trigger: el, start: mobile ? 'top 92%' : 'top 90%', once: true },
-              });
+            const hidden = { autoAlpha: 0, y: mobile ? 26 : 40 };
+            gsap.set(revealItems, hidden);
+            ScrollTrigger.batch(revealItems, {
+              start: mobile ? 'top 92%' : 'top 88%',
+              onEnter: (batch) =>
+                gsap.to(batch, {
+                  autoAlpha: 1,
+                  y: 0,
+                  duration: mobile ? 0.7 : 0.9,
+                  ease: 'power3.out',
+                  stagger: mobile ? 0.06 : 0.09,
+                  overwrite: true,
+                }),
+              onLeaveBack: (batch) =>
+                gsap.to(batch, {
+                  ...hidden,
+                  duration: mobile ? 0.45 : 0.55,
+                  ease: 'power2.in',
+                  stagger: { each: mobile ? 0.03 : 0.05, from: 'end' },
+                  overwrite: true,
+                }),
             });
           };
           // Phone: shorter travel and an earlier trigger, so sections do not sit empty while you scroll.
           mm.add('(max-width: 639px)', () => revealSections(true));
           mm.add('(min-width: 640px)', () => revealSections(false));
+
+          // Desktop only: a small scroll-linked drift on the hero mockup.
+          mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+            const heroVisual = rootRef.current?.querySelector<HTMLElement>('[data-hero-visual]');
+            if (!heroVisual) return;
+            gsap.to(heroVisual, {
+              y: -36,
+              ease: 'none',
+              scrollTrigger: { trigger: heroVisual, start: 'top top', end: 'bottom top', scrub: 0.6 },
+            });
+          });
 
           const ctx = gsap.context(() => {
             const statusCard = rootRef.current?.querySelector<HTMLElement>('[data-status-card]');
@@ -68,22 +88,20 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
                 scrollTrigger: { trigger: statusCard, start: 'top 80%', once: true },
               });
             }
-          }, rootRef);
-
-          const handleAnchorClick = (e: MouseEvent) => {
-            // Keyboard activation (detail === 0) keeps the native jump so focus moves.
-            if (e.detail === 0) return;
-            const target = (e.target as HTMLElement | null)?.closest('a[href^="#"]') as HTMLAnchorElement | null;
-            if (!target) return;
-            const hash = target.getAttribute('href');
-            if (!hash || hash === '#') return;
-            const dest = document.querySelector(hash);
-            if (dest instanceof HTMLElement) {
-              e.preventDefault();
-              lenis.scrollTo(dest, { offset: -96, duration: 1.05 });
+            // Footer wordmark drifts sideways as it enters and leaves the viewport.
+            const wordmark = rootRef.current?.querySelector<HTMLElement>('[data-footer-wordmark]');
+            if (wordmark) {
+              gsap.fromTo(
+                wordmark,
+                { xPercent: -3 },
+                {
+                  xPercent: 3,
+                  ease: 'none',
+                  scrollTrigger: { trigger: wordmark, start: 'top bottom', end: 'bottom top', scrub: 0.8 },
+                },
+              );
             }
-          };
-          document.addEventListener('click', handleAnchorClick);
+          }, rootRef);
 
           let refreshTimer: number | undefined;
           document.fonts?.ready
@@ -93,20 +111,24 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
             .catch(() => undefined);
 
           cleanup = () => {
-            document.removeEventListener('click', handleAnchorClick);
             if (refreshTimer) window.clearTimeout(refreshTimer);
-            gsap.ticker.remove(tick);
-            gsap.ticker.lagSmoothing(500, 33);
-            lenis.destroy();
             mm.revert();
             ctx.revert();
           };
         })
         .catch(() => undefined);
-    }, 50);
+      }, 0);
+    };
+
+    if (document.documentElement.dataset.siteLoaded === 'true') {
+      startMotion();
+    } else {
+      window.addEventListener('site:loaded', startMotion, { once: true });
+    }
 
     return () => {
       cancelled = true;
+      window.removeEventListener('site:loaded', startMotion);
       window.clearTimeout(startTimer);
       cleanup?.();
     };
@@ -116,7 +138,7 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
     <div
       ref={rootRef}
       data-keep-theme
-      className={`trust-root relative flex min-h-screen flex-col overflow-x-clip bg-[#F9F9F9] text-[#1C1C1C] antialiased ${motionOn ? 'trust-motion' : ''}`}
+      className="trust-root relative flex min-h-screen flex-col overflow-x-clip bg-[#F9F9F9] text-[#1C1C1C] antialiased"
     >
       <Preloader />
 

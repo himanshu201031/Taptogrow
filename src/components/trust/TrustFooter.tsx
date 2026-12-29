@@ -239,7 +239,10 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
       </div>
 
       <div aria-hidden="true" className="pointer-events-none select-none overflow-hidden px-2">
-        <p className="trust-wordmark -mb-[0.1em] text-center font-medium leading-[0.8] tracking-[-0.055em] text-[#F9F9F9]/[0.07]">
+        <p
+          data-footer-wordmark
+          className="trust-wordmark -mb-[0.1em] text-center font-medium leading-[0.8] tracking-[-0.055em] text-[#F9F9F9]/[0.07]"
+        >
           taptogrow
         </p>
       </div>

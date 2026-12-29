@@ -16,7 +16,7 @@ export function AuthLayout({ mode, nextPath, children }: AuthLayoutProps) {
   return (
     <div className="min-h-screen bg-[#F9F9F9] text-[#1C1C1C] flex flex-col">
       {/* Top Bar */}
-      <header className="border-b border-[#1C1C1C]/[0.12] bg-white">
+      <header data-enter className="border-b border-[#1C1C1C]/[0.12] bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
           <Link
             href="/"
@@ -74,7 +74,7 @@ export function AuthLayout({ mode, nextPath, children }: AuthLayoutProps) {
       {/* Centered auth card */}
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 lg:py-12">
         <div className="w-full max-w-md">
-          <section className="bg-white border border-[#1C1C1C]/[0.12] rounded-3xl p-5 sm:p-8">
+          <section data-enter className="bg-white border border-[#1C1C1C]/[0.12] rounded-3xl p-5 sm:p-8">
             <div>
               {/* Mobile Segmented Switch */}
               {allowSignup && (

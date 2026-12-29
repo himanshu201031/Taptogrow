@@ -22,28 +22,28 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     title: 'Share Your Requirements',
     body: 'Tell us about your business, your preferred stand style, and the digital links you want to share. Send us your business name, logo, brand colours, and Google Review link.',
     img: '/assets/taptogrow/process-01-brief.webp',
-    alt: 'Business owner sharing brand notes, colour swatches and a QR code sheet at a desk',
+    alt: 'Laptop showing a Share Your Requirements form with a TaptoGrow QR stand beside it',
   },
   {
     n: '02',
     title: 'Design Your Custom Stand',
     body: 'We create a personalised stand design that reflects your brand identity. Review the layout, colours, logo placement, and QR code before approving the design.',
     img: '/assets/taptogrow/process-02-design.webp',
-    alt: 'Designer tablet showing a stand layout beside a clear acrylic stand on a desk',
+    alt: 'TaptoGrow NFC QR stand next to a custom stand design menu and a design preview',
   },
   {
     n: '03',
     title: 'Digital Setup & Configuration',
     body: 'Once your design is approved, we configure your digital business page, generate your unique QR code, and set up the NFC functionality to connect customers to your selected links.',
     img: '/assets/taptogrow/process-03-setup.webp',
-    alt: 'Laptop and phone showing a link page with a QR code next to an acrylic NFC stand',
+    alt: 'Laptop showing the TaptoGrow business setup page, a phone with the shop page and an NFC QR stand',
   },
   {
     n: '04',
     title: 'Production & Quality Check',
     body: 'We prepare your customised stand and carefully check the print quality, finish, QR code readability, NFC functionality, and digital links before dispatch.',
     img: '/assets/taptogrow/process-04-quality.webp',
-    alt: 'White-gloved hands checking the print quality and edges of an acrylic QR stand',
+    alt: 'White-gloved hands checking a TaptoGrow NFC QR stand with a quality checklist behind it',
   },
   {
     n: '05',
@@ -57,7 +57,7 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     title: 'Start Connecting With Customers',
     body: 'Place your Taptogrow stand at your reception, counter, or checkout area. Give customers a convenient way to discover your business, connect on social media, and leave honest Google reviews.',
     img: '/assets/taptogrow/process-06-connect.webp',
-    alt: 'Customer tapping a phone on a clear acrylic NFC stand at a hotel reception counter',
+    alt: 'Customer scanning a TaptoGrow QR stand at a counter while a staff member smiles',
   },
 ];
 
@@ -148,25 +148,31 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
     mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
       const stage = stageRef.current;
       if (stage) {
-        gsap.from(stage, {
-          y: 44,
-          autoAlpha: 0,
-          duration: 0.9,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility',
-          scrollTrigger: { trigger: desktop, start: 'top 78%', once: true },
-        });
+        gsap.fromTo(
+          stage,
+          { y: 44, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.9,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: desktop, start: 'top 78%', toggleActions: 'play none none reverse' },
+          },
+        );
       }
 
       gsap.utils.toArray<HTMLElement>('[data-process-step]', desktop).forEach((step) => {
-        gsap.from(step, {
-          y: 38,
-          autoAlpha: 0,
-          duration: 0.75,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility',
-          scrollTrigger: { trigger: step, start: 'top 86%', once: true },
-        });
+        gsap.fromTo(
+          step,
+          { y: 38, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: step, start: 'top 86%', toggleActions: 'play none none reverse' },
+          },
+        );
       });
     });
 
@@ -185,14 +191,17 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
       }
 
       gsap.utils.toArray<HTMLElement>('[data-process-step]', mobile).forEach((step) => {
-        gsap.from(step, {
-          y: 30,
-          autoAlpha: 0,
-          duration: 0.65,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility',
-          scrollTrigger: { trigger: step, start: 'top 88%', once: true },
-        });
+        gsap.fromTo(
+          step,
+          { y: 30, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.65,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: step, start: 'top 88%', toggleActions: 'play none none reverse' },
+          },
+        );
       });
     });
 
@@ -301,14 +310,14 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
                 ref={stageRef}
                 className="relative z-10 overflow-hidden rounded-[32px] border border-[#F9F9F9]/12 bg-[#004A35]/95 p-2.5 shadow-[0_36px_80px_-36px_rgba(0,0,0,0.75)] backdrop-blur-sm"
               >
-                <div className="relative aspect-[16/10] overflow-hidden rounded-[24px] bg-[#003A29]">
+                <div className="relative aspect-[3/2] overflow-hidden rounded-[24px] bg-[#003A29]">
                   {PROCESS_STEPS.map((step, index) => (
                     <img
                       key={step.n}
                       src={step.img}
                       alt={step.alt}
-                      width={760}
-                      height={475}
+                      width={960}
+                      height={640}
                       loading="lazy"
                       decoding="async"
                       aria-hidden={index !== active || undefined}
@@ -317,25 +326,26 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
                       }`}
                     />
                   ))}
-                  <div
-                    key={PROCESS_STEPS[active].n}
-                    className="process-caption absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 rounded-b-[24px] bg-[#00281D]/90 p-5 sm:p-6"
-                  >
-                    <div>
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
-                        Step {PROCESS_STEPS[active].n} / {TOTAL_STEPS}
-                      </span>
-                      <p className="mt-1.5 max-w-xs text-xl font-medium leading-snug tracking-tight text-[#F9F9F9]">
-                        {PROCESS_STEPS[active].title}
-                      </p>
-                    </div>
-                    <span
-                      aria-hidden="true"
-                      className="hidden size-11 shrink-0 place-items-center rounded-full border border-[#E7FF25]/40 bg-[#005840]/70 text-[#E7FF25] backdrop-blur-sm sm:grid"
-                    >
-                      <FootprintGlyph className="size-5" />
+                </div>
+
+                <div
+                  key={PROCESS_STEPS[active].n}
+                  className="process-caption mt-2.5 flex items-end justify-between gap-4 rounded-[20px] bg-[#00281D]/90 p-5 sm:p-6"
+                >
+                  <div>
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
+                      Step {PROCESS_STEPS[active].n} / {TOTAL_STEPS}
                     </span>
+                    <p className="mt-1.5 max-w-xs text-xl font-medium leading-snug tracking-tight text-[#F9F9F9]">
+                      {PROCESS_STEPS[active].title}
+                    </p>
                   </div>
+                  <span
+                    aria-hidden="true"
+                    className="hidden size-11 shrink-0 place-items-center rounded-full border border-[#E7FF25]/40 bg-[#005840]/70 text-[#E7FF25] backdrop-blur-sm sm:grid"
+                  >
+                    <FootprintGlyph className="size-5" />
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-4 px-3 pb-2 pt-4">

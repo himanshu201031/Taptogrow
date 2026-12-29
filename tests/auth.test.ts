@@ -151,6 +151,14 @@ describe('Built-in authentication', () => {
     expect(me.status).toBe(200);
     expect((await me.json()).profile.email).toBe(customer.email);
 
+    // Session probe: guests get a 200, a valid session gets its profile.
+    const guestProbe = await fetch(`${baseUrl}/api/auth/session`);
+    expect(guestProbe.status).toBe(200);
+    expect((await guestProbe.json()).profile).toBeNull();
+    const userProbe = await fetch(`${baseUrl}/api/auth/session`, { headers: SESSION });
+    expect(userProbe.status).toBe(200);
+    expect((await userProbe.json()).profile.email).toBe(customer.email);
+
     const rename = (origin: string) =>
       fetch(`${baseUrl}/api/me`, post({ displayName: 'Renamed' }, { ...SESSION, Origin: origin }, 'PATCH'));
     expect((await rename('https://evil.example')).status).toBe(403);

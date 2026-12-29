@@ -79,11 +79,10 @@ export function animateDashboardEntrance(
           duration: panelDuration,
           delay: Math.min(index * 0.04, 0.16),
           ease: DASHBOARD_EASE,
-          clearProps: 'transform',
           scrollTrigger: {
             trigger: panel,
             start: 'top 92%',
-            once: true,
+            toggleActions: 'play none none reverse',
           },
         },
       );
@@ -99,11 +98,10 @@ export function animateDashboardEntrance(
           duration: 0.35,
           stagger: 0.03,
           ease: SPECIMEN_EASE,
-          clearProps: 'transform',
           scrollTrigger: {
             trigger: rows[0],
             start: 'top 94%',
-            once: true,
+            toggleActions: 'play none none reverse',
           },
         },
       );

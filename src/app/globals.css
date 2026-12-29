@@ -485,10 +485,6 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   animation: trust-blink 1s step-end infinite;
 }
 
-.trust-motion .trust-char {
-  opacity: 0;
-}
-
 @keyframes trust-blink {
   50% {
     opacity: 0;
@@ -532,10 +528,6 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 
   .trust-marquee-track {
     animation: none;
-  }
-
-  .trust-motion .trust-char {
-    opacity: 1;
   }
 }
 
@@ -1064,7 +1056,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   color: #1c1c1c;
   background: #f9f9f9;
   /* Fallback if client JavaScript does not run: never cover the page for long. */
-  animation: site-preloader-fallback 500ms ease 3200ms forwards;
+  animation: site-preloader-fallback 500ms ease 2400ms forwards;
 }
 
 .site-preloader-inner {
@@ -1105,17 +1097,17 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 }
 
 .sp-arc-1 {
-  animation-delay: 420ms;
+  animation-delay: 240ms;
 }
 
 .sp-arc-2 {
   stroke-opacity: 0.55;
-  animation-delay: 540ms;
+  animation-delay: 330ms;
 }
 
 .sp-arc-3 {
   stroke-opacity: 0.3;
-  animation-delay: 660ms;
+  animation-delay: 420ms;
 }
 
 .sp-tap {
@@ -1133,7 +1125,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   letter-spacing: -0.035em;
   color: #1c1c1c;
   opacity: 0;
-  animation: sp-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) 700ms both;
+  animation: sp-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
 }
 
 .site-preloader-dot {
@@ -1147,7 +1139,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   letter-spacing: 0.01em;
   color: #5e5e5e;
   opacity: 0;
-  animation: sp-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 920ms both;
+  animation: sp-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) 500ms both;
 }
 
 .site-preloader-bar {
@@ -1158,7 +1150,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
   border-radius: 1px;
   background: rgb(28 28 28 / 0.12);
   opacity: 0;
-  animation: sp-fade 400ms ease 1040ms both;
+  animation: sp-fade 300ms ease 600ms both;
 }
 
 .site-preloader-bar span {
@@ -1173,7 +1165,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 
 .site-preloader.is-leaving {
   pointer-events: none;
-  animation: site-preloader-out 620ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: site-preloader-out 450ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes sp-symbol-in {
@@ -1268,7 +1260,7 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 }
 
 html[data-site-loaded='true'] .site-reveal {
-  animation: site-page-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: site-page-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes site-page-in {

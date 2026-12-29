@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-const MIN_VISIBLE_MS = 1500;
-const MAX_VISIBLE_MS = 3200;
-const EXIT_MS = 620;
+const MIN_VISIBLE_MS = 900;
+const MAX_VISIBLE_MS = 2400;
+const EXIT_MS = 450;
 
 export function Preloader() {
-  const [progress, setProgress] = useState(0);
+  // The progress bar is written straight to the DOM so the animation does not re-render React every frame.
+  const barRef = useRef<HTMLSpanElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const [leaving, setLeaving] = useState(false);
   const [removed, setRemoved] = useState(false);
 
@@ -31,10 +33,15 @@ export function Preloader() {
       loaded = true;
     };
 
+    const paint = (value: number) => {
+      if (barRef.current) barRef.current.style.transform = `scaleX(${value / 100})`;
+      trackRef.current?.setAttribute('aria-valuenow', String(value));
+    };
+
     const hide = () => {
       if (finished) return;
       finished = true;
-      setProgress(100);
+      paint(100);
       root.dataset.siteLoaded = 'true';
       window.dispatchEvent(new Event('site:loaded'));
       setLeaving(true);
@@ -50,13 +57,12 @@ export function Preloader() {
       current += (target - current) * rate;
 
       if (ready && current >= 99.4) {
-        setProgress(100);
+        paint(100);
         holdTimer = window.setTimeout(hide, 140);
         return;
       }
 
-      const value = Math.floor(current);
-      setProgress((prev) => (prev === value ? prev : value));
+      paint(Math.floor(current));
       raf = requestAnimationFrame(tick);
     };
 
@@ -100,14 +106,15 @@ export function Preloader() {
         </div>
         <div className="site-preloader-tag">Connecting businesses, one tap at a time.</div>
         <div
+          ref={trackRef}
           className="site-preloader-bar"
           role="progressbar"
           aria-label="Loading TapToGrow"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={progress}
+          aria-valuenow={leaving ? 100 : 0}
         >
-          <span style={{ transform: `scaleX(${progress / 100})` }} />
+          <span ref={barRef} />
         </div>
       </div>
     </div>
