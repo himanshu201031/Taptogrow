@@ -4,14 +4,46 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 
+// Original pixel widths of the print-gallery images. Small variants (-420, -640) sit beside each file.
+const GALLERY_WIDTHS: Record<string, number> = {
+  '/assets/print-gallery/customized-qr-nfc-stands.webp': 960,
+  '/assets/print-gallery/review-social-follow-poster.webp': 720,
+  '/assets/print-gallery/review-nfc-qr-poster.webp': 720,
+  '/assets/print-gallery/glossy-google-review-social-signage.webp': 836,
+  '/assets/print-gallery/google-review-and-social-links-standee.webp': 1254,
+  '/assets/print-gallery/modern-multicolour-feedback-review-card.webp': 1254,
+  '/assets/print-gallery/monochrome-google-review-qr-stand.webp': 836,
+  '/assets/print-gallery/review-connect-experience-card.webp': 1254,
+  '/assets/print-gallery/share-your-experience-nfc-card.webp': 1254,
+  '/assets/print-gallery/share-your-experience-qr-sign.webp': 1254,
+  '/assets/print-gallery/tap-to-review-and-connect.webp': 1254,
+  '/assets/print-gallery/tap-review-and-connect.webp': 1254,
+  '/assets/print-gallery/image.webp': 1000,
+};
+
+export function printGallerySrcSet(src: string) {
+  const full = GALLERY_WIDTHS[src];
+  if (!full) return undefined;
+  const base = src.replace(/\.webp$/, '');
+  const parts: string[] = [];
+  if (full > 420) parts.push(`${base}-420.webp 420w`);
+  if (full > 640) parts.push(`${base}-640.webp 640w`);
+  parts.push(`${src} ${full}w`);
+  return parts.join(', ');
+}
+
 function DeferredImage({
   src,
+  srcSet,
+  sizes,
   alt,
   width,
   height,
   className,
 }: {
   src: string;
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   width: number;
   height: number;
@@ -44,6 +76,8 @@ function DeferredImage({
     <img
       ref={imageRef}
       src={shouldLoad ? src : undefined}
+      srcSet={shouldLoad ? srcSet : undefined}
+      sizes={sizes}
       alt={alt}
       width={width}
       height={height}
@@ -68,7 +102,7 @@ interface BestsellerItem {
 const BESTSELLERS: readonly BestsellerItem[] = [
   {
     rank: '01',
-    title: 'Customized QR NFC Stand',
+    title: 'Customised QR NFC Stand',
     caption: 'Custom shape, colours and branding for every type of business.',
     tags: ['Custom design', 'NFC + QR'],
     src: '/assets/print-gallery/customized-qr-nfc-stands.webp',
@@ -232,20 +266,21 @@ const FOLDER_OUTLINE_WIDE =
 const FOLDER_OUTLINE_TALL =
   'M44 0H360C400 0 420 20 444 46C468 72 494 96 536 96H796C820 96 840 116 840 140V616C840 640 820 660 796 660H44C20 660 0 640 0 616V44C0 20 20 0 44 0Z';
 
-export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
+export function TrustBestsellers() {
   return (
     <section id="bestsellers" className="py-16 sm:py-24">
       <div className="trust-wrap">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between" data-reveal>
-          <div className="max-w-2xl">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl" data-reveal="left">
             <p className="trust-eyebrow">Selected designs</p>
             <h2 className="trust-h2 mt-3">Real designs for real counters.</h2>
             <p className="mt-4 text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-              Every design holds one dynamic QR code and one NFC tap point, and both open the same shop page.
+              Every design holds one permanent QR code and one NFC tap point, and both open the same shop page.
             </p>
           </div>
           <a
             href="#print-gallery"
+            data-reveal="right"
             className="group/all inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-base font-semibold text-[#1C1C1C] sm:self-auto"
           >
             <span className="relative">
@@ -257,18 +292,19 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
         </div>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:gap-6">
-          {BESTSELLERS.map((item) => {
-            const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent(`Question about printing ${item.title}`)}`;
+          {BESTSELLERS.map((item, index) => {
             return (
               <article
                 key={item.rank}
-                data-reveal
+                data-reveal={index % 2 === 0 ? 'left' : 'right'}
                 className="group flex flex-col rounded-[28px] border border-[#1C1C1C]/8 bg-white p-3 transition-shadow duration-300 hover:shadow-[0_34px_70px_-36px_rgba(28,28,28,0.35)]"
               >
                 <div className="relative overflow-hidden rounded-[20px]" style={{ backgroundColor: item.tint }}>
                   <div className="aspect-[3/2] w-full overflow-hidden">
                     <DeferredImage
                       src={item.src}
+                      srcSet={printGallerySrcSet(item.src)}
+                      sizes="(min-width: 640px) 560px, calc(100vw - 40px)"
                       alt={item.alt}
                       width={item.fit === 'contain' ? 720 : 960}
                       height={item.fit === 'contain' ? 720 : 640}
@@ -279,8 +315,8 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
                     {item.rank}
                   </span>
                   <a
-                    href={mailto}
-                    aria-label={`Ask about printing ${item.title}`}
+                    href="#price"
+                    aria-label={`Request a stand like ${item.title}`}
                     className="absolute right-4 top-4 hidden size-10 translate-y-1 items-center justify-center rounded-full bg-[#E7FF25] text-[#1C1C1C] opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:flex"
                   >
                     <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -301,10 +337,10 @@ export function TrustBestsellers({ supportEmail }: { supportEmail: string }) {
                       ))}
                     </div>
                     <a
-                      href={mailto}
+                      href="#price"
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#005840] underline-offset-4 hover:underline"
                     >
-                      Ask about printing
+                      Request a stand
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />
                     </a>
                   </div>
@@ -372,12 +408,12 @@ export function TrustProfessions({ isSignedIn, workspacePath }: TrustProfessions
   return (
     <section id="professions" className="border-t border-[#E4E6E3] py-16 sm:py-24">
       <div className="trust-wrap">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10" data-reveal>
-          <div>
-            <p className="trust-eyebrow">Shop by Profession</p>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <div data-reveal="left">
+            <p className="trust-eyebrow">Shop by shop type</p>
             <h2 className="trust-h2 mt-3 max-w-[16ch]">Built for every type of shop.</h2>
           </div>
-          <div className="flex max-w-[42ch] flex-col items-start gap-4">
+          <div className="flex max-w-[42ch] flex-col items-start gap-4" data-reveal="right">
             <p className="text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
               Pick your trade. Every box opens one shop page with your reviews, WhatsApp, menu, map and social links.
               Change it anytime without a reprint.
@@ -435,6 +471,8 @@ export function TrustProfessions({ isSignedIn, workspacePath }: TrustProfessions
                       >
                         <DeferredImage
                           src={shot.src}
+                          srcSet={printGallerySrcSet(shot.src)}
+                          sizes="(min-width: 1024px) 280px, 40vw"
                           alt=""
                           width={720}
                           height={720}
@@ -481,19 +519,35 @@ export function TrustProfessions({ isSignedIn, workspacePath }: TrustProfessions
 }
 
 export function TrustGallery() {
+  const marqueeRef = useRef<HTMLDivElement>(null);
+
+  // The strip uses large images, so only animate it while it is near the screen.
+  useEffect(() => {
+    const marquee = marqueeRef.current;
+    if (!marquee || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        marquee.dataset.paused = entry.isIntersecting ? 'false' : 'true';
+      },
+      { rootMargin: '200px 0px' },
+    );
+    observer.observe(marquee);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section id="print-gallery" className="relative overflow-clip border-t border-[#E4E6E3] py-16 sm:py-24">
-      <div className="trust-wrap" data-reveal>
+      <div className="trust-wrap" data-reveal="left">
         <div className="max-w-2xl">
           <p className="trust-eyebrow">Print Gallery</p>
-          <h2 className="trust-h2 mt-3">Posters and cards for your counter.</h2>
+          <h2 className="trust-h2 mt-3">Stands, posters and cards for your counter.</h2>
           <p className="mt-4 text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
             Tap and scan both open the same shop page, so you can edit links and design at any time without reprinting.
           </p>
         </div>
       </div>
 
-      <div className="trust-marquee relative mt-10 overflow-hidden py-2">
+      <div ref={marqueeRef} data-paused="true" className="trust-marquee relative mt-10 overflow-hidden py-2">
         <div className="trust-marquee-track trust-marquee-slow flex w-max items-center">
           {[0, 1].map((dup) => (
             <div key={dup} aria-hidden={dup === 1} className="flex items-center gap-4 pr-4 sm:gap-5 sm:pr-5">
@@ -505,6 +559,8 @@ export function TrustGallery() {
                   <div className="aspect-[3/4] overflow-hidden">
                     <img
                       src={item.src}
+                      srcSet={printGallerySrcSet(item.src)}
+                      sizes="(min-width: 640px) 280px, 210px"
                       alt={dup === 0 ? item.alt : ''}
                       width={1024}
                       height={1024}

@@ -63,7 +63,7 @@ export function TrustCare({ isSignedIn, workspacePath }: TrustCareProps) {
 
       <div className="trust-wrap mt-10 grid gap-5 lg:grid-cols-2">
         <div
-          data-reveal
+          data-reveal="left"
           className="flex min-h-[420px] flex-col rounded-[32px] bg-[#005840] p-7 text-[#F9F9F9] sm:p-9"
         >
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
@@ -97,7 +97,7 @@ export function TrustCare({ isSignedIn, workspacePath }: TrustCareProps) {
         </div>
 
         <div
-          data-reveal
+          data-reveal="right"
           className="flex min-h-[420px] flex-col rounded-[32px] border border-[#E4E6E3] bg-white p-7 sm:p-9"
         >
           <div className="flex items-center gap-2 border-b border-[#E4E6E3] pb-4">
@@ -143,7 +143,7 @@ export function TrustCare({ isSignedIn, workspacePath }: TrustCareProps) {
               href="#price"
               className="inline-flex h-12 items-center gap-2 rounded-full bg-[#1C1C1C] px-6 text-sm font-semibold text-[#E7FF25] transition-colors hover:bg-[#005840]"
             >
-              Ask for a price
+              Request a stand
               <ArrowRight className="size-4" aria-hidden="true" />
             </a>
           </div>

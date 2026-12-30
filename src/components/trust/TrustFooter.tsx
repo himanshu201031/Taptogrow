@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ArrowUpRight, Mail, QrCode } from 'lucide-react';
+import { ArrowRight, Mail, QrCode } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -68,7 +68,6 @@ const COLUMN_TITLE = 'font-mono text-[11px] font-semibold uppercase tracking-[0.
 export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFooterProps) {
   const ctaHref = isSignedIn ? workspacePath : '/signup';
   const ctaLabel = isSignedIn ? 'Open workspace' : 'Create account';
-  const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent('Question about Taptogrow')}`;
 
   return (
     <footer className="trust-dark relative overflow-hidden bg-[#141414] text-[#F9F9F9]">
@@ -97,11 +96,11 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
               <a
-                href={mailto}
+                href="#price"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-[#F9F9F9]/20 px-7 text-sm font-medium text-[#F9F9F9] transition-colors hover:bg-[#F9F9F9]/8"
               >
-                <Mail className="size-4 text-[#E7FF25]" aria-hidden="true" />
-                Ask about printing
+                <ArrowRight className="size-4 text-[#E7FF25]" aria-hidden="true" />
+                Request a stand
               </a>
             </div>
             <p className="mt-6 text-sm text-[#F9F9F9]/45">
@@ -124,8 +123,8 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
             <span className="text-xl font-semibold tracking-tight">Taptogrow</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#F9F9F9]/55">
-            One printed box, one dynamic QR code, and one shop page for your reviews, WhatsApp, menu, map and social
-            links.
+            One printed box, one permanent QR code, and one shop page for your reviews, WhatsApp, menu, map and
+            social links.
           </p>
           <a
             href={`mailto:${supportEmail}`}
@@ -146,7 +145,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
             </li>
             <li>
               <a href="#professions" className={LINK_CLASS}>
-                Shop by Profession
+                By shop type
               </a>
             </li>
             <li>
@@ -161,7 +160,7 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
             </li>
             <li>
               <a href="#care" className={LINK_CLASS}>
-                Care
+                Aftercare
               </a>
             </li>
             <li>
@@ -209,9 +208,8 @@ export function TrustFooter({ isSignedIn, workspacePath, supportEmail }: TrustFo
           <p className={COLUMN_TITLE}>Printing</p>
           <ul className="mt-4 space-y-3">
             <li>
-              <a href={mailto} className={`inline-flex items-center gap-1.5 ${LINK_CLASS}`}>
-                Ask about printing
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              <a href="#price" className={LINK_CLASS}>
+                Request a stand
               </a>
             </li>
             <li>

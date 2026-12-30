@@ -102,14 +102,14 @@ export function Preloader() {
           <circle className="sp-dot" cx="48" cy="62" r="4" />
         </svg>
         <div className="site-preloader-name">
-          TapToGrow<span className="site-preloader-dot">.</span>
+          Taptogrow<span className="site-preloader-dot">.</span>
         </div>
         <div className="site-preloader-tag">Connecting businesses, one tap at a time.</div>
         <div
           ref={trackRef}
           className="site-preloader-bar"
           role="progressbar"
-          aria-label="Loading TapToGrow"
+          aria-label="Loading Taptogrow"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={leaving ? 100 : 0}

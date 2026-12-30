@@ -8,9 +8,9 @@ import { lockSmoothScroll, unlockSmoothScroll } from '../../lib/smoothScroll.ts'
 
 const NAV_LINKS = [
   { label: 'Designs', href: '#bestsellers' },
-  { label: 'Professions', href: '#professions' },
+  { label: 'By shop type', href: '#professions' },
   { label: 'How It Works', href: '#process' },
-  { label: 'Care', href: '#care' },
+  { label: 'Aftercare', href: '#care' },
   { label: 'FAQ', href: '#faq' },
 ]
 

@@ -506,7 +506,8 @@ html[data-app-theme='light'] input:-webkit-autofill:focus {
 }
 
 .trust-marquee:hover .trust-marquee-track,
-.trust-marquee:focus-within .trust-marquee-track {
+.trust-marquee:focus-within .trust-marquee-track,
+.trust-marquee[data-paused="true"] .trust-marquee-track {
   animation-play-state: paused;
 }
 

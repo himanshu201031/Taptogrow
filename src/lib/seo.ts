@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const SITE_NAME = 'Taptogrow';
-export const DEFAULT_TITLE = 'Taptogrow — QR & NFC Review Cards for Local Businesses';
+export const DEFAULT_TITLE = 'Taptogrow — NFC + QR Stands & Review Cards for Local Businesses';
 export const DEFAULT_DESCRIPTION =
   'One tap opens your shop page: Google reviews, WhatsApp, menu, maps and social links in one place. Edit the page and its design anytime — the printed QR or NFC box never changes.';
 

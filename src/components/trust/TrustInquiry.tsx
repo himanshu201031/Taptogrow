@@ -35,16 +35,16 @@ export function TrustInquiry() {
   return (
     <section id="price" className="border-t border-[#E4E6E3] py-16 sm:py-24">
       <div className="trust-wrap grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-        <div data-reveal>
-          <p className="trust-eyebrow">Get a price</p>
+        <div data-reveal="left">
+          <p className="trust-eyebrow">Get a stand</p>
           <h2 className="trust-h2 mt-3">Tell us about your shop.</h2>
           <p className="mt-4 max-w-md text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-            Leave your name, shop and phone number. We will call you with a price for your custom stand. No email
-            needed.
+            Fill in your name, business name and phone number. Your details come straight to our team. We call you on
+            working days to plan your stand and visit your shop.
           </p>
         </div>
 
-        <div data-reveal className="rounded-[32px] border border-[#E4E6E3] bg-[#F3F5F2] p-6 sm:p-8">
+        <div data-reveal="right" className="rounded-[32px] border border-[#E4E6E3] bg-[#F3F5F2] p-6 sm:p-8">
           {status === 'sent' ? (
             <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
               <span className="grid size-12 place-items-center rounded-full bg-[#E7FF25] text-[#1C1C1C]">
@@ -52,7 +52,8 @@ export function TrustInquiry() {
               </span>
               <h3 className="mt-4 text-2xl font-medium tracking-[-0.02em] text-[#1C1C1C]">Thank you.</h3>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#5E5E5E]">
-                We received your request. Our team will call you on {phone.trim()} with a price.
+                We received your request. Our team will call you on {phone.trim()} on working days to talk about your
+                stand.
               </p>
               <button
                 type="button"
@@ -88,7 +89,7 @@ export function TrustInquiry() {
               </div>
               <div>
                 <label htmlFor="inquiry-shop" className="mb-1.5 block text-sm font-medium text-[#1C1C1C]">
-                  Shop name
+                  Business name
                 </label>
                 <input
                   id="inquiry-shop"
@@ -136,7 +137,7 @@ export function TrustInquiry() {
                 {status === 'sending' ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : null}
-                Ask for a price
+                Send my request
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
               <p className="text-xs leading-relaxed text-[#5E5E5E]">

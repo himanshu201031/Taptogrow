@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, ArrowUpRight, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { printGallerySrcSet } from './TrustWork';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -22,28 +23,28 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     title: 'Share Your Requirements',
     body: 'Tell us about your business, your preferred stand style, and the digital links you want to share. Send us your business name, logo, brand colours, and Google Review link.',
     img: '/assets/taptogrow/process-01-brief.webp',
-    alt: 'Laptop showing a Share Your Requirements form with a TaptoGrow QR stand beside it',
+    alt: 'Laptop showing a Share Your Requirements form with a Taptogrow QR stand beside it',
   },
   {
     n: '02',
     title: 'Design Your Custom Stand',
     body: 'We create a personalised stand design that reflects your brand identity. Review the layout, colours, logo placement, and QR code before approving the design.',
     img: '/assets/taptogrow/process-02-design.webp',
-    alt: 'TaptoGrow NFC QR stand next to a custom stand design menu and a design preview',
+    alt: 'Taptogrow NFC QR stand next to a custom stand design menu and a design preview',
   },
   {
     n: '03',
     title: 'Digital Setup & Configuration',
     body: 'Once your design is approved, we configure your digital business page, generate your unique QR code, and set up the NFC functionality to connect customers to your selected links.',
     img: '/assets/taptogrow/process-03-setup.webp',
-    alt: 'Laptop showing the TaptoGrow business setup page, a phone with the shop page and an NFC QR stand',
+    alt: 'Laptop showing the Taptogrow business setup page, a phone with the shop page and an NFC QR stand',
   },
   {
     n: '04',
     title: 'Production & Quality Check',
     body: 'We prepare your customised stand and carefully check the print quality, finish, QR code readability, NFC functionality, and digital links before dispatch.',
     img: '/assets/taptogrow/process-04-quality.webp',
-    alt: 'White-gloved hands checking a TaptoGrow NFC QR stand with a quality checklist behind it',
+    alt: 'White-gloved hands checking a Taptogrow NFC QR stand with a quality checklist behind it',
   },
   {
     n: '05',
@@ -57,11 +58,32 @@ const PROCESS_STEPS: readonly ProcessStep[] = [
     title: 'Start Connecting With Customers',
     body: 'Place your Taptogrow stand at your reception, counter, or checkout area. Give customers a convenient way to discover your business, connect on social media, and leave honest Google reviews.',
     img: '/assets/taptogrow/process-06-connect.webp',
-    alt: 'Customer scanning a TaptoGrow QR stand at a counter while a staff member smiles',
+    alt: 'Customer scanning a Taptogrow QR stand at a counter while a staff member smiles',
   },
 ];
 
 const TOTAL_STEPS = String(PROCESS_STEPS.length).padStart(2, '0');
+
+// Original pixel widths of the process images. Small variants (-400, -640) sit beside each file.
+const PROCESS_WIDTHS: Record<string, number> = {
+  '/assets/taptogrow/process-01-brief.webp': 960,
+  '/assets/taptogrow/process-02-design.webp': 960,
+  '/assets/taptogrow/process-03-setup.webp': 960,
+  '/assets/taptogrow/process-04-quality.webp': 960,
+  '/assets/taptogrow/process-05-delivery.webp': 760,
+  '/assets/taptogrow/process-06-connect.webp': 960,
+};
+
+function processSrcSet(src: string) {
+  const full = PROCESS_WIDTHS[src];
+  if (!full) return undefined;
+  const base = src.replace(/\.webp$/, '');
+  const parts: string[] = [];
+  if (full > 400) parts.push(`${base}-400.webp 400w`);
+  if (full > 640) parts.push(`${base}-640.webp 640w`);
+  parts.push(`${src} ${full}w`);
+  return parts.join(', ');
+}
 
 function FootprintGlyph({ className }: { className?: string }) {
   return (
@@ -104,7 +126,7 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
   const mobileRef = useRef<HTMLOListElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const ctaHref = isSignedIn ? workspacePath : '#get-started';
+  const ctaHref = isSignedIn ? workspacePath : '#price';
   const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent('Question about a custom Taptogrow stand')}`;
 
   useEffect(() => {
@@ -150,13 +172,13 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
       if (stage) {
         gsap.fromTo(
           stage,
-          { y: 44, autoAlpha: 0 },
+          { x: 56, autoAlpha: 0, force3D: true },
           {
-            y: 0,
+            x: 0,
             autoAlpha: 1,
             duration: 0.9,
             ease: 'power3.out',
-            scrollTrigger: { trigger: desktop, start: 'top 78%', toggleActions: 'play none none reverse' },
+            scrollTrigger: { trigger: desktop, start: 'top 78%', toggleActions: 'play none none none' },
           },
         );
       }
@@ -164,13 +186,13 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
       gsap.utils.toArray<HTMLElement>('[data-process-step]', desktop).forEach((step) => {
         gsap.fromTo(
           step,
-          { y: 38, autoAlpha: 0 },
+          { x: -44, autoAlpha: 0, force3D: true },
           {
-            y: 0,
+            x: 0,
             autoAlpha: 1,
             duration: 0.75,
             ease: 'power3.out',
-            scrollTrigger: { trigger: step, start: 'top 86%', toggleActions: 'play none none reverse' },
+            scrollTrigger: { trigger: step, start: 'top 86%', toggleActions: 'play none none none' },
           },
         );
       });
@@ -190,16 +212,16 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
         );
       }
 
-      gsap.utils.toArray<HTMLElement>('[data-process-step]', mobile).forEach((step) => {
+      gsap.utils.toArray<HTMLElement>('[data-process-step]', mobile).forEach((step, index) => {
         gsap.fromTo(
           step,
-          { y: 30, autoAlpha: 0 },
+          { x: index % 2 === 0 ? -30 : 30, autoAlpha: 0, force3D: true },
           {
-            y: 0,
+            x: 0,
             autoAlpha: 1,
             duration: 0.65,
             ease: 'power3.out',
-            scrollTrigger: { trigger: step, start: 'top 88%', toggleActions: 'play none none reverse' },
+            scrollTrigger: { trigger: step, start: 'top 88%', toggleActions: 'play none none none' },
           },
         );
       });
@@ -219,8 +241,8 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
       </div>
 
       <div className="trust-dark trust-wrap relative">
-        <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between" data-reveal>
-          <div className="max-w-2xl">
+        <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl" data-reveal="left">
             <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
               <span className="relative flex size-1.5" aria-hidden="true">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#E7FF25] opacity-60 motion-reduce:hidden" />
@@ -234,7 +256,9 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
               preparation so you can focus on running your business.
             </p>
           </div>
-          <ProcessCtas ctaHref={ctaHref} mailto={mailto} />
+          <div data-reveal="right">
+            <ProcessCtas ctaHref={ctaHref} mailto={mailto} />
+          </div>
         </div>
       </div>
 
@@ -315,6 +339,8 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
                     <img
                       key={step.n}
                       src={step.img}
+                      srcSet={processSrcSet(step.img)}
+                      sizes="(min-width: 1280px) 460px, (min-width: 1024px) 40vw, 560px"
                       alt={step.alt}
                       width={960}
                       height={640}
@@ -397,7 +423,7 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
                   <FootprintGlyph className="size-3" />
                 </span>
                 <article
-                  className={`overflow-hidden rounded-[22px] border transition-[background-color,border-color,box-shadow] duration-500 ease-out ${
+                  className={`overflow-hidden rounded-[22px] border transition-[background-color,border-color] duration-500 ease-out ${
                     isActive
                       ? 'border-[#E7FF25]/45 bg-[#004A35] shadow-[0_24px_50px_-28px_rgba(0,0,0,0.7)]'
                       : 'border-[#F9F9F9]/10 bg-[#004A35]/65'
@@ -406,6 +432,8 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#003A29]">
                     <img
                       src={step.img}
+                      srcSet={processSrcSet(step.img)}
+                      sizes="(min-width: 1024px) 480px, (min-width: 641px) calc(100vw - 120px), calc(100vw - 80px)"
                       alt={step.alt}
                       width={760}
                       height={475}
@@ -432,10 +460,9 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
 
       <div className="trust-dark trust-wrap relative mt-12 sm:mt-16">
         <div
-          data-reveal
           className="flex flex-col items-start justify-between gap-6 rounded-[28px] border border-[#F9F9F9]/12 bg-[#004A35]/90 p-6 sm:p-8 lg:flex-row lg:items-center"
         >
-          <div>
+          <div data-reveal="left">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">
               Ready when you are
             </p>
@@ -446,7 +473,9 @@ export function TrustProcess({ isSignedIn, workspacePath, supportEmail }: TrustP
               Give your business a professional way to connect with customers, one tap or scan at a time.
             </p>
           </div>
-          <ProcessCtas ctaHref={ctaHref} mailto={mailto} />
+          <div data-reveal="right">
+            <ProcessCtas ctaHref={ctaHref} mailto={mailto} />
+          </div>
         </div>
       </div>
     </section>
@@ -476,7 +505,7 @@ export function TrustStory({ isSignedIn, workspacePath, supportEmail }: TrustSto
   return (
     <section id="story" className="bg-[#F9F9F9] py-16 sm:py-24">
       <div className="trust-wrap grid items-center gap-12 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-7" data-reveal>
+        <div className="lg:col-span-7" data-reveal="left">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-[#005840] px-3.5 py-1.5 text-xs font-semibold text-[#F9F9F9]">The idea</span>
             <span className="inline-flex items-center gap-2 rounded-full border border-[#1C1C1C]/12 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3B3F3C]">
@@ -539,11 +568,13 @@ export function TrustStory({ isSignedIn, workspacePath, supportEmail }: TrustSto
           </div>
         </div>
 
-        <div className="lg:col-span-5" data-reveal>
+        <div className="lg:col-span-5" data-reveal="right">
           <div className="relative rounded-[32px] bg-[#005840] p-3 shadow-[0_40px_80px_-40px_rgba(0,88,64,0.6)] sm:p-4">
             <div className="overflow-hidden rounded-[24px]">
               <img
                 src="/assets/print-gallery/customized-qr-nfc-stands.webp"
+                srcSet={printGallerySrcSet('/assets/print-gallery/customized-qr-nfc-stands.webp')}
+                sizes="(min-width: 1024px) 480px, calc(100vw - 40px)"
                 alt="Custom-shaped Taptogrow NFC and QR stands for different types of business"
                 width={1024}
                 height={1024}
@@ -554,7 +585,7 @@ export function TrustStory({ isSignedIn, workspacePath, supportEmail }: TrustSto
             </div>
             <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between gap-3 rounded-2xl bg-[#F9F9F9] px-4 py-3 shadow-lg sm:bottom-8 sm:left-8 sm:right-8">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#1C1C1C]">Customized QR + NFC stand</p>
+                <p className="text-sm font-semibold text-[#1C1C1C]">Customised QR + NFC stand</p>
                 <p className="text-xs text-[#5E5E5E]">One tap opens your shop page</p>
               </div>
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#E7FF25] text-[#1C1C1C]" aria-hidden="true">
@@ -567,14 +598,13 @@ export function TrustStory({ isSignedIn, workspacePath, supportEmail }: TrustSto
 
       <div className="trust-wrap mt-14">
         <div
-          data-reveal
           className="trust-dark flex flex-col items-start justify-between gap-5 rounded-[28px] bg-[#141414] p-6 text-[#F9F9F9] sm:flex-row sm:items-center sm:p-8"
         >
-          <div>
+          <div data-reveal="left">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E7FF25]">Ready when you are</p>
             <p className="mt-1.5 text-lg font-medium tracking-tight sm:text-xl">Set up your shop page in minutes.</p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3" data-reveal="right">
             <Link
               href={ctaHref}
               className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E7FF25] px-5 text-sm font-semibold text-[#1C1C1C] transition-colors hover:bg-[#d6ee1b]"

@@ -39,25 +39,32 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
           // Blocks fade and rise in one after another when they scroll into view, and fade
           // back out in reverse order when the visitor scrolls back up.
           const revealSections = (mobile: boolean) => {
-            const hidden = { autoAlpha: 0, y: mobile ? 26 : 40 };
-            gsap.set(revealItems, hidden);
+            // A block with data-reveal="left" or "right" slides in from that side; any other
+            // block rises into place from below. Blocks stay visible after they show once.
+            const hiddenFor = (el: Element) => {
+              const direction = (el as HTMLElement).dataset.reveal;
+              const slide = mobile ? 30 : 56;
+              if (direction === 'left') return { autoAlpha: 0, x: -slide, y: 0 };
+              if (direction === 'right') return { autoAlpha: 0, x: slide, y: 0 };
+              return { autoAlpha: 0, x: 0, y: mobile ? 26 : 40 };
+            };
+            gsap.set(revealItems, {
+              autoAlpha: 0,
+              force3D: true,
+              x: (i, el) => hiddenFor(el).x,
+              y: (i, el) => hiddenFor(el).y,
+            });
             ScrollTrigger.batch(revealItems, {
               start: mobile ? 'top 92%' : 'top 88%',
               onEnter: (batch) =>
                 gsap.to(batch, {
                   autoAlpha: 1,
+                  force3D: true,
+                  x: 0,
                   y: 0,
                   duration: mobile ? 0.7 : 0.9,
                   ease: 'power3.out',
                   stagger: mobile ? 0.06 : 0.09,
-                  overwrite: true,
-                }),
-              onLeaveBack: (batch) =>
-                gsap.to(batch, {
-                  ...hidden,
-                  duration: mobile ? 0.45 : 0.55,
-                  ease: 'power2.in',
-                  stagger: { each: mobile ? 0.03 : 0.05, from: 'end' },
                   overwrite: true,
                 }),
             });
@@ -154,13 +161,13 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
 
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         <TrustHero isSignedIn={isSignedIn} workspacePath={workspacePath} />
-        <TrustBestsellers supportEmail={supportEmail} />
+        <TrustBestsellers />
+        <TrustGallery />
         <TrustProfessions isSignedIn={isSignedIn} workspacePath={workspacePath} />
         <TrustProcess isSignedIn={isSignedIn} workspacePath={workspacePath} supportEmail={supportEmail} />
         <TrustInquiry />
         <TrustCare isSignedIn={isSignedIn} workspacePath={workspacePath} />
         <TrustFaq supportEmail={supportEmail} />
-        <TrustGallery />
         <TrustLookup />
       </main>
 

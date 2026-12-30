@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { HubLinkType } from '../../lib/validation/qr.ts';
 import { GoogleGlyph, HubLinkTypeIcon, LINK_TILE_BG } from '../shop/hubLinkVisuals.tsx';
+import { printGallerySrcSet } from './TrustWork.tsx';
 
 interface TrustHeroProps {
   isSignedIn: boolean;
@@ -25,7 +26,7 @@ const HUB_LINKS: readonly { label: string; linkType: HubLinkType; key: string }[
 export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [demo, setDemo] = useState<DemoMode>('idle');
-  const ctaHref = isSignedIn ? workspacePath : '#get-started';
+  const ctaHref = isSignedIn ? workspacePath : '#price';
 
   useEffect(() => {
     const root = sectionRef.current;
@@ -296,9 +297,9 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
           </h1>
 
           <p data-hero-text className="mt-4 max-w-[52ch] text-base leading-relaxed text-[#5E5E5E] sm:text-lg">
-            TapToGrow turns one custom NFC + QR stand into your Smart Hub. With a simple tap or scan, customers open
-            Google Reviews, WhatsApp, social media, your menu and other business links in one place — helping you get
-            more reviews, stronger connections and greater visibility.
+            Taptogrow turns one custom NFC + QR stand into your Smart Hub. A Smart Hub is your shop page. One tap or
+            scan opens your Google Reviews, WhatsApp, menu, map and social links in one place. Get more reviews and
+            connect with customers easily.
           </p>
 
           <div className="mt-7 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -347,6 +348,8 @@ export function TrustHero({ isSignedIn, workspacePath }: TrustHeroProps) {
                 />
                 <img
                   src="/assets/print-gallery/monochrome-google-review-qr-stand.webp"
+                  srcSet={printGallerySrcSet('/assets/print-gallery/monochrome-google-review-qr-stand.webp')}
+                  sizes="(min-width: 640px) 290px, 44vw"
                   alt="Taptogrow monochrome acrylic QR stand with Google review QR code and NFC tap badge"
                   width={836}
                   height={1254}
