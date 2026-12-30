@@ -642,6 +642,20 @@ export const hubClickEventSchema = z.object({
   linkId: z.number().int().positive(),
 });
 
+export const inquirySchema = z.object({
+  name: z.string().trim().min(2, 'Enter your name.').max(80, 'Name is too long.'),
+  shop: z.string().trim().min(2, 'Enter your shop name.').max(120, 'Shop name is too long.'),
+  phone: z
+    .string()
+    .trim()
+    .min(1, 'Enter your phone number.')
+    .max(24, 'Phone number is too long.')
+    .refine((value) => {
+      const digits = value.replace(/[^\d]/g, '');
+      return digits.length >= 7 && digits.length <= 15 && /^[+\d\s().-]+$/.test(value);
+    }, 'Enter a valid phone number.'),
+});
+
 export const createCategorySchema = z.object({
   slug: z.enum(BUSINESS_CATEGORIES),
   name: z.string().trim().min(2).max(80),

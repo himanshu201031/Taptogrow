@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { TrustCare, TrustFaq } from '../components/trust/TrustCare.tsx';
 import { TrustFooter, TrustLookup } from '../components/trust/TrustFooter.tsx';
 import { TrustHero } from '../components/trust/TrustHero.tsx';
+import { TrustInquiry } from '../components/trust/TrustInquiry.tsx';
 import { TrustNav } from '../components/trust/TrustNav.tsx';
 import { TrustProcess } from '../components/trust/TrustProcess.tsx';
 import { TrustBestsellers, TrustGallery, TrustProfessions } from '../components/trust/TrustWork.tsx';
@@ -156,7 +157,8 @@ export function LandingPage({ supportEmail }: { supportEmail: string }) {
         <TrustBestsellers supportEmail={supportEmail} />
         <TrustProfessions isSignedIn={isSignedIn} workspacePath={workspacePath} />
         <TrustProcess isSignedIn={isSignedIn} workspacePath={workspacePath} supportEmail={supportEmail} />
-        <TrustCare isSignedIn={isSignedIn} workspacePath={workspacePath} supportEmail={supportEmail} />
+        <TrustInquiry />
+        <TrustCare isSignedIn={isSignedIn} workspacePath={workspacePath} />
         <TrustFaq supportEmail={supportEmail} />
         <TrustGallery />
         <TrustLookup />

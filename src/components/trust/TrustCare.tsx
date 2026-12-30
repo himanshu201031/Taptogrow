@@ -39,13 +39,11 @@ const CARE_INCLUDED = [
 interface TrustCareProps {
   isSignedIn: boolean;
   workspacePath: string;
-  supportEmail: string;
 }
 
-export function TrustCare({ isSignedIn, workspacePath, supportEmail }: TrustCareProps) {
+export function TrustCare({ isSignedIn, workspacePath }: TrustCareProps) {
   const dashboardHref = isSignedIn ? workspacePath : '/signup';
   const dashboardLabel = isSignedIn ? 'Open your dashboard' : 'Create your shop page';
-  const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent('Question about Taptogrow Care')}`;
 
   return (
     <section id="care" className="border-t border-[#E4E6E3] py-16 sm:py-24">
@@ -142,11 +140,10 @@ export function TrustCare({ isSignedIn, workspacePath, supportEmail }: TrustCare
 
           <div className="mt-auto pt-8">
             <a
-              href={mailto}
+              href="#price"
               className="inline-flex h-12 items-center gap-2 rounded-full bg-[#1C1C1C] px-6 text-sm font-semibold text-[#E7FF25] transition-colors hover:bg-[#005840]"
             >
-              <Mail className="size-4" aria-hidden="true" />
-              Ask the Care team
+              Ask for a price
               <ArrowRight className="size-4" aria-hidden="true" />
             </a>
           </div>

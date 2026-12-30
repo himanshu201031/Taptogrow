@@ -90,6 +90,14 @@ export interface QrBatchDto {
   createdAt: string;
 }
 
+export interface InquiryDto {
+  id: number;
+  name: string;
+  shop: string;
+  phone: string;
+  createdAt: string;
+}
+
 export interface AuditLogDto {
   id: number;
   actorUid: string;

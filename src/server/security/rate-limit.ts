@@ -232,5 +232,7 @@ export const signupRateLimiter = new SlidingWindowRateLimiter(10, 60 * 60 * 1000
 export const googleOAuthRateLimiter = new SlidingWindowRateLimiter(20, 15 * 60 * 1000, 'google_oauth');
 // Public scan page views, per client IP, to stop scan abuse
 export const qrScanRateLimiter = new SlidingWindowRateLimiter(60, 5 * 60 * 1000, 'qr_scan');
+// Price requests from the landing page form, per client IP
+export const inquiryRateLimiter = new SlidingWindowRateLimiter(5, 15 * 60 * 1000, 'inquiry');
 // Password and email changes from the profile screen, per account
 export const accountChangeRateLimiter = new SlidingWindowRateLimiter(8, 15 * 60 * 1000, 'account_change');

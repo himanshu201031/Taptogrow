@@ -342,6 +342,19 @@ export const outboxEvents = pgTable(
   (table) => [index('idx_outbox_events_status').on(table.status)]
 );
 
+// Price requests sent from the landing page form.
+export const inquiries = pgTable(
+  'inquiries',
+  {
+    id: serial('id').primaryKey(),
+    name: text('name').notNull(),
+    shop: text('shop').notNull(),
+    phone: text('phone').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_inquiries_created_at').on(table.createdAt)]
+);
+
 export const businessesRelations = relations(businesses, ({ many }) => ({
   links: many(businessLinks),
   linkClicks: many(businessLinkClicks),
